@@ -1,0 +1,2930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Score Quest</title>
+<style>
+:root {
+  --bg: #0d0f14;
+  --panel: #13161c;
+  --panel2: #1a1e26;
+  --border: #2a2d35;
+  --accent: #4fc3f7;
+  --good: #81c784;
+  --warn: #ffb74d;
+  --bad: #ef5350;
+  --text: #e8eaed;
+  --muted: #8b9099;
+  --paper: #f4f1ea;
+  --serif: Georgia, 'DejaVu Serif', 'Times New Roman', serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--text); font-family: var(--mono);
+}
+
+button {
+  font-family: inherit; background: var(--panel2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px 14px; font-size: 13px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #06222e; border-color: var(--accent); font-weight: bold; }
+button:disabled { opacity: 0.4; cursor: default; }
+kbd {
+  font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px;
+}
+input[type=range] { accent-color: var(--accent); width: 180px; }
+
+.screen { position: absolute; inset: 0; display: none; }
+.screen.on { display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+
+/* ---------- title ---------- */
+#scr-title { align-items: center; justify-content: center; }
+#scr-title.on { display: flex; }
+#title-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.title-box { position: relative; text-align: center; max-width: 660px; padding: 24px; }
+.kicker { letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); font-size: 12px; }
+h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: normal; margin: 10px 0 8px; }
+.sub { font-family: var(--serif); color: var(--muted); font-size: 18px; line-height: 1.5; margin-bottom: 30px; }
+.menu { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.menu button { width: 270px; padding: 12px; font-size: 14px; }
+.foot { margin-top: 28px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+
+/* ---------- shared top bar ---------- */
+.topbar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.brand { letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-size: 13px; }
+.brand span { color: var(--muted); }
+.rank { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.rank b { color: var(--warn); font-weight: normal; }
+.xpbar { width: 140px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.xpbar i { display: block; height: 100%; background: var(--warn); }
+.spacer { flex: 1; }
+
+/* ---------- map ---------- */
+#map-scroll { flex: 1; overflow-y: auto; padding: 24px 16px 60px; }
+#map { max-width: 780px; margin: 0 auto; }
+.banner {
+  font-family: var(--serif); font-size: 16px; line-height: 1.5; color: #d6d9df;
+  border-left: 3px solid var(--accent); padding: 6px 14px; margin-bottom: 26px;
+}
+.act { margin: 8px 0 30px; }
+.act h2 { font-family: var(--serif); font-weight: normal; font-size: 23px; }
+.act > p { color: var(--muted); font-size: 12px; margin: 4px 0 12px; }
+.node {
+  display: flex; gap: 14px; align-items: center; width: min(570px, 100%);
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; margin: 10px 0; cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.node:nth-of-type(even) { margin-left: auto; }
+.node:hover { border-color: var(--accent); transform: translateY(-2px); }
+.node.locked { opacity: 0.42; cursor: default; }
+.node.locked:hover { transform: none; border-color: var(--border); }
+.node.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px rgba(79,195,247,0.18); }
+.num {
+  width: 46px; height: 46px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-weight: bold; font-size: 14px; color: #0d0f14;
+}
+.info { flex: 1; min-width: 0; }
+.info .t { font-family: var(--serif); font-size: 17px; }
+.info .s { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.badges { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
+.badge {
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; color: var(--muted);
+}
+.badge.read { color: var(--accent); border-color: #2b5d74; }
+.badge.write { color: var(--good); border-color: #3a5e3c; }
+.badge.boss { color: var(--bad); border-color: #6b2a2a; }
+.badge.timed { color: var(--warn); border-color: #6b5226; }
+.stars { color: var(--warn); font-size: 18px; letter-spacing: 2px; flex: none; }
+.stars .off { color: #3a3d45; }
+
+/* ---------- play ---------- */
+#hud {
+  display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+  padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 12px;
+}
+#hud-titles { flex: 0 1 auto; min-width: 80px; overflow: hidden; }
+#hud .ttl, #hud .sub2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hud .ttl { font-family: var(--serif); font-size: 17px; }
+#hud .sub2 { color: var(--muted); font-size: 11px; margin-top: 2px; }
+#hud > :not(#hud-titles):not(#progress) { flex: none; }
+#hud-mode { font-size: 10px; }
+.stat { color: var(--muted); white-space: nowrap; }
+.stat b { color: var(--text); font-weight: normal; }
+#hearts { color: var(--bad); font-size: 17px; letter-spacing: 2px; }
+#progress { flex: 1; min-width: 40px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+#progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+#hud button { padding: 5px 10px; font-size: 12px; }
+
+#stage { position: relative; flex: 1; min-height: 0; background: var(--paper); }
+#staff { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+#msgbar {
+  display: flex; gap: 16px; align-items: center; min-height: 36px;
+  padding: 7px 14px; background: var(--panel); border-top: 1px solid var(--border); font-size: 13px;
+}
+#msg { flex: 1; }
+#msg.good { color: var(--good); }
+#msg.bad { color: var(--bad); }
+#msg.info { color: var(--accent); }
+#mnemonic { color: var(--muted); font-size: 11px; text-align: right; }
+#piano { display: block; width: 100%; height: clamp(120px, 23vh, 200px); background: #0a0c10; touch-action: none; cursor: pointer; }
+#keyhelp {
+  display: flex; gap: 18px; flex-wrap: wrap; padding: 6px 14px;
+  font-size: 11px; color: var(--muted); background: var(--panel);
+}
+
+#dialog {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  width: min(880px, 94%); display: flex; gap: 16px; cursor: pointer;
+  background: rgba(19,22,28,0.97); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+}
+.portrait {
+  width: 66px; height: 66px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 18px; font-weight: bold; color: #0d0f14;
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,0.15);
+}
+.dlg-body { flex: 1; min-width: 0; }
+.who { font-size: 12px; letter-spacing: 0.08em; }
+.who span { color: var(--muted); margin-left: 8px; }
+.dlg-text { font-family: var(--serif); font-size: 18px; line-height: 1.5; margin-top: 6px; min-height: 54px; }
+.dlg-more { text-align: right; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.dlg-more.pulse { color: var(--warn); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+
+#panel {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  width: min(780px, 94%); max-height: calc(100% - 30px); overflow-y: auto;
+  background: rgba(19,22,28,0.98); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+}
+#panel.center { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.p-kicker { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); }
+.p-title { font-family: var(--serif); font-size: 26px; margin: 4px 0 6px; }
+.p-q { font-family: var(--serif); font-size: 19px; line-height: 1.45; margin: 8px 0 14px; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { text-align: left; padding: 10px 12px; font-size: 13px; line-height: 1.4; }
+.opt.right { border-color: var(--good); color: var(--good); }
+.opt.wrong { border-color: var(--bad); color: var(--bad); }
+.why { margin-top: 14px; font-family: var(--serif); font-size: 15.5px; line-height: 1.55; color: #cfd3da; }
+.why b { color: var(--good); }
+.why b.no { color: var(--bad); }
+.collected { font-size: 22px; margin: 4px 0; color: var(--accent); min-height: 30px; }
+.p-actions { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.res-stars { font-size: 46px; color: var(--warn); letter-spacing: 8px; text-align: center; margin: 4px 0; }
+.res-stars .off { color: #3a3d45; }
+.res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 14px 0; }
+.res-grid div {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px; text-align: center; font-size: 11px; color: var(--muted);
+}
+.res-grid b { display: block; font-size: 21px; color: var(--text); font-weight: normal; margin-bottom: 2px; }
+.p-note { font-family: var(--serif); font-size: 15px; color: #cfd3da; line-height: 1.5; }
+.p-note b { color: var(--warn); font-weight: normal; }
+
+/* ---------- practice ---------- */
+#practice-body, #codex-detail { flex: 1; overflow-y: auto; }
+#practice-body { padding: 24px 16px 40px; }
+.wrap { max-width: 880px; margin: 0 auto; }
+.wrap h2 { font-family: var(--serif); font-weight: normal; font-size: 26px; }
+.wrap > p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 6px 0 16px; font-family: var(--serif); }
+.opt-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.opt-row .l { width: 140px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.seg { display: flex; flex-wrap: wrap; }
+.seg button { border-radius: 0; margin-left: -1px; padding: 6px 12px; font-size: 12px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button.on { background: var(--accent); color: #06222e; border-color: var(--accent); position: relative; z-index: 1; }
+#heat { width: 100%; height: 190px; background: var(--paper); border-radius: 8px; display: block; margin-top: 10px; }
+#weak { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+#weak b { color: var(--bad); font-weight: normal; }
+
+/* ---------- codex ---------- */
+#codex-body { flex: 1; display: grid; grid-template-columns: 270px 1fr; min-height: 0; }
+#codex-list { border-right: 1px solid var(--border); overflow-y: auto; padding: 10px; background: var(--panel); }
+.cx-item { padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; border: 1px solid transparent; }
+.cx-item:hover { border-color: var(--border); }
+.cx-item.on { border-color: var(--accent); background: var(--panel2); }
+.cx-item.locked { opacity: 0.4; cursor: default; }
+.cx-item .t { font-family: var(--serif); font-size: 15px; }
+.cx-item .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+#codex-detail { padding: 22px 26px 40px; }
+#codex-detail h2 { font-family: var(--serif); font-weight: normal; font-size: 29px; }
+#codex-detail .by { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.facts { border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+.facts td { padding: 4px 16px 4px 0; vertical-align: top; }
+.facts td:first-child { color: var(--muted); text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.1em; padding-top: 6px; white-space: nowrap; }
+#codex-detail p { font-family: var(--serif); font-size: 16px; line-height: 1.65; margin: 10px 0; max-width: 700px; color: #d6d9df; }
+#cx-staff { width: 100%; height: 180px; display: block; background: var(--paper); border-radius: 8px; margin: 14px 0 8px; }
+.cx-empty { color: var(--muted); font-family: var(--serif); font-size: 16px; margin-top: 30px; }
+
+/* ---------- settings ---------- */
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px 22px; width: min(600px, 94%); max-height: 90vh; overflow-y: auto;
+}
+.modal-card h2 { font-family: var(--serif); font-weight: normal; font-size: 24px; margin-bottom: 8px; }
+#midi-status { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  #codex-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  #codex-list { max-height: 170px; border-right: none; border-bottom: 1px solid var(--border); }
+  .opts { grid-template-columns: 1fr; }
+  .dlg-text { font-size: 16px; }
+  .portrait { width: 48px; height: 48px; font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= title ================= -->
+<section id="scr-title" class="screen">
+  <canvas id="title-bg"></canvas>
+  <div class="title-box">
+    <div class="kicker">The Archive of Lost Scores</div>
+    <h1>Score Quest</h1>
+    <p class="sub">A grey fog is erasing the great scores of Bach, Mozart and Beethoven.<br>Read the notes. Write them back. Save the music.</p>
+    <div class="menu">
+      <button id="btn-start" class="primary">Begin</button>
+      <button id="btn-practice">Practice Hall</button>
+      <button id="btn-codex">Codex</button>
+      <button id="btn-settings">Settings</button>
+    </div>
+    <div class="foot">
+      Play with your computer keyboard, the mouse, or a MIDI keyboard.<br>
+      Two letter rows of your keyboard become piano keys. The keys above them are the black keys.
+    </div>
+  </div>
+</section>
+
+<!-- ================= map ================= -->
+<section id="scr-map" class="screen">
+  <div class="topbar">
+    <div class="brand">Score<span>&middot;</span>Quest</div>
+    <div class="rank">Rank <b id="map-rank"></b><div class="xpbar"><i id="map-xp"></i></div><span id="map-xptext"></span></div>
+    <div class="stat">Stars <b id="map-stars"></b></div>
+    <div class="spacer"></div>
+    <button id="map-practice">Practice Hall</button>
+    <button id="map-codex">Codex</button>
+    <button id="map-settings">Settings</button>
+    <button id="map-title">Title</button>
+  </div>
+  <div id="map-scroll"><div id="map"></div></div>
+</section>
+
+<!-- ================= play ================= -->
+<section id="scr-play" class="screen">
+  <div id="hud">
+    <div id="hud-titles">
+      <div class="ttl" id="hud-title"></div>
+      <div class="sub2" id="hud-sub"></div>
+    </div>
+    <span class="badge" id="hud-mode"></span>
+    <div id="progress"><i></i></div>
+    <span class="stat">Score <b id="hud-score">0</b></span>
+    <span class="stat">Combo <b id="hud-combo">0</b></span>
+    <span class="stat">Accuracy <b id="hud-acc">-</b></span>
+    <span id="hearts"></span>
+    <button id="hud-listen" title="Listen">Listen <kbd>Space</kbd></button>
+    <button id="hud-hint" title="Hint">Hint <kbd>Tab</kbd></button>
+    <button id="hud-menu" title="Menu">Menu <kbd>Esc</kbd></button>
+  </div>
+  <div id="stage">
+    <canvas id="staff"></canvas>
+    <div id="dialog" class="hidden">
+      <div class="portrait" id="dlg-portrait"></div>
+      <div class="dlg-body">
+        <div class="who" id="dlg-who"></div>
+        <div class="dlg-text" id="dlg-text"></div>
+        <div class="dlg-more" id="dlg-more"></div>
+      </div>
+    </div>
+    <div id="panel" class="hidden"></div>
+  </div>
+  <div id="msgbar"><span id="msg"></span><span id="mnemonic"></span></div>
+  <canvas id="piano"></canvas>
+  <div id="keyhelp"></div>
+</section>
+
+<!-- ================= practice ================= -->
+<section id="scr-practice" class="screen">
+  <div class="topbar">
+    <div class="brand">Practice<span>&middot;</span>Hall</div>
+    <div class="spacer"></div>
+    <button id="pr-back">Back <kbd>Esc</kbd></button>
+  </div>
+  <div id="practice-body">
+    <div class="wrap">
+      <h2>Practice Hall</h2>
+      <p>Endless drills with no story. The hall remembers every note you read. Notes you miss or read slowly come back more often.</p>
+      <div id="pr-opts"></div>
+      <div class="p-actions" style="justify-content:flex-start"><button class="primary" id="pr-start">Start drill <kbd>Enter</kbd></button></div>
+      <h2 style="margin-top:28px;font-size:20px">Your note map</h2>
+      <canvas id="heat"></canvas>
+      <div id="weak"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= codex ================= -->
+<section id="scr-codex" class="screen">
+  <div class="topbar">
+    <div class="brand">The<span>&middot;</span>Codex</div>
+    <div class="spacer"></div>
+    <button id="cx-back">Back <kbd>Esc</kbd></button>
+  </div>
+  <div id="codex-body">
+    <div id="codex-list"></div>
+    <div id="codex-detail"></div>
+  </div>
+</section>
+
+<!-- ================= settings ================= -->
+<div id="modal" class="hidden">
+  <div class="modal-card">
+    <h2>Settings</h2>
+    <div class="opt-row"><span class="l">Volume</span><input type="range" id="set-volume" min="0" max="1" step="0.05"></div>
+    <div class="opt-row"><span class="l">Note names on keys</span><div class="seg" id="set-labels"></div></div>
+    <div class="opt-row"><span class="l">Computer keys on piano</span><div class="seg" id="set-keycaps"></div></div>
+    <div class="opt-row"><span class="l">Keyboard layout</span><div class="seg" id="set-layout"></div></div>
+    <div class="opt-row"><span class="l">MIDI keyboard</span><button id="set-midi">Connect</button><span id="midi-status"></span></div>
+    <div class="opt-row"><span class="l">Progress</span><button id="set-reset">Reset all progress</button></div>
+    <div class="p-actions"><button class="primary" id="set-close">Close <kbd>Esc</kbd></button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* =========================================================================
+   1. Music theory
+   ========================================================================= */
+
+const LETTERS = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
+const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+const SHARP_ORDER = ['f', 'c', 'g', 'd', 'a', 'e', 'b'];
+const FLAT_ORDER  = ['b', 'e', 'a', 'd', 'g', 'c', 'f'];
+const SH = '♯', FL = '♭', STAR = '★', HEART = '♥', HEART_EMPTY = '♡';
+const PC_SHARP = ['C', 'C' + SH, 'D', 'D' + SH, 'E', 'F', 'F' + SH, 'G', 'G' + SH, 'A', 'A' + SH, 'B'];
+const PC_FLAT  = ['C', 'D' + FL, 'D', 'E' + FL, 'E', 'F', 'G' + FL, 'G', 'A' + FL, 'A', 'B' + FL, 'B'];
+const CLEF_BOTTOM = { treble: 30, bass: 18 };      // diatonic step of the bottom line: E4, G2
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const mod = (a, n) => ((a % n) + n) % n;
+const isBlack = m => [1, 3, 6, 8, 10].includes(mod(m, 12));
+const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+const rand = n => Math.floor(Math.random() * n);
+
+function keyAlterations(sf) {
+  const alt = {};
+  if (sf > 0) for (let i = 0; i < sf; i++) alt[SHARP_ORDER[i]] = 1;
+  if (sf < 0) for (let i = 0; i < -sf; i++) alt[FLAT_ORDER[i]] = -1;
+  return alt;
+}
+
+function keyName(sf) {
+  const names = ['C' + FL, 'G' + FL, 'D' + FL, 'A' + FL, 'E' + FL, 'B' + FL, 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F' + SH, 'C' + SH];
+  return names[clamp(sf + 7, 0, 14)] + ' major';
+}
+
+function makePitch(letter, alter, oct) {
+  const li = LETTERS.indexOf(letter);
+  return { letter, alter, oct, dia: oct * 7 + li, midi: (oct + 1) * 12 + LETTER_PC[li] + alter };
+}
+function pitchFromDia(dia, alter) { return makePitch(LETTERS[mod(dia, 7)], alter, Math.floor(dia / 7)); }
+
+function parsePitch(tok) {
+  const m = /^([a-g])(##|#|bb|b|n)?(\d)$/.exec(tok);
+  if (!m) throw new Error('bad pitch ' + tok);
+  const alter = { '#': 1, '##': 2, 'b': -1, 'bb': -2, 'n': 0 }[m[2]] || 0;
+  return makePitch(m[1], alter, Number(m[3]));
+}
+
+const accStr = a => a > 0 ? SH.repeat(a) : a < 0 ? FL.repeat(-a) : '';
+const pitchLabel = p => p.letter.toUpperCase() + accStr(p.alter) + p.oct;
+const midiLabel = (m, flats) => (flats ? PC_FLAT : PC_SHARP)[mod(m, 12)] + (Math.floor(m / 12) - 1);
+
+/* "e4:1 e4 f4 | g4:0.5 r ..." -> items. Durations are in quarter-note beats
+   and carry over to the following notes until changed. */
+function parseNotes(src) {
+  const items = [];
+  let dur = 1;
+  for (const tok of src.trim().split(/\s+/)) {
+    if (tok === '|' || tok === '||') { items.push({ kind: 'bar', double: tok === '||' }); continue; }
+    const [p, d] = tok.split(':');
+    if (d) dur = parseFloat(d);
+    if (p === 'r') items.push({ kind: 'rest', dur });
+    else items.push({ kind: 'note', pitch: parsePitch(p), dur });
+  }
+  return items;
+}
+
+/* Grand staff: middle C and up go on the treble staff. Rests follow the next note. */
+function assignStaves(items, clef) {
+  for (const it of items) {
+    if (it.kind === 'note' && it.staff === undefined) it.staff = clef === 'grand' && it.pitch.midi < 60 ? 1 : 0;
+  }
+  let next = 0;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind === 'note') next = it.staff;
+    else if (it.kind === 'rest') it.staff = next;
+  }
+  return items;
+}
+
+function durSym(d) {
+  const sym = (base, dots) => ({
+    base, dots, value: 4 / base, filled: base < 2, stem: base < 4,
+    flags: base <= 0.5 ? Math.round(Math.log2(1 / base)) : 0,
+  });
+  for (const base of [4, 2, 1, 0.5, 0.25]) {
+    if (Math.abs(d - base) < 1e-6) return sym(base, 0);
+    if (Math.abs(d - base * 1.5) < 1e-6) return sym(base, 1);
+  }
+  return sym(1, 0);
+}
+
+function posText(clef, dia) {
+  const off = dia - CLEF_BOTTOM[clef];
+  if (off >= 0 && off <= 8) {
+    return off % 2 === 0 ? 'on line ' + (off / 2 + 1) + ' (counting up from the bottom)'
+                         : 'in space ' + ((off + 1) / 2) + ' (counting up from the bottom)';
+  }
+  if (off === -1) return 'just below the staff';
+  if (off === 9) return 'just above the staff';
+  if (off < 0) {
+    const n = Math.floor(-off / 2);
+    return off % 2 === 0 ? 'on ledger line ' + n + ' below the staff' : 'under ledger line ' + n + ' below the staff';
+  }
+  const o = off - 8, n = Math.floor(o / 2);
+  return o % 2 === 0 ? 'on ledger line ' + n + ' above the staff' : 'above ledger line ' + n + ' above the staff';
+}
+
+function mnemonicFor(clef, dia) {
+  const off = dia - CLEF_BOTTOM[clef];
+  if (off < -1 || off > 9) return 'Middle C sits on one ledger line: below the treble staff, above the bass staff. Count from there, one letter per step.';
+  const line = off % 2 === 0;
+  if (clef === 'treble') return line ? 'Treble lines, bottom to top: E G B D F (Every Good Boy Does Fine).' : 'Treble spaces, bottom to top: F A C E.';
+  return line ? 'Bass lines, bottom to top: G B D F A (Good Boys Do Fine Always).' : 'Bass spaces, bottom to top: A C E G (All Cows Eat Grass).';
+}
+
+/* =========================================================================
+   2. Story data
+   ========================================================================= */
+
+const CAST = {
+  clio:      { name: 'Clio', role: 'Keeper of the Archive', color: '#4fc3f7', init: 'C' },
+  mozart:    { name: 'W. A. Mozart', role: '1756-1791', color: '#f48fb1', init: 'WAM' },
+  beethoven: { name: 'Ludwig van Beethoven', role: '1770-1827', color: '#ef5350', init: 'LvB' },
+  bach:      { name: 'J. S. Bach', role: '1685-1750', color: '#ffb74d', init: 'JSB' },
+  pachelbel: { name: 'Johann Pachelbel', role: '1653-1706', color: '#bcaaa4', init: 'JP' },
+  brahms:    { name: 'Johannes Brahms', role: '1833-1897', color: '#81c784', init: 'JB' },
+  dvorak:    { name: 'Antonín Dvořák', role: '1841-1904', color: '#4db6ac', init: 'AD' },
+  grieg:     { name: 'Edvard Grieg', role: '1843-1907', color: '#b39ddb', init: 'EG' },
+  silence:   { name: 'The Silence', role: '???', color: '#90a4ae', init: '...' },
+};
+
+const PROLOGUE = [
+  ['clio', 'Welcome to the Archive of Lost Scores. I am Clio. I keep every piece of music anyone ever wrote down.'],
+  ['clio', 'We have a problem. A grey fog we call the Silence is creeping through the shelves. Wherever it touches a page, the ink fades.'],
+  ['clio', 'When a score fades, its music is forgotten. Nobody plays it, nobody hums it, nobody loves it again.'],
+  ['clio', 'You will step into the pages and bring the notes back. Where notes are faded, read them and play them. Where notes are gone, write them back.'],
+  ['clio', 'Your instrument is your computer keyboard. The bottom letter row and the top letter row are white piano keys. The keys between give you the black keys. Try it: press any piano key.', { key: true }],
+  ['clio', 'Lovely. Clicking the piano works too, and so does a real MIDI keyboard. You connect one in Settings.'],
+  ['clio', 'Behind me is a staff: five lines, four spaces. Higher on the staff means higher in pitch. Left to right is time.'],
+  ['clio', 'The first tear is in Vienna. A young pianist needs help. You will find him on the map.'],
+];
+
+const ACTS = [
+  { title: 'Act I: The Treble Clef', sub: 'Vienna and Köthen. Lines, spaces, and your first ledger lines.' },
+  { title: 'Act II: Bass Clef and Key Signatures', sub: 'Low notes, sharps and flats that last the whole piece.' },
+  { title: 'Act III: Accidentals and the Clock', sub: 'Sharps that come and go. Two staves at once. A ticking timer.' },
+  { title: 'Act IV: The Silence', sub: 'Everything you learned, as fast as you can read it.' },
+];
+
+const LEVELS = [
+/* ---------------------------------------------------------------- Act I */
+{
+  id: 'k265', act: 0, who: 'mozart', title: 'Ah vous dirai-je, Maman', work: '12 Variations in C, K. 265',
+  place: 'Vienna', year: 'c. 1781', keyLabel: 'C major',
+  mode: 'read', clef: 'treble', sf: 0, time: [2, 4], base: 48, labels: true, bpm: 100,
+  notes: 'c4:1 c4 | g4 g4 | a4 a4 | g4:2 | f4:1 f4 | e4 e4 | d4 d4 | c4:2 | g4:1 g4 | f4 f4 | e4 e4 | d4:2 | ' +
+         'c4:1 c4 | g4 g4 | a4 a4 | g4:2 | f4:1 f4 | e4 e4 | d4 d4 | c4:2',
+  intro: [
+    ['clio', 'Vienna, around 1781. The Silence has reached the desk of a 25-year-old pianist.'],
+    ['mozart', 'Ah, at last! Someone with hands! My variations on a French song are fading right off the page.'],
+    ['mozart', 'You know the tune. Children sing it as "Twinkle, Twinkle, Little Star".'],
+    ['clio', 'This is the treble clef. Its curl wraps around the second line from the bottom. That line is G4, the G just above middle C.'],
+    ['clio', 'Middle C (C4) sits on its own short line below the staff. We call that a ledger line.'],
+    ['clio', 'Lines from bottom to top: E G B D F. Spaces from bottom to top: F A C E.'],
+    ['clio', 'The note glowing blue is your target. Find it on the piano and play it. For now the piano keys show their names.'],
+    ['mozart', 'Schnell, schnell! Before the ink is gone!'],
+  ],
+  outro: [
+    ['mozart', 'Bravo! Hear that? It is back.'],
+    ['mozart', 'From this little tune I spin twelve variations. Running notes, a minor key, a slow Adagio. The skeleton never changes.'],
+    ['clio', 'Composers love questions about their music. Answer a few and the Codex will remember this score.'],
+  ],
+  analysis: [
+    { q: 'How many different pitches does the theme use?', opts: ['6', '5', '7', '8'], a: 0,
+      why: 'C, D, E, F, G and A. Mozart never touches B in the theme.' },
+    { q: 'The first phrase (C C G G A A G) stops on G. In C major, G is the...', opts: ['dominant', 'tonic', 'subdominant', 'leading tone'], a: 0,
+      why: 'G is the 5th degree, the dominant. Stopping there sounds like a question. The next phrase falls back to C, the tonic, and answers it.' },
+    { type: 'play', q: 'Play the note the whole theme ends on, the tonic. Any octave.', pcs: [0],
+      why: 'C. Every pair of phrases in the theme comes home to C.' },
+    { q: 'In a set of variations, what usually stays the same?', opts: ['The chords and phrase lengths', 'The exact melody notes', 'The tempo', 'The instrument'], a: 0,
+      why: 'Mozart keeps the chord plan and the 8-bar phrases. Melody, rhythm, tempo and even the mode change. Variation 8 is in C minor.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Wolfgang Amadeus Mozart'], ['Work', '12 Variations on "Ah vous dirai-je, Maman", K. 265'],
+            ['Date', 'c. 1781-82, Vienna'], ['Key', 'C major, 2/4'], ['Form', 'Theme (A B A) and 12 variations']],
+    text: [
+      'The song was a French hit of the 1760s. The English words "Twinkle, Twinkle, Little Star" came later, from a poem by Jane Taylor published in 1806.',
+      'The theme has three 8-bar sections in the pattern A B A (this excerpt plays the B section once instead of twice). Mozart keeps that plan in every variation, so your ear always knows where it is.',
+      'In a full recording, listen for Variation 8 (C minor) and Variation 11 (a slow Adagio).',
+    ],
+  },
+},
+{
+  id: 'ode', act: 0, who: 'beethoven', title: 'Ode to Joy', work: 'Symphony No. 9, Op. 125 (sketch in C)',
+  place: 'Vienna', year: '1824', keyLabel: 'C major',
+  mode: 'write', clef: 'treble', sf: 0, time: [4, 4], base: 48, labels: true, bpm: 116,
+  notes: 'e4:1 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | e4:1.5 d4:0.5 d4:2 | e4:1 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | d4:1.5 c4:0.5 c4:2',
+  intro: [
+    ['clio', 'Vienna, 1824. Ludwig van Beethoven is finishing his Ninth Symphony. He has been almost deaf for years.'],
+    ['beethoven', 'WHAT? Speak up! ... No. Never mind. I hear everything I need in here.'],
+    ['beethoven', 'The Silence ate my melody. I will call out each note and point at its key. You write it on the staff.'],
+    ['clio', 'You are the pen now. Up and Down move it one step: line, space, line. Enter writes the note. Space plays the note again.'],
+    ['clio', 'You can also click the staff. The pen starts where your last note was, so you only think about the distance.'],
+    ['beethoven', 'This tune walks. It never jumps. Small steps!'],
+  ],
+  outro: [
+    ['beethoven', 'Ha! A tune anyone can sing. In the symphony a whole choir sings it, to a poem by Schiller.'],
+    ['beethoven', 'At the premiere I kept conducting after the music stopped. A singer turned me around so I could SEE the applause.'],
+  ],
+  analysis: [
+    { q: 'How does this melody move from note to note?', opts: ['By step or repeated note', 'By leaps of a fifth', 'By octave jumps', 'Mostly by thirds'], a: 0,
+      why: 'Every move in this excerpt is a step or a repeat. That is why a crowd with no training can sing it on the first try.' },
+    { q: 'Phrase 1 stops on D. Phrase 2 stops on C. Together they form...', opts: ['A question and answer (a period)', 'A canon', 'A fugue', 'A twelve-tone row'], a: 0,
+      why: 'D, the 2nd degree, sounds open: a half cadence. C, the tonic, closes it: an authentic cadence. Two phrases like that make a period. Their halves are called antecedent and consequent.' },
+    { type: 'play', q: 'Play the note phrase 1 stops on, the open "question" ending.', pcs: [2],
+      why: 'D. It leaves the music hanging until phrase 2 lands on C.' },
+    { q: 'What was new about the finale of the Ninth?', opts: ['Singers join the orchestra', 'It added a piano', 'It had no melody', 'It was written for organ'], a: 0,
+      why: 'Four soloists and a choir sing Schiller\'s poem "An die Freude". It was the first famous symphony to bring in voices.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Ludwig van Beethoven'], ['Work', 'Symphony No. 9 in D minor, Op. 125, finale'],
+            ['Premiere', '7 May 1824, Vienna'], ['Original key', 'D major (shown here in C)'], ['Text', 'Friedrich Schiller, "An die Freude" (1785)']],
+    text: [
+      'The theme first appears quietly in the cellos and basses, with no harmony at all. It then grows through the orchestra before the voices enter.',
+      'The melody fits inside a fifth and moves almost only by step. Beethoven sketched it many times to make it that plain.',
+      'Since 1985 the tune has served as the anthem of Europe.',
+    ],
+  },
+},
+{
+  id: 'bwv846', act: 0, who: 'bach', title: 'Prelude in C', work: 'The Well-Tempered Clavier I, BWV 846',
+  place: 'Köthen', year: '1722', keyLabel: 'C major',
+  mode: 'read', clef: 'treble', sf: 0, time: [4, 4], base: 48, labels: false, bpm: 66,
+  notes: 'c4:0.5 e4 g4 c5 e5 g4 c5 e5 | c4 d4 a4 d5 f5 a4 d5 f5 | b3 d4 g4 d5 f5 g4 d5 f5 | c4 e4 g4 c5 e5 g4 c5 e5',
+  intro: [
+    ['clio', 'Köthen, 1722. Johann Sebastian Bach is collecting preludes and fugues in all 24 keys, for his students.'],
+    ['bach', 'Good day. You are the copyist? Then copy faithfully. My Prelude in C is one pattern, repeated.'],
+    ['bach', 'Eight notes per bar. Always the same shape: a low note, then a chord climbing up. Only the chord changes.'],
+    ['clio', 'From here on the piano keys hide their names. Read the staff. Press Tab if you are stuck, but a hint costs you the star.'],
+    ['clio', 'One new note: B3 hangs just under the ledger line of middle C.'],
+    ['bach', 'Do not rush. Read each shape. After two bars your hand will know it.'],
+  ],
+  outro: [
+    ['bach', 'Good. Now you hear what each bar really is: one chord, spread out in time.'],
+    ['bach', 'A hundred years after me, Gounod sang a whole Ave Maria over this prelude. He did not change a note of mine.'],
+  ],
+  analysis: [
+    { q: 'Bar 1 (C E G C E) spells which chord?', opts: ['C major', 'A minor', 'G major', 'F major'], a: 0,
+      why: 'C, E and G: the C major triad. Bach doubles the C and the E.' },
+    { type: 'play', q: 'Bar 2 has C in the bass. Above it: D A D F. Play the three notes of that chord: D, F and A.', pcs: [2, 5, 9],
+      why: 'D F A is D minor, chord ii in C major. With the C underneath it becomes a D minor 7th chord.' },
+    { q: 'Bar 3 has B in the bass and D G F above. That is G7 with B on the bottom. In C major, G7 is...', opts: ['the dominant seventh (V7)', 'the tonic (I)', 'the subdominant (IV)', 'a borrowed chord'], a: 0,
+      why: 'G7 is V7. Its B wants to rise to C and its F wants to fall to E. Bar 4 does both.' },
+    { q: 'The four bars go I, ii, V7, I. What does that do?', opts: ['Leaves home and comes back', 'Changes to a new key', 'Stops on a question', 'Repeats one chord'], a: 0,
+      why: 'A small cadence: home, away, dominant, home. The full prelude stretches the same idea over 35 bars.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Johann Sebastian Bach'], ['Work', 'Prelude No. 1 in C major, BWV 846'],
+            ['Collection', 'The Well-Tempered Clavier, Book I'], ['Completed', '1722, Köthen'], ['Texture', 'Broken chords, one pattern per bar']],
+    text: [
+      'The Well-Tempered Clavier has a prelude and fugue in every major and minor key: 24 pairs. It showed that one tuning could serve every key.',
+      'The C major prelude is pure harmony. Bach writes one chord per bar and breaks it into the same figure. The interest lies in how each chord moves to the next. (Here each bar plays its figure once, in eighth notes. Bach writes it twice, in sixteenths.)',
+      'In 1853 Charles Gounod laid a new melody over it. That is the famous Bach-Gounod "Ave Maria".',
+    ],
+  },
+},
+/* ---------------------------------------------------------------- Act II */
+{
+  id: 'canon', act: 1, who: 'pachelbel', title: 'Canon in D', work: 'Canon and Gigue in D major, P. 37',
+  place: 'Germany', year: 'c. 1690', keyLabel: 'D major',
+  mode: 'read', clef: 'bass', sf: 2, time: [4, 4], base: 36, labels: true, bpm: 60,
+  notes: 'd3:1 a2 b2 f#2 | g2 d2 g2 a2 | d3 a2 b2 f#2 | g2 d2 g2 a2',
+  intro: [
+    ['clio', 'Germany, around 1690. Johann Pachelbel, organist, is writing for three violins and a bass.'],
+    ['pachelbel', 'Grüß Gott. My canon stands on one stubborn bass line. Eight notes. It plays 28 times without changing.'],
+    ['clio', 'Low notes live on the bass clef. Its two dots hug the 4th line from the bottom. That line is F3.'],
+    ['clio', 'Bass lines, bottom to top: G B D F A. Spaces: A C E G.'],
+    ['clio', 'See the two sharps after the clef? That is the key signature of D major. Every F is played F' + SH + ' and every C is C' + SH + ', in every octave.'],
+    ['pachelbel', 'The keys show their names again, since the clef is new. Play my bass twice. The cellist must play it 28 times, so do not complain.'],
+  ],
+  outro: [
+    ['pachelbel', 'Over this bass, three violins play one melody, each starting two bars after the one before. That is the canon.'],
+  ],
+  analysis: [
+    { q: 'A bass line that repeats over and over is called...', opts: ['a ground bass (ostinato)', 'a fugue subject', 'a cadenza', 'a recitative'], a: 0,
+      why: 'A ground bass, or basso ostinato. Composers build changing music over the fixed bass.' },
+    { q: 'The first move goes from D down to A. Which interval is that?', opts: ['perfect fourth', 'perfect fifth', 'major third', 'octave'], a: 0,
+      why: 'D, C, B, A: four letter names, so a fourth. Five semitones make it a perfect fourth.' },
+    { q: 'Each bass note carries a chord: D, A, Bm, F' + SH + 'm, G, D, G, A. In Roman numerals that is...', opts: ['I V vi iii IV I IV V', 'I IV V I I IV V I', 'i iv v i iv v i i', 'ii V I vi ii V I I'], a: 0,
+      why: 'D major is I, so A is V, B minor is vi, F' + SH + ' minor is iii and G is IV. Countless pop songs reuse this chain.' },
+    { type: 'play', q: 'Play the root of the third chord, B minor.', pcs: [11],
+      why: 'B. Chord vi, the relative minor of D major.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Johann Pachelbel'], ['Work', 'Canon and Gigue in D major, P. 37'],
+            ['Date', 'c. 1680-1706, uncertain'], ['Scoring', 'Three violins and basso continuo'], ['Form', 'Strict canon over a ground bass']],
+    text: [
+      'Pachelbel was a leading organist of southern Germany. He taught Johann Christoph Bach, the older brother of J. S. Bach.',
+      'The canon was nearly unknown for 250 years. It was first printed in 1919. A 1968 recording by Jean-François Paillard made it famous.',
+      'The bass runs 28 times. The violins pass one melody along, each two bars behind the last, so the music thickens while the harmony never changes.',
+    ],
+  },
+},
+{
+  id: 'k525', act: 1, who: 'mozart', title: 'Eine kleine Nachtmusik', work: 'Serenade No. 13 in G, K. 525',
+  place: 'Vienna', year: '1787', keyLabel: 'G major',
+  mode: 'read', clef: 'treble', sf: 1, time: [4, 4], base: 48, labels: false, bpm: 132,
+  notes: 'g4:1 r:0.5 d4:0.5 g4:1 r:0.5 d4:0.5 | g4:0.5 d4 g4 b4 d5:1 r | c5:1 r:0.5 a4:0.5 c5:1 r:0.5 a4:0.5 | c5:0.5 a4 f#4 a4 d4:1 r',
+  intro: [
+    ['clio', 'Vienna, August 1787. Mozart is 31 and in the middle of writing the opera Don Giovanni.'],
+    ['mozart', 'You again! Good. My serenade for strings opens with a rocket: up a chord, then back down.'],
+    ['clio', 'One sharp in the key signature: F' + SH + '. That means G major. F' + SH + ' sits on the top line and in the bottom space.'],
+    ['clio', 'New symbol: rests. They are silences you count, not play. The pen skips them.'],
+    ['mozart', 'No names on the keys this time. You have read my music before. Los!'],
+  ],
+  outro: [
+    ['mozart', 'Delightful. It was not printed until 1827, long after I died. My wife Constanze sold my manuscripts to a publisher.'],
+  ],
+  analysis: [
+    { q: 'G D G D G D G B D: these notes outline which chord?', opts: ['G major', 'D major', 'E minor', 'C major'], a: 0,
+      why: 'G, B and D: the G major tonic triad. Mozart states the key loud and clear in bar 1.' },
+    { q: 'Bars 3-4 answer with C A F' + SH + ' A D. Together these outline D7 (D F' + SH + ' A C). In G major, D7 is...', opts: ['the dominant seventh (V7)', 'the tonic (I)', 'the subdominant (IV)', 'the relative minor (vi)'], a: 0,
+      why: 'D is the 5th degree of G. Tonic in bars 1-2, dominant in bars 3-4: a call and its response.' },
+    { q: 'A fast broken chord shooting upward, like bar 2, is nicknamed...', opts: ['a Mannheim rocket', 'an Alberti bass', 'a trill', 'a glissando'], a: 0,
+      why: 'The Mannheim orchestra was famous for rising rockets like this. Mozart heard them on his 1777 visit.' },
+    { type: 'play', q: 'Play a G major triad: G, B and D, together or one at a time.', pcs: [7, 11, 2],
+      why: 'G B D. That chord is the whole first bar.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Wolfgang Amadeus Mozart'], ['Work', 'Serenade No. 13 in G major, K. 525'],
+            ['Completed', '10 August 1787, Vienna'], ['Scoring', 'Two violins, viola, cello and bass'], ['Movements', '4 survive, a fifth (a minuet) is lost']],
+    text: [
+      'Mozart entered the piece in his own catalogue on 10 August 1787 and listed five movements. The second, a minuet, has never been found.',
+      'The opening alternates tonic and dominant as bare broken chords. All players play in unison, so the gesture hits like a signal.',
+      'The title means "a little serenade". Mozart wrote it as a plain label in his catalogue, not as a poetic name.',
+    ],
+  },
+},
+{
+  id: 'op49', act: 1, who: 'brahms', title: 'Wiegenlied (Lullaby)', work: 'Op. 49 No. 4',
+  place: 'Vienna', year: '1868', keyLabel: 'E' + FL + ' major',
+  mode: 'write', clef: 'treble', sf: -3, time: [3, 4], base: 48, labels: false, bpm: 84,
+  notes: 'g4:0.5 g4 | bb4:2 g4:0.5 g4 | bb4:2 g4:0.5 bb4 | eb5:1 d5:1.5 c5:0.5 | c5:1 bb4:1 f4:0.5 g4 | ab4:1 f4:1 f4:0.5 g4 | ab4:2 f4:0.5 ab4 | d5:0.5 c5 bb4:1 d5:1 | eb5:2',
+  intro: [
+    ['clio', 'Vienna, 1868. Johannes Brahms writes a lullaby for his friend Bertha Faber. Her second son has just been born.'],
+    ['brahms', 'Shh. Quietly, please. There is a baby asleep.'],
+    ['brahms', 'Three flats: B, E and A. That is E-flat major. When you write an A here, the key signature already makes it A-flat. Write it plain.'],
+    ['clio', 'Left and Right put a flat or a sharp on the pen. You will not need them here. The key signature does the work.'],
+    ['brahms', 'I will whisper the notes. You write. Gently.'],
+  ],
+  outro: [
+    ['brahms', 'Danke. Bertha used to sing me a Viennese song when we were young. I hid its tune in the piano part, under this melody.'],
+  ],
+  analysis: [
+    { q: 'The time signature is 3/4. How many quarter-note beats fill each bar?', opts: ['3', '2', '4', '6'], a: 0,
+      why: 'Top number 3: three beats. Bottom number 4: each beat is a quarter note. Three beats give the song its rocking swing.' },
+    { q: 'The song starts with two short notes before the first full bar. That is called...', opts: ['an upbeat (anacrusis)', 'a fermata', 'a coda', 'a syncopation'], a: 0,
+      why: 'An upbeat, or anacrusis. In German the words "Gu-ten" lead into the strong first beat on "A-bend".' },
+    { q: 'Which notes does the E-flat major key signature flatten?', opts: ['B, E, A', 'E, A, D', 'B, E, D', 'A, D, G'], a: 0,
+      why: 'Flats always arrive in the order B E A D G C F. Three flats: B, E, A.' },
+    { type: 'play', q: 'Play the tonic chord of E-flat major: E-flat, G, B-flat.', pcs: [3, 7, 10],
+      why: 'E' + FL + ' G B' + FL + '. The lullaby begins and ends on notes of this chord.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Johannes Brahms'], ['Work', 'Wiegenlied, Op. 49 No. 4'], ['Date', '1868'],
+            ['Words', 'Des Knaben Wunderhorn (verse 1), Georg Scherer (verse 2)'], ['Key', 'E-flat major, 3/4']],
+    text: [
+      'Brahms wrote it for Bertha Faber, a singer from his Hamburg women\'s choir, after the birth of her son Hans.',
+      'The piano part quotes a waltz song Bertha used to sing to Brahms years earlier. The baby got two songs at once.',
+      'The melody repeats one rocking shape: up a third, back, up again. Almost nothing surprises the ear, which is the whole point of a lullaby.',
+    ],
+  },
+},
+/* ---------------------------------------------------------------- Act III */
+{
+  id: 'woo59', act: 2, who: 'beethoven', title: 'Für Elise', work: 'Bagatelle in A minor, WoO 59',
+  place: 'Vienna', year: '1810', keyLabel: 'A minor',
+  mode: 'read', clef: 'treble', sf: 0, time: [3, 8], base: 48, labels: false, bpm: 72,
+  notes: 'e5:0.25 d#5 | e5 d#5 e5 b4 d5 c5 | a4:0.5 r:0.25 c4 e4 a4 | b4:0.5 r:0.25 e4 g#4 b4 | c5:0.5 r:0.25 e4 e5 d#5 | ' +
+         'e5 d#5 e5 b4 d5 c5 | a4:0.5 r:0.25 c4 e4 a4 | b4:0.5 r:0.25 e4 c5 b4 | a4:1.5',
+  intro: [
+    ['clio', 'Vienna, 27 April 1810. Beethoven writes a short piano piece and heads it "Für Elise". Nobody knows for sure who Elise was.'],
+    ['beethoven', 'This piece is about two notes rocking back and forth: E and D-sharp.'],
+    ['beethoven', 'That sharp is not in the key signature. It sits right next to the note: an accidental. It lasts until the next barline, then it is gone.'],
+    ['clio', 'A natural sign cancels it. Watch for D' + SH + ' and then D natural in the same bar. Later comes G' + SH + '.'],
+    ['clio', 'A sharp is the key just to the right. D' + SH + ' is the black key between D and E.'],
+    ['beethoven', 'Gently. Poco moto. It is not a race.'],
+  ],
+  outro: [
+    ['beethoven', 'Nobody printed it while I lived. Someone found the page forty years after my death.'],
+  ],
+  analysis: [
+    { q: 'E and D-sharp rock back and forth. D-sharp sits a half step below...', opts: ['E', 'D', 'C', 'F'], a: 0,
+      why: 'D' + SH + ' is one semitone under E. A note that circles its neighbor like this is a neighbor-note figure.' },
+    { q: 'The piece is in A minor. Why does G-sharp show up in bar 3?', opts: ['It is the raised 7th, pulling up to A', 'It is a misprint', 'The key changes to E major for good', 'It is a blue note'], a: 0,
+      why: 'In minor keys the 7th degree is often raised. G' + SH + ' sits a half step under A and pulls toward it. That is the harmonic minor scale.' },
+    { q: 'Für Elise has the shape A B A C A: the main tune keeps coming back. That form is a...', opts: ['rondo', 'sonata', 'fugue', 'theme and variations'], a: 0,
+      why: 'A rondo. The refrain (A) returns between contrasting episodes (B and C).' },
+    { type: 'play', q: 'Bar 3 breaks a chord: E, G-sharp, B. Play that chord, E major, the dominant of A minor.', pcs: [4, 8, 11],
+      why: 'E G' + SH + ' B. E major is V in A minor, and it pushes the music back home to A minor.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Ludwig van Beethoven'], ['Work', 'Bagatelle No. 25 in A minor, WoO 59'],
+            ['Dated', '27 April 1810'], ['Published', '1867, by Ludwig Nohl'], ['Form', 'Rondo (A B A C A)']],
+    text: [
+      'Beethoven never published the piece. The scholar Ludwig Nohl copied it from a manuscript and printed it in 1867. That manuscript is now lost.',
+      'Who was Elise? One theory says Nohl misread "Therese", meaning Therese Malfatti, a pupil Beethoven hoped to marry in 1810. Another points to the singer Elisabeth Röckel.',
+      '"WoO" stands for "Werke ohne Opuszahl": works without an opus number.',
+    ],
+  },
+},
+{
+  id: 'largo', act: 2, who: 'dvorak', title: 'Largo', work: 'Symphony No. 9 "From the New World", Op. 95',
+  place: 'New York', year: '1893', keyLabel: 'D' + FL + ' major',
+  mode: 'write', clef: 'treble', sf: -5, time: [4, 4], base: 48, labels: false, bpm: 56,
+  notes: 'f4:1.5 ab4:0.5 ab4:2 | f4:1.5 eb4:0.5 db4:2 | eb4:1.5 f4:0.5 ab4:1.5 f4:0.5 | eb4:4 | ' +
+         'f4:1.5 ab4:0.5 ab4:2 | f4:1.5 eb4:0.5 db4:2 | eb4:1.5 f4:0.5 eb4:1.5 db4:0.5 | db4:4',
+  intro: [
+    ['clio', 'New York, 1893. Antonín Dvořák runs a music school here. He misses Bohemia.'],
+    ['dvorak', 'Dobrý den. This slow melody is for the English horn. It should sound far away, like home.'],
+    ['dvorak', 'Five flats: B, E, A, D, G. D-flat major. Do not panic. You write plain lines and spaces. The key signature adds the flats.'],
+    ['clio', 'This time nobody shows you the key. You get only the name. Picture it on the staff.'],
+  ],
+  outro: [
+    ['dvorak', 'People say I borrowed an old spiritual. I did not. I wrote it in the spirit of the songs I heard here.'],
+  ],
+  analysis: [
+    { q: 'This theme uses only D' + FL + ', E' + FL + ', F and A' + FL + ' (do, re, mi, sol) and skips the 4th and 7th degrees. Scales built like that are called...', opts: ['pentatonic', 'chromatic', 'whole-tone', 'Lydian'], a: 0,
+      why: 'A pentatonic scale leaves out the two half steps of the major scale. Folk music worldwide uses it, from Bohemia to the American spirituals Dvořák loved.' },
+    { q: 'Which instrument plays this solo in the symphony?', opts: ['English horn (cor anglais)', 'Trumpet', 'Harp', 'Piano'], a: 0,
+      why: 'The English horn, a lower, darker cousin of the oboe. It is neither English nor a horn.' },
+    { q: 'In which order do flats always appear in a key signature?', opts: ['B E A D G C F', 'F C G D A E B', 'E A D G C F B', 'B E A D C G F'], a: 0,
+      why: 'B E A D G C F. Sharps use the same order backwards: F C G D A E B.' },
+    { type: 'play', q: 'Play the tonic chord of D-flat major: D-flat, F, A-flat.', pcs: [1, 5, 8],
+      why: 'D' + FL + ' F A' + FL + '. D' + FL + ' and A' + FL + ' are black keys, F is white.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Antonín Dvořák'], ['Work', 'Symphony No. 9 in E minor, Op. 95, 2nd movement'],
+            ['Premiere', '16 December 1893, Carnegie Hall, New York'], ['Solo', 'English horn'], ['Key', 'D-flat major, Largo']],
+    text: [
+      'Dvořák directed the National Conservatory of Music in New York from 1892 to 1895. He urged American composers to build on African American spirituals and Native American music.',
+      'His pupil William Arms Fisher later set words to the Largo theme as "Goin\' Home" (1922). Many people now think the song is older than the symphony.',
+      'Neil Armstrong took a recording of the symphony to the Moon in 1969.',
+    ],
+  },
+},
+{
+  id: 'op67', act: 2, who: 'beethoven', title: 'Symphony No. 5', work: 'Symphony No. 5 in C minor, Op. 67',
+  place: 'Vienna', year: '1808', keyLabel: 'C minor',
+  mode: 'read', clef: 'grand', sf: -3, time: [2, 4], base: 36, labels: false, bpm: 108, timer: { start: 6, end: 3.5 },
+  notes: 'r:0.5 g4:0.5 g4 g4 | eb4:2 | r:0.5 f4:0.5 f4 f4 | d4:2 || r:0.5 g3:0.5 g3 g3 | eb3:2 | r:0.5 f3:0.5 f3 f3 | d3:2 || ' +
+         'r:0.5 g2:0.5 g2 g2 | eb2:2 | r:0.5 f2:0.5 f2 f2 | d2:2',
+  intro: [
+    ['clio', 'Vienna, 22 December 1808. A freezing hall, a four-hour concert, and two new Beethoven symphonies.'],
+    ['beethoven', 'Four notes. Short, short, short, LONG. The whole first movement grows from them.'],
+    ['clio', 'Two staves at once now: the grand staff. Treble on top for high notes, bass below for low ones. Middle C sits between them.'],
+    ['clio', 'Violins play the motif high. Cellos answer an octave lower, then the basses lower still. Same letter names, three places on the page.'],
+    ['clio', 'And the clock starts. Each note now has a time limit, shown at the top of the page. Run out and the note is lost.'],
+    ['beethoven', 'Strike!'],
+  ],
+  outro: [
+    ['beethoven', 'My secretary Schindler claims I called it "Fate knocking at the door". Schindler claims many things.'],
+  ],
+  analysis: [
+    { q: 'G down to E-flat: which interval?', opts: ['major third', 'minor third', 'perfect fourth', 'perfect fifth'], a: 0,
+      why: 'G, F, E' + FL + ': three letter names, so a third. Four semitones make it major.' },
+    { q: 'F down to D: which interval?', opts: ['minor third', 'major third', 'major second', 'perfect fourth'], a: 0,
+      why: 'F, E, D: a third again, but only three semitones, so minor. The two thirds leave the key unclear until the music settles in C minor.' },
+    { q: 'A short idea that a whole movement is built from is called a...', opts: ['motif', 'cadence', 'coda', 'fermata'], a: 0,
+      why: 'A motif. Beethoven turns this four-note rhythm into accompaniment, melody and climax.' },
+    { type: 'play', q: 'Add C to G and E-flat and you get the tonic chord. Play C minor: C, E-flat, G.', pcs: [0, 3, 7],
+      why: 'C E' + FL + ' G. The symphony starts in C minor and ends in a blazing C major.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Ludwig van Beethoven'], ['Work', 'Symphony No. 5 in C minor, Op. 67'],
+            ['Premiere', '22 December 1808, Theater an der Wien'], ['Motif', 'short-short-short-long'], ['Journey', 'C minor to C major']],
+    text: [
+      'The same concert premiered the Sixth Symphony, the Fourth Piano Concerto and the Choral Fantasy. The hall was cold and the orchestra under-rehearsed.',
+      'Short-short-short-long is the letter V in Morse code. During the Second World War the BBC used the opening as a "V for Victory" signal.',
+      'The motif returns in the third and fourth movements too, a new idea for a symphony in 1808.',
+    ],
+  },
+},
+/* ---------------------------------------------------------------- Act IV */
+{
+  id: 'peergynt', act: 3, who: 'grieg', title: 'In the Hall of the Mountain King', work: 'Peer Gynt, Op. 23',
+  place: 'Christiania', year: '1876', keyLabel: 'B minor',
+  mode: 'read', clef: 'bass', sf: 2, time: [4, 4], base: 36, labels: false, bpm: 132,
+  timer: { start: 3.4, end: 1.2 }, lives: 5, boss: true, repeat: 2,
+  notes: 'b2:0.5 c#3 d3 e3 f#3 d3 f#3:1 | e#3:0.5 c#3 e#3:1 en3:0.5 c3 e3:1 | b2:0.5 c#3 d3 e3 f#3 d3 f#3 b3 | a3 f#3 d3 f#3 a3:2',
+  intro: [
+    ['clio', 'Christiania, Norway, 1876. Edvard Grieg has written music for Ibsen\'s play Peer Gynt.'],
+    ['clio', 'Wait. Do you feel that cold? The Silence is here. It has woken the trolls.'],
+    ['grieg', 'Peer has stumbled into the hall of the Troll King. The trolls want to eat him. The music creeps, then stampedes.'],
+    ['grieg', 'Two sharps: B minor. But the tune slides down: F' + SH + ', E' + SH + ', then E natural. And watch for C natural. Read the accidentals!'],
+    ['clio', 'You have five hearts. A wrong note or a late note costs one. It gets faster with every bar, twice through. Go!'],
+  ],
+  outro: [
+    ['grieg', 'Ha! The trolls scatter. Between us, I can hardly stand this piece. I once wrote that it reeks of cow-pies.'],
+    ['clio', 'It became his most famous tune anyway.'],
+  ],
+  analysis: [
+    { q: 'Each time the theme comes back it is faster and louder. The musical terms are...', opts: ['accelerando and crescendo', 'ritardando and diminuendo', 'legato and staccato', 'rubato and fermata'], a: 0,
+      why: 'Accelerando: gradually faster. Crescendo: gradually louder. Grieg builds the whole scene from those two.' },
+    { q: 'F' + SH + ', E' + SH + ', E: the high note of each group drops by...', opts: ['half steps', 'whole steps', 'thirds', 'octaves'], a: 0,
+      why: 'Half steps: a chromatic slide. It makes the trolls sound sneaky.' },
+    { q: 'Which other famous piece repeats one tune while growing louder and fuller?', opts: ['Ravel\'s Boléro', 'Bach\'s Prelude in C', 'Mozart\'s K. 265', 'Für Elise'], a: 0,
+      why: 'Boléro (1928) repeats two melodies for about 15 minutes over one rhythm and one long crescendo.' },
+    { type: 'play', q: 'Play the tonic triad of B minor: B, D, F-sharp.', pcs: [11, 2, 6],
+      why: 'B D F' + SH + '. The theme starts on B and keeps landing on F' + SH + '.' },
+  ],
+  codex: {
+    facts: [['Composer', 'Edvard Grieg'], ['Work', '"I Dovregubbens hall", from Peer Gynt, Op. 23'],
+            ['Premiere', '24 February 1876, Christiania (Oslo)'], ['Key', 'B minor, 4/4'], ['Device', 'One theme, steady accelerando and crescendo']],
+    text: [
+      'Ibsen asked Grieg for music for the stage version of his verse play. Grieg later drew two concert suites from it. This piece closes Suite No. 1.',
+      'The theme repeats again and again, first in bassoons and low strings, then higher and louder until the whole orchestra joins and the trolls shout.',
+      'Grieg wrote to a friend that he could not bear to hear it, because it "reeks of cow-pies, ultra-Norwegianism and trollish self-satisfaction".',
+    ],
+  },
+},
+{
+  id: 'silence', act: 3, who: 'silence', title: 'The Silence', work: 'Every score at once',
+  place: 'The Archive', year: 'now', keyLabel: 'all keys',
+  mode: 'read', clef: 'grand', sf: 0, time: null, base: 'auto', labels: false,
+  timer: { start: 3.6, end: 1.8 }, lives: 5, boss: true, finale: true, count: 32,
+  generate: (n, start) => genNotes(n, start, idx => ({
+    clefs: ['treble', 'bass'], sf: 0, range: idx < 10 ? 'staff' : 'ledger', acc: idx < 20 ? 0 : 0.35,
+  })),
+  intro: [
+    ['clio', 'Back in the Archive. All the fog you chased out of the scores has gathered in one place.'],
+    ['silence', '. . . . . .'],
+    ['silence', 'Why keep them? Ink on paper. Old men\'s scribbles. Let them fade. Let it all be quiet.'],
+    ['clio', 'Do not answer it. Play. Everything you learned: both clefs, ledger lines, sharps and flats.'],
+    ['clio', 'The piano follows the staff now. High notes use the treble window, low notes the bass window. Watch the blue strip above the keys.'],
+    ['silence', 'Read me, then. If you can.'],
+  ],
+  outro: [
+    ['silence', '. . . ?'],
+    ['silence', 'What is that sound...'],
+    ['clio', 'Music. It is coming from every shelf at once.'],
+  ],
+  epilogue: [
+    ['clio', 'The Silence is gone. Not destroyed. Just outnumbered.'],
+    ['mozart', 'Bravo, bravissimo! Come back and play my variations any time.'],
+    ['beethoven', 'WHAT? Oh. They are clapping. I can SEE it.'],
+    ['bach', 'Soli Deo Gloria. And a little glory to the copyist.'],
+    ['grieg', 'The trolls send their regards. Grudgingly.'],
+    ['clio', 'You read, you wrote, you listened. Musicians do exactly that every day. The Practice Hall stays open. The scores are yours now.'],
+  ],
+  analysis: [],
+},
+];
+
+const RANKS = [[0, 'Page Turner'], [400, 'Copyist'], [1200, 'Répétiteur'], [2500, 'Konzertmeister'], [4200, 'Kapellmeister'], [6500, 'Maestro']];
+
+/* =========================================================================
+   3. Save state
+   ========================================================================= */
+
+const SAVE_KEY = 'scoreQuest.v1';
+const DEFAULT_SETTINGS = {
+  volume: 0.7, labels: 'auto', keycaps: true, layout: 'auto', midi: false,
+  practice: { clef: 'treble', mode: 'read', key: 0, range: 'staff', acc: 0, timer: 0, length: 20 },
+};
+let Save = freshSave();
+
+function freshSave() {
+  return { seenPrologue: false, finished: false, xp: 0, levels: {}, stats: {}, settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) };
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    Save = Object.assign(freshSave(), s);
+    Save.settings = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), s.settings || {});
+    Save.settings.practice = Object.assign({}, DEFAULT_SETTINGS.practice, (s.settings || {}).practice || {});
+  } catch (e) { /* private mode or corrupt data: start fresh */ }
+}
+function writeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(Save)); } catch (e) { /* storage unavailable */ }
+}
+
+function rankOf(xp) {
+  let i = 0;
+  while (i + 1 < RANKS.length && xp >= RANKS[i + 1][0]) i++;
+  const next = RANKS[i + 1];
+  return { name: RANKS[i][1], index: i, floor: RANKS[i][0], next: next ? next[0] : null };
+}
+function totalStars() { return Object.values(Save.levels).reduce((a, l) => a + (l.stars || 0), 0); }
+function isUnlocked(i) { return i === 0 || ((Save.levels[LEVELS[i - 1].id] || {}).stars || 0) > 0; }
+
+function recordStat(clef, dia, ok, ms) {
+  const k = clef + ':' + dia;
+  const s = Save.stats[k] || [0, 0, 0];
+  s[0]++; if (!ok) s[1]++; s[2] += Math.min(ms, 10000);
+  Save.stats[k] = s;
+}
+
+/* =========================================================================
+   4. Audio
+   ========================================================================= */
+
+const Snd = { ctx: null, master: null, wave: null };
+
+function ensureAudio() {
+  if (Snd.ctx) { if (Snd.ctx.state === 'suspended') Snd.ctx.resume(); return Snd.ctx; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  Snd.ctx = new AC();
+  Snd.master = Snd.ctx.createGain();
+  Snd.master.gain.value = Save.settings.volume;
+  Snd.master.connect(Snd.ctx.destination);
+  // A struck-string spectrum: odd partials strong, even ones weaker.
+  const n = 12, real = new Float32Array(n), imag = new Float32Array(n);
+  for (let k = 1; k < n; k++) imag[k] = (k % 2 ? 1 : 0.55) / Math.pow(k, 1.35);
+  Snd.wave = Snd.ctx.createPeriodicWave(real, imag);
+  return Snd.ctx;
+}
+
+function playTone(midi, at, dur, vel) {
+  const ctx = Snd.ctx, f = midiToFreq(midi);
+  const osc = ctx.createOscillator();
+  osc.setPeriodicWave(Snd.wave);
+  osc.frequency.value = f;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(12000, f * 9), at);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(500, f * 2.2), at + Math.min(2.5, dur + 0.4));
+  const g = ctx.createGain();
+  const peak = 0.16 * (vel / 100) * Math.pow(2, -(midi - 60) / 42);
+  const rel = 0.28;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + 0.008);
+  g.gain.exponentialRampToValueAtTime(peak * 0.32, at + Math.min(1.6, dur * 0.75 + 0.15));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur + rel);
+  osc.connect(lp); lp.connect(g); g.connect(Snd.master);
+  osc.start(at);
+  osc.stop(at + dur + rel + 0.05);
+  return osc;
+}
+
+function tone(midi, dur, vel) {
+  if (!ensureAudio()) return;
+  playTone(midi, Snd.ctx.currentTime + 0.005, dur || 0.8, vel || 90);
+}
+
+function blip(freq, dur, type, gain, delay) {
+  if (!ensureAudio()) return;
+  const c = Snd.ctx, at = c.currentTime + (delay || 0) + 0.005;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(Snd.master);
+  o.start(at); o.stop(at + dur + 0.02);
+}
+const buzz = () => { blip(98, 0.14, 'square', 0.035); blip(92, 0.14, 'square', 0.03, 0.02); };
+const tick = () => blip(1700, 0.03, 'sine', 0.05);
+const heartLost = () => { blip(330, 0.12, 'triangle', 0.08); blip(220, 0.25, 'triangle', 0.08, 0.12); };
+function fanfare() {
+  if (!ensureAudio()) return;
+  const t = Snd.ctx.currentTime + 0.05;
+  [60, 64, 67, 72, 76].forEach((m, i) => playTone(m, t + i * 0.08, 0.7 - i * 0.05, 75));
+}
+
+/* Excerpt playback: schedule every note now, read the cursor from the audio clock. */
+const PB = { active: false, view: null, events: [], t0: 0, end: 0, onEnd: null, oscs: [] };
+
+function playExcerpt(view, items, bpm, onEnd) {
+  stopExcerpt();
+  if (!ensureAudio()) { if (onEnd) onEnd(); return; }
+  const spb = 60 / bpm, t0 = Snd.ctx.currentTime + 0.15;
+  const events = [], oscs = [];
+  let t = 0;
+  items.forEach((it, i) => {
+    if (it.kind === 'bar') return;
+    if (it.kind === 'note') {
+      oscs.push(playTone(it.pitch.midi, t0 + t, Math.max(0.12, it.dur * spb * 0.92), 82));
+      events.push({ i, s: t, e: t + it.dur * spb });
+    }
+    t += it.dur * spb;
+  });
+  Object.assign(PB, { active: true, view, events, t0, end: t + 0.3, onEnd, oscs });
+}
+
+function stopExcerpt() {
+  for (const o of PB.oscs) { try { o.stop(); } catch (e) { /* already stopped */ } }
+  PB.oscs = []; PB.active = false; PB.onEnd = null; PB.view = null;
+}
+
+/* Item index sounding right now in `view`, or -1. Fires onEnd when done. */
+function playbackIndex(view) {
+  if (!PB.active || PB.view !== view || !Snd.ctx) return -1;
+  const now = Snd.ctx.currentTime - PB.t0;
+  if (now > PB.end) {
+    const cb = PB.onEnd;
+    PB.active = false; PB.onEnd = null; PB.oscs = [];
+    if (cb) cb();
+    return -1;
+  }
+  for (const ev of PB.events) if (now >= ev.s && now < ev.e) return ev.i;
+  return -1;
+}
+
+/* =========================================================================
+   5. Staff drawing (adapted from Score Explorer)
+   ========================================================================= */
+
+const MUSIC_FONT = '"Noto Music","FreeSerif","Bravura","Segoe UI Symbol"';
+const INK = '#16181d', FADED = '#b3ab9b', CUR = '#1565c0', MISSED = '#b0412e', PLAYING = '#2e7d32', GHOST = '#1e88e5';
+let G = 14;                                         // staff line gap, set per render
+
+const glyphCache = {};
+function hasGlyph(ch) {
+  if (ch in glyphCache) return glyphCache[ch];
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = '64px ' + MUSIC_FONT + ', monospace';
+  const a = c.measureText(ch).width;
+  c.font = '64px monospace';
+  const b = c.measureText(ch).width;
+  return (glyphCache[ch] = a > 1 && Math.abs(a - b) > 0.5);
+}
+
+const diaY = (top, clef, dia) => top + 4 * G - (dia - CLEF_BOTTOM[clef]) * (G / 2);
+
+function drawStaffLines(ctx, x, top, w) {
+  ctx.strokeStyle = INK; ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const y = Math.round(top + i * G) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+  }
+}
+
+function drawClef(ctx, x, top, clef) {
+  const ch = clef === 'bass' ? '\u{1D122}' : '\u{1D11E}';
+  ctx.fillStyle = INK;
+  if (hasGlyph(ch)) {
+    ctx.font = (4 * G) + 'px ' + MUSIC_FONT;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.fillText(ch, x, top + 2 * G);
+    return;
+  }
+  ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (clef === 'bass') {
+    const fy = top + G;
+    ctx.lineWidth = G * 0.30;
+    ctx.beginPath();
+    ctx.arc(x + G * 0.55, fy + G * 0.22, G * 0.34, -Math.PI * 0.9, Math.PI * 0.45);
+    ctx.bezierCurveTo(x + G * 0.85, fy + G * 1.4, x + G * 0.5, fy + G * 2.1, x - G * 0.2, fy + G * 2.5);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + G * 1.5, fy - G * 0.5, G * 0.16, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + G * 1.5, fy + G * 0.5, G * 0.16, 0, 7); ctx.fill();
+  } else {
+    const gy = top + 3 * G;
+    ctx.lineWidth = G * 0.26;
+    ctx.beginPath();
+    ctx.moveTo(x + 1.05 * G, gy - 3.5 * G);
+    ctx.bezierCurveTo(x + 0.80 * G, gy - 2.0 * G, x + 0.85 * G, gy + 1.0 * G, x + 0.90 * G, gy + 2.2 * G);
+    ctx.bezierCurveTo(x + 0.93 * G, gy + 2.9 * G, x + 0.20 * G, gy + 3.0 * G, x + 0.20 * G, gy + 2.3 * G);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 1.05 * G, gy - 3.5 * G);
+    ctx.bezierCurveTo(x + 0.00 * G, gy - 3.0 * G, x - 0.10 * G, gy - 1.6 * G, x + 0.60 * G, gy - 0.9 * G);
+    ctx.bezierCurveTo(x + 1.65 * G, gy - 0.1 * G, x + 1.75 * G, gy + 1.4 * G, x + 0.80 * G, gy + 1.5 * G);
+    ctx.bezierCurveTo(x + 0.00 * G, gy + 1.5 * G, x - 0.15 * G, gy + 0.35 * G, x + 0.80 * G, gy + 0.05 * G);
+    ctx.stroke();
+  }
+}
+
+function drawAccidental(ctx, x, y, alter, color) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineCap = 'butt';
+  if (alter === 1) {
+    ctx.lineWidth = G * 0.16;
+    for (const dx of [-G * 0.22, G * 0.22]) {
+      ctx.beginPath(); ctx.moveTo(x + dx, y - G * 0.85); ctx.lineTo(x + dx, y + G * 0.7); ctx.stroke();
+    }
+    ctx.lineWidth = G * 0.30;
+    for (const dy of [-G * 0.30, G * 0.22]) {
+      ctx.beginPath(); ctx.moveTo(x - G * 0.44, y + dy + G * 0.14); ctx.lineTo(x + G * 0.44, y + dy - G * 0.14); ctx.stroke();
+    }
+  } else if (alter === -1) {
+    ctx.lineWidth = G * 0.15;
+    ctx.beginPath(); ctx.moveTo(x - G * 0.24, y - G * 1.15); ctx.lineTo(x - G * 0.24, y + G * 0.45); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - G * 0.24, y + G * 0.45);
+    ctx.bezierCurveTo(x + G * 0.55, y - G * 0.25, x + G * 0.42, y - G * 0.6, x - G * 0.24, y - G * 0.18);
+    ctx.stroke();
+  } else if (alter === 0) {
+    ctx.lineWidth = G * 0.15;
+    ctx.beginPath(); ctx.moveTo(x - G * 0.26, y - G * 0.85); ctx.lineTo(x - G * 0.26, y + G * 0.55); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + G * 0.26, y - G * 0.55); ctx.lineTo(x + G * 0.26, y + G * 0.85); ctx.stroke();
+    ctx.lineWidth = G * 0.26;
+    ctx.beginPath(); ctx.moveTo(x - G * 0.26, y - G * 0.18); ctx.lineTo(x + G * 0.26, y - G * 0.34); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - G * 0.26, y + G * 0.34); ctx.lineTo(x + G * 0.26, y + G * 0.18); ctx.stroke();
+  }
+}
+
+function drawNoteHead(ctx, x, y, filled, color) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(-0.34);
+  ctx.beginPath(); ctx.ellipse(0, 0, G * 0.68, G * 0.48, 0, 0, Math.PI * 2);
+  if (filled) { ctx.fillStyle = color; ctx.fill(); }
+  else { ctx.strokeStyle = color; ctx.lineWidth = G * 0.20; ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawDots(ctx, x, y, n, color) {
+  ctx.fillStyle = color;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x + G * 0.95 + i * G * 0.42, y, G * 0.14, 0, 7); ctx.fill(); }
+}
+
+/* Flags hang from the stem tip back toward the note head. */
+function drawFlags(ctx, x, y, count, stemUp, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = G * 0.22; ctx.lineCap = 'round';
+  const dir = stemUp ? 1 : -1;
+  for (let i = 0; i < count; i++) {
+    const oy = y + dir * i * G * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(x, oy);
+    ctx.bezierCurveTo(x + G * 0.95, oy + dir * G * 0.45, x + G * 0.85, oy + dir * G * 1.15, x + G * 0.30, oy + dir * G * 1.55);
+    ctx.stroke();
+  }
+}
+
+function drawRest(ctx, x, top, sym, color) {
+  ctx.fillStyle = color; ctx.strokeStyle = color;
+  const mid = top + 2 * G;
+  if (sym.dots) drawDots(ctx, x - G * 0.2, mid - G * 0.5, sym.dots, color);
+  if (sym.value === 1) { ctx.fillRect(x - G * 0.6, top + G, G * 1.2, G * 0.5); return; }
+  if (sym.value === 2) { ctx.fillRect(x - G * 0.6, mid - G * 0.5, G * 1.2, G * 0.5); return; }
+  if (sym.value === 4) {
+    ctx.lineWidth = G * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - G * 0.3, mid - G * 1.15); ctx.lineTo(x + G * 0.32, mid - G * 0.35);
+    ctx.lineTo(x - G * 0.28, mid + G * 0.20); ctx.lineTo(x + G * 0.34, mid + G * 1.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + G * 0.34, mid + G * 1.05);
+    ctx.bezierCurveTo(x - G * 0.2, mid + G * 0.45, x - G * 0.45, mid + G * 0.95, x + G * 0.1, mid + G * 1.35);
+    ctx.stroke();
+    return;
+  }
+  const hooks = Math.round(Math.log2(sym.value) - 2);
+  ctx.lineWidth = G * 0.17; ctx.lineCap = 'round';
+  const x0 = x + G * 0.35, y0 = mid - G * 0.9;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - G * 0.55, y0 + G * (0.9 + 0.65 * hooks)); ctx.stroke();
+  for (let i = 0; i < hooks; i++) {
+    const cy = y0 + i * G * 0.65;
+    ctx.beginPath(); ctx.arc(x0 - G * 0.30 - i * G * 0.13, cy, G * 0.16, 0, 7); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x0 - G * 0.30 - i * G * 0.13, cy);
+    ctx.quadraticCurveTo(x0 + G * 0.15, cy - G * 0.2, x0 + G * 0.05 - i * G * 0.1, cy + G * 0.05);
+    ctx.lineWidth = G * 0.13; ctx.stroke(); ctx.lineWidth = G * 0.17;
+  }
+}
+
+function drawKeySignature(ctx, x, top, clef, sf) {
+  const trebleSharp = ['f5', 'c5', 'g5', 'd5', 'a4', 'e5', 'b4'];
+  const trebleFlat  = ['b4', 'e5', 'a4', 'd5', 'g4', 'c5', 'f4'];
+  const shift = clef === 'bass' ? -2 : 0;
+  const list = sf >= 0 ? trebleSharp : trebleFlat;
+  for (let i = 0; i < Math.abs(sf); i++) {
+    const dia = Number(list[i][1]) * 7 + LETTERS.indexOf(list[i][0]) + shift;
+    drawAccidental(ctx, x + i * G * 1.15 + G * 0.5, diaY(top, 'treble', dia), sf >= 0 ? 1 : -1, INK);
+  }
+}
+
+function drawTimeSignature(ctx, x, top, num, den) {
+  ctx.fillStyle = INK;
+  ctx.font = 'bold ' + (G * 2.15) + 'px "DejaVu Serif", Georgia, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), x + G * 0.8, top + G * 1.02);
+  ctx.fillText(String(den), x + G * 0.8, top + G * 3.02);
+  ctx.textAlign = 'left';
+}
+
+function drawLedgers(ctx, x, top, clef, dia, color) {
+  const bottom = CLEF_BOTTOM[clef], topDia = bottom + 8;
+  ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+  const line = d => {
+    const y = Math.round(diaY(top, clef, d)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x - G * 1.0, y); ctx.lineTo(x + G * 1.0, y); ctx.stroke();
+  };
+  for (let d = bottom - 2; d >= dia; d -= 2) line(d);
+  for (let d = topDia + 2; d <= dia; d += 2) line(d);
+}
+
+function drawBrace(ctx, x, y0, y1) {
+  const m = (y0 + y1) / 2, w = G * 0.9;
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.moveTo(x + w, y0);
+  ctx.bezierCurveTo(x - w * 0.3, y0 + (m - y0) * 0.1, x + w * 0.9, m - (m - y0) * 0.25, x, m);
+  ctx.bezierCurveTo(x + w * 0.9, m + (y1 - m) * 0.25, x - w * 0.3, y1 - (y1 - m) * 0.1, x + w, y1);
+  ctx.bezierCurveTo(x + w * 0.2, y1 - (y1 - m) * 0.1, x + w * 1.4, m + (y1 - m) * 0.25, x + w * 0.35, m);
+  ctx.bezierCurveTo(x + w * 1.4, m - (m - y0) * 0.25, x + w * 0.2, y0 + (m - y0) * 0.1, x + w, y0);
+  ctx.fill();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/* --- layout: x of every item, printed accidentals, beam groups ------------ */
+
+function layoutStaff(items, cfg) {
+  const keyAlt = keyAlterations(cfg.sf);
+  const xs = new Array(items.length), acc = new Array(items.length).fill(null);
+  const barLen = cfg.time ? cfg.time[0] * 4 / cfg.time[1] : 4;
+  let firstDur = 0;
+  for (const it of items) { if (it.kind === 'bar') break; firstDur += it.dur; }
+  let bar = cfg.time && firstDur < barLen - 1e-6 ? 0 : 1;      // a pickup bar counts as bar 0
+  const barStarts = [{ x: G * 0.6, n: bar }];
+  const groups = [];
+  let x = G * 1.6, barAlt = {}, pos = 0, grp = null;
+  const wholeBarBeams = cfg.time && cfg.time[1] === 8;
+  items.forEach((it, i) => {
+    if (it.kind === 'bar') {
+      x += G * 0.2; xs[i] = x; x += G * 1.8;
+      barAlt = {}; pos = 0; bar++; grp = null;
+      barStarts.push({ x: x - G * 0.8, n: bar });
+      return;
+    }
+    if (it.kind === 'note') {
+      const p = it.pitch, k = p.letter + p.oct;
+      const eff = k in barAlt ? barAlt[k] : (keyAlt[p.letter] || 0);
+      if (p.alter !== eff) { acc[i] = p.alter; barAlt[k] = p.alter; x += G * 1.4; }
+    }
+    xs[i] = x + G * 0.8;
+    x += G * (2.7 + 1.5 * Math.sqrt(it.dur));
+    const sym = durSym(it.dur);
+    const beat = wholeBarBeams ? 0 : Math.floor(pos + 1e-6);
+    if (it.kind === 'note' && sym.flags > 0) {
+      if (grp && grp.beat === beat && grp.staff === it.staff) grp.idx.push(i);
+      else { grp = { beat, staff: it.staff, idx: [i] }; groups.push(grp); }
+    } else grp = null;
+    pos += it.dur;
+  });
+  const beams = groups.filter(g => g.idx.length > 1).map(g => g.idx);
+  const groupOf = {};
+  beams.forEach((b, k) => b.forEach(i => { groupOf[i] = k; }));
+  return { xs, acc, beams, groupOf, barStarts, width: x + G * 2 };
+}
+
+function prefixWidth(cfg) {
+  return G * (cfg.clefs.length > 1 ? 5.4 : 4.2) + (cfg.sf ? Math.abs(cfg.sf) * G * 1.15 + G * 0.5 : 0) + (cfg.time ? G * 2.8 : 0) + G * 0.4;
+}
+
+/* --- the staff view ---------------------------------------------------------
+   view: { items, cfg: {clefs, sf, time}, scroll, target, focus, ver,
+           state(i), ghost, pill, ghostHint, timerFrac, fog, band, spawn[] } */
+
+const Particles = [];
+
+function renderStaff(ctx, W, H, v, now) {
+  ctx.fillStyle = '#f4f1ea';
+  ctx.fillRect(0, 0, W, H);
+  const band = H * (v.band || 1);
+  const grand = v.cfg.clefs.length > 1;
+  G = clamp(Math.min(band / (grand ? 23 : 14.5), W / 42), 5.5, 17);
+  const tops = grand ? [band / 2 - 7 * G, band / 2 + 3 * G] : [band / 2 - 2 * G + G * 0.3];
+  v.tops = tops; v.G = G;
+
+  if (!v.layout || v.layout.G !== G || v.layout.ver !== v.ver) {
+    v.layout = layoutStaff(v.items, v.cfg);
+    v.layout.G = G; v.layout.ver = v.ver;
+  }
+  const L = v.layout, pw = prefixWidth(v.cfg), visW = W - pw;
+  v.pw = pw;
+
+  // scrolling
+  const maxScroll = Math.max(0, L.width - visW + G * 2);
+  if (v.focus >= 0 && L.xs[v.focus] !== undefined) v.target = L.xs[v.focus] - visW * 0.33;
+  v.target = clamp(v.target || 0, 0, maxScroll);
+  v.scroll += (v.target - v.scroll) * 0.16;
+  if (Math.abs(v.target - v.scroll) < 0.3) v.scroll = v.target;
+  const ox = pw - v.scroll;
+  v.ox = ox;
+
+  for (const t of tops) drawStaffLines(ctx, G * 0.6, t, W - G * 0.6);
+  const sysTop = tops[0], sysBot = tops[tops.length - 1] + 4 * G;
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(pw, 0, W - pw, H); ctx.clip();
+
+  // focus band behind the current note
+  if (v.focus >= 0 && v.state && ['current', 'slot'].includes(v.state(v.focus))) {
+    const fx = ox + L.xs[v.focus];
+    ctx.fillStyle = 'rgba(30,136,229,0.08)';
+    ctx.fillRect(fx - G * 1.6, sysTop - 4 * G, G * 3.2, sysBot - sysTop + 8 * G);
+  }
+
+  // bar numbers
+  ctx.fillStyle = '#9a9384';
+  ctx.font = (G * 0.85) + 'px "DejaVu Sans", sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  if (v.cfg.time) for (const b of L.barStarts) if (b.n > 0) ctx.fillText(String(b.n), ox + b.x, sysTop - G * 1.1);
+
+  const stateOf = i => (v.state ? v.state(i) : 'done');
+  const hiddenGroups = new Set();
+  L.beams.forEach((b, k) => { if (b.some(i => ['hidden', 'slot'].includes(stateOf(i)))) hiddenGroups.add(k); });
+
+  for (let i = 0; i < v.items.length; i++) {
+    const it = v.items[i], x = ox + L.xs[i];
+    if (x < pw - 4 * G || x > W + 4 * G) continue;
+    if (it.kind === 'bar') {
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(x, sysTop); ctx.lineTo(x, sysBot); ctx.stroke();
+      if (it.double) { ctx.beginPath(); ctx.moveTo(x + G * 0.4, sysTop); ctx.lineTo(x + G * 0.4, sysBot); ctx.stroke(); }
+      continue;
+    }
+    const st = stateOf(i);
+    const top = tops[it.staff || 0], clef = v.cfg.clefs[it.staff || 0];
+    if (it.kind === 'rest') { drawRest(ctx, x, top, durSym(it.dur), st === 'faded' || st === 'hidden' ? FADED : INK); continue; }
+    if (st === 'hidden' || st === 'slot') {
+      if (st === 'hidden') {
+        ctx.fillStyle = 'rgba(120,112,98,0.45)';
+        ctx.font = 'bold ' + (G * 1.4) + 'px "DejaVu Serif", Georgia, serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('?', x, top + 2 * G);
+      }
+      continue;
+    }
+    const color = { faded: FADED, current: CUR, done: INK, missed: MISSED, playing: PLAYING }[st] || INK;
+    const dia = it.pitch.dia, y = diaY(top, clef, dia);
+    if (st === 'current') {
+      const r = G * (1.5 + 0.15 * Math.sin(now / 180));
+      ctx.fillStyle = 'rgba(21,101,192,0.16)';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    if (st === 'playing') {
+      ctx.fillStyle = 'rgba(46,125,50,0.18)';
+      ctx.beginPath(); ctx.arc(x, y, G * 1.5, 0, 7); ctx.fill();
+    }
+    const sym = durSym(it.dur);
+    drawLedgers(ctx, x, top, clef, dia, color);
+    if (L.acc[i] !== null) drawAccidental(ctx, x - G * 1.6, y, L.acc[i], color);
+    drawNoteHead(ctx, x, y, sym.filled, color);
+    if (sym.dots) drawDots(ctx, x, mod(dia - CLEF_BOTTOM[clef], 2) === 0 ? y - G * 0.5 : y, sym.dots, color);
+    const k = L.groupOf[i];
+    if (sym.stem && (k === undefined || hiddenGroups.has(k))) {
+      const up = dia < CLEF_BOTTOM[clef] + 4;
+      const sx = up ? x + G * 0.6 : x - G * 0.6, tip = up ? y - G * 3.4 : y + G * 3.4;
+      ctx.strokeStyle = color; ctx.lineWidth = G * 0.13; ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(sx, y + (up ? -G * 0.15 : G * 0.15)); ctx.lineTo(sx, tip); ctx.stroke();
+      if (sym.flags) drawFlags(ctx, sx, tip, sym.flags, up, color);
+    }
+  }
+
+  L.beams.forEach((grp, k) => { if (!hiddenGroups.has(k)) drawBeamGroup(ctx, v, grp, tops, ox, stateOf, W, pw); });
+
+  // final barline
+  const endX = ox + L.width - G * 1.2;
+  if (endX < W + G && !v.open) {
+    ctx.fillStyle = INK;
+    ctx.fillRect(endX - G * 0.75, sysTop, 1.4, sysBot - sysTop);
+    ctx.fillRect(endX - G * 0.35, sysTop, G * 0.42, sysBot - sysTop);
+  }
+
+  // ghost pen (write mode)
+  if (v.ghost && v.focus >= 0) {
+    const it = v.items[v.focus], top = tops[it.staff || 0], clef = v.cfg.clefs[it.staff || 0];
+    const x = ox + L.xs[v.focus];
+    if (v.ghostHint) {
+      const hy = diaY(top, clef, it.pitch.dia);
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = '#e65100'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(x, hy, G * 0.85, G * 0.65, -0.34, 0, 7); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const g = v.ghost;
+    const bad = now - (g.badAt || -1e9) < 350;
+    const col = bad ? '#d32f2f' : GHOST;
+    const gy = diaY(top, clef, g.dia);
+    ctx.globalAlpha = 0.9;
+    drawLedgers(ctx, x, top, clef, g.dia, col);
+    if (g.acc !== null) drawAccidental(ctx, x - G * 1.6, gy, g.acc, col);
+    drawNoteHead(ctx, x, gy, true, col);
+    ctx.globalAlpha = 1;
+    // pen arrows
+    ctx.fillStyle = 'rgba(30,136,229,0.55)';
+    for (const s of [-1, 1]) {
+      const ay = gy + s * G * 1.25;
+      ctx.beginPath(); ctx.moveTo(x - G * 0.4, ay); ctx.lineTo(x + G * 0.4, ay); ctx.lineTo(x, ay + s * G * 0.45); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // name pill
+  if (v.pill && v.focus >= 0) {
+    const it = v.items[v.focus], top = tops[it.staff || 0], clef = v.cfg.clefs[it.staff || 0];
+    const x = ox + L.xs[v.focus];
+    const ny = Math.min(top - G * 2.6, diaY(top, clef, it.pitch.dia) - G * 2.8);
+    ctx.font = 'bold ' + Math.max(12, G * 1.25) + 'px "DejaVu Sans", sans-serif';
+    const tw = ctx.measureText(v.pill.text).width + G * 1.4, th = Math.max(18, G * 2);
+    ctx.fillStyle = v.pill.color;
+    roundRect(ctx, x - tw / 2, Math.max(4, ny - th), tw, th, th / 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(v.pill.text, x, Math.max(4, ny - th) + th / 2 + 1);
+  }
+
+  // particles queued by correct notes
+  if (v.spawn && v.spawn.length) {
+    for (const i of v.spawn) {
+      const it = v.items[i], top = tops[it.staff || 0], clef = v.cfg.clefs[it.staff || 0];
+      const x = ox + L.xs[i], y = diaY(top, clef, it.pitch.dia);
+      for (let k = 0; k < 14; k++) {
+        const a = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 2.4;
+        Particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 1, color: Math.random() < 0.5 ? '#1565c0' : '#ffb300' });
+      }
+    }
+    v.spawn.length = 0;
+  }
+  ctx.restore();
+
+  // prefix: clefs, key, time
+  let px = G * 1.2;
+  if (grand) { drawBrace(ctx, G * 0.15, sysTop, sysBot); ctx.fillStyle = INK; ctx.fillRect(G * 1.2, sysTop, 1.4, sysBot - sysTop); px = G * 2.0; }
+  v.cfg.clefs.forEach((c, s) => drawClef(ctx, px, tops[s], c));
+  px += G * 3.0;
+  if (v.cfg.sf) { v.cfg.clefs.forEach((c, s) => drawKeySignature(ctx, px, tops[s], c, v.cfg.sf)); px += Math.abs(v.cfg.sf) * G * 1.15 + G * 0.5; }
+  if (v.cfg.time) v.cfg.clefs.forEach((c, s) => drawTimeSignature(ctx, px, tops[s], v.cfg.time[0], v.cfg.time[1]));
+
+  // fog of the Silence over the unread part
+  if (v.fog > 0.01) {
+    const fx = v.focus >= 0 && L.xs[v.focus] !== undefined ? Math.max(pw, ox + L.xs[v.focus] + G * 6) : pw;
+    if (fx < W) {
+      const wob = 0.85 + 0.15 * Math.sin(now / 900);
+      const grd = ctx.createLinearGradient(fx, 0, W, 0);
+      grd.addColorStop(0, 'rgba(110,122,134,0)');
+      grd.addColorStop(0.35, 'rgba(110,122,134,' + (v.fog * 0.45 * wob) + ')');
+      grd.addColorStop(1, 'rgba(90,100,112,' + (v.fog * 0.75 * wob) + ')');
+      ctx.fillStyle = grd;
+      ctx.fillRect(fx, 0, W - fx, H);
+    }
+  }
+
+  // particles
+  for (let k = Particles.length - 1; k >= 0; k--) {
+    const p = Particles[k];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= 0.025;
+    if (p.life <= 0) { Particles.splice(k, 1); continue; }
+    ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, G * 0.18 * p.life + 0.6, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // timer
+  if (v.timerFrac !== undefined && v.timerFrac !== null) {
+    const f = clamp(v.timerFrac, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, W, 6);
+    ctx.fillStyle = f > 0.5 ? '#1e88e5' : f > 0.25 ? '#fb8c00' : '#e53935';
+    ctx.fillRect(0, 0, W * f, 6);
+  }
+}
+
+function drawBeamGroup(ctx, v, grp, tops, ox, stateOf, W, pw) {
+  const L = v.layout;
+  const its = grp.map(i => v.items[i]);
+  const staff = its[0].staff || 0, clef = v.cfg.clefs[staff], top = tops[staff];
+  const xs = grp.map(i => ox + L.xs[i]);
+  if (xs[xs.length - 1] < pw - 4 * G || xs[0] > W + 4 * G) return;
+  const ys = its.map(it => diaY(top, clef, it.pitch.dia));
+  const mean = its.reduce((a, it) => a + it.pitch.dia, 0) / its.length;
+  const up = mean < CLEF_BOTTOM[clef] + 4;
+  const sx = xs.map(x => up ? x + G * 0.6 : x - G * 0.6);
+  const sgn = up ? -1 : 1, n = sx.length;
+  let y0 = ys[0] + sgn * G * 3.3;
+  const y1 = ys[n - 1] + sgn * G * 3.3;
+  const slope = sx[n - 1] !== sx[0] ? clamp((y1 - y0) / (sx[n - 1] - sx[0]), -0.15, 0.15) : 0;
+  let shift = 0;
+  sx.forEach((x, k) => {
+    const need = ys[k] + sgn * G * 2.6, at = y0 + slope * (x - sx[0]);
+    const d = up ? at - need : need - at;
+    if (d > shift) shift = d;
+  });
+  y0 += up ? -shift : shift;
+  const lineAt = x => y0 + slope * (x - sx[0]);
+  const states = grp.map(stateOf);
+  const colOf = s => ({ faded: FADED, current: CUR, done: INK, missed: MISSED, playing: PLAYING }[s] || INK);
+  ctx.lineCap = 'butt';
+  sx.forEach((x, k) => {
+    ctx.strokeStyle = colOf(states[k]); ctx.lineWidth = G * 0.13;
+    ctx.beginPath(); ctx.moveTo(x, ys[k]); ctx.lineTo(x, lineAt(x)); ctx.stroke();
+  });
+  ctx.fillStyle = states.includes('faded') ? FADED : INK;
+  const T = G * 0.48, inward = up ? 1 : -1;
+  const beam = (xa, xb, off) => {
+    ctx.beginPath();
+    ctx.moveTo(xa - 0.5, lineAt(xa) + off);
+    ctx.lineTo(xb + 0.5, lineAt(xb) + off);
+    ctx.lineTo(xb + 0.5, lineAt(xb) + off + inward * T);
+    ctx.lineTo(xa - 0.5, lineAt(xa) + off + inward * T);
+    ctx.closePath(); ctx.fill();
+  };
+  beam(sx[0], sx[n - 1], 0);
+  for (let k = 0; k + 1 < n; k++) {
+    if (durSym(its[k].dur).flags >= 2 && durSym(its[k + 1].dur).flags >= 2) beam(sx[k], sx[k + 1], inward * G * 0.78);
+  }
+}
+
+/* =========================================================================
+   6. Piano keyboard and input
+   ========================================================================= */
+
+const LOWER_ROW = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM',
+                   'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash'];
+const UPPER_ROW = ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU',
+                   'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP', 'BracketLeft', 'Equal', 'BracketRight'];
+const CODE_OFF = {};
+LOWER_ROW.forEach((c, i) => { CODE_OFF[c] = i; });
+UPPER_ROW.forEach((c, i) => { CODE_OFF[c] = 12 + i; });
+
+const LAYOUTS = {
+  qwerty: {},
+  qwertz: { KeyZ: 'Y', Semicolon: 'Ö', Slash: '-', BracketLeft: 'Ü', Equal: '´', BracketRight: '+' },
+  azerty: { KeyQ: 'A', KeyW: 'Z', KeyZ: 'W', KeyM: ',', Comma: ';', Period: ':', Semicolon: 'M', Slash: '!',
+            Digit2: 'É', Digit3: '"', Digit5: '(', Digit6: '-', Digit7: 'È', Digit9: 'Ç', Digit0: 'À',
+            BracketLeft: '^', Equal: '=', BracketRight: '$' },
+};
+const SYSTEM_LABELS = {};
+const PUNCT = { Comma: ',', Period: '.', Semicolon: ';', Slash: '/', BracketLeft: '[', Equal: '=', BracketRight: ']' };
+
+function guessLayout() {
+  const lang = (navigator.language || 'en').toLowerCase();
+  if (/^(de|cs|sk|hu|sl|hr|sq)/.test(lang)) return 'qwertz';
+  if (/^(fr|be)/.test(lang)) return 'azerty';
+  return 'qwerty';
+}
+function keyLabel(code) {
+  const set = Save.settings.layout;
+  if (set === 'auto' && SYSTEM_LABELS[code]) return SYSTEM_LABELS[code];
+  const table = LAYOUTS[set === 'auto' ? guessLayout() : set] || {};
+  if (table[code]) return table[code];
+  if (PUNCT[code]) return PUNCT[code];
+  return code.replace(/^Key|^Digit/, '');
+}
+function readSystemLayout() {
+  if (!navigator.keyboard || !navigator.keyboard.getLayoutMap) return;
+  navigator.keyboard.getLayoutMap().then(map => {
+    for (const code of Object.keys(CODE_OFF)) {
+      const ch = map.get(code);
+      if (ch) SYSTEM_LABELS[code] = ch.toUpperCase();
+    }
+  }).catch(() => {});
+}
+
+const Piano = { held: new Map(), flash: new Map(), geo: null, pointerMidi: null };
+const GOOD_FLASH = '#66bb6a', BAD_FLASH = '#ef5350';
+
+function flashKey(midi, color) { Piano.flash.set(midi, { color, until: performance.now() + 380 }); }
+
+function labelsOn() {
+  const s = Save.settings.labels;
+  if (s === 'always') return true;
+  if (s === 'never') return false;
+  return Game.def ? !!Game.def.labels : true;
+}
+
+function currentBase() { return Screens.current === 'scr-play' ? Game.base : 48; }
+
+function fitCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv._w !== w || cv._h !== h || cv._dpr !== dpr) {
+    cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+    cv._w = w; cv._h = h; cv._dpr = dpr;
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function renderPiano(cv, now) {
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.fillStyle = '#0a0c10'; ctx.fillRect(0, 0, w, h);
+  const lo = currentBase(), hi = lo + 31;
+
+  // 88-key overview strip with the playable window
+  const all = [];
+  for (let m = 21; m <= 108; m++) if (!isBlack(m)) all.push(m);
+  const sw = (w - 16) / all.length;
+  all.forEach((m, i) => {
+    ctx.fillStyle = m >= lo && m <= hi ? '#4fc3f7' : '#2f333c';
+    ctx.fillRect(8 + i * sw, 5, Math.max(1, sw - 1), 9);
+    if (m === 60) { ctx.fillStyle = '#ffb74d'; ctx.fillRect(8 + i * sw, 16, Math.max(1, sw - 1), 3); }
+  });
+
+  const ky = 24, kh = h - ky - 4;
+  const whites = [];
+  for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
+  const ww = w / whites.length, bw = ww * 0.6, bh = kh * 0.6;
+  const xOf = {};
+  whites.forEach((m, i) => { xOf[m] = i * ww; });
+  const blacks = [];
+  for (let m = lo; m <= hi; m++) if (isBlack(m) && xOf[m - 1] !== undefined) { xOf[m] = xOf[m - 1] + ww - bw / 2; blacks.push(m); }
+  Piano.geo = { lo, hi, ww, bw, bh, ky, kh, xOf, whites, blacks };
+
+  const names = labelsOn(), caps = Save.settings.keycaps;
+  const flats = Game.def && Game.def.sf < 0;
+  const fs = clamp(ww * 0.3, 8, 13);
+  const capText = m => {
+    const off = m - lo, out = [];
+    if (off >= 12 && off - 12 < UPPER_ROW.length) out.push(keyLabel(UPPER_ROW[off - 12]));
+    if (off < LOWER_ROW.length) out.push(keyLabel(LOWER_ROW[off]));
+    return out;
+  };
+  const fillFor = (m, base) => {
+    const f = Piano.flash.get(m);
+    if (f && now < f.until) return f.color;
+    if (Piano.held.has(m)) return isBlack(m) ? '#1d6d8f' : '#9fdcf7';
+    if (Game.hintMidi === m && Screens.current === 'scr-play') return isBlack(m) ? '#8d6e00' : '#ffe082';
+    return base;
+  };
+
+  for (const m of whites) {
+    const x = xOf[m];
+    ctx.fillStyle = fillFor(m, '#f2f2ee');
+    roundRect(ctx, x + 1, ky, ww - 2, kh, 4); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    let y = ky + kh - 7;
+    if (caps) {
+      ctx.font = 'bold ' + fs + 'px "DejaVu Sans Mono", monospace';
+      ctx.fillStyle = '#7b808a';
+      for (const t of capText(m)) { ctx.fillText(t, x + ww / 2, y); y -= fs + 3; }
+    }
+    if (names) {
+      ctx.font = 'bold ' + (fs + 1) + 'px "DejaVu Sans", sans-serif';
+      ctx.fillStyle = m === 60 ? '#e65100' : '#1565c0';
+      ctx.fillText(midiLabel(m, flats), x + ww / 2, Math.min(y - 2, ky + kh * 0.62 + fs + 6));
+    } else if (m === 60) {
+      ctx.fillStyle = '#e65100';
+      ctx.beginPath(); ctx.arc(x + ww / 2, ky + kh * 0.66, 3, 0, 7); ctx.fill();
+    }
+  }
+  for (const m of blacks) {
+    const x = xOf[m];
+    ctx.fillStyle = fillFor(m, '#1b1d22');
+    roundRect(ctx, x, ky, bw, bh, 3); ctx.fill();
+    ctx.textAlign = 'center';
+    let y = ky + bh - 6;
+    if (caps) {
+      ctx.font = (fs - 1) + 'px "DejaVu Sans Mono", monospace';
+      ctx.fillStyle = '#aab0ba';
+      for (const t of capText(m)) { ctx.fillText(t, x + bw / 2, y); y -= fs + 1; }
+    }
+    if (names) {
+      ctx.font = 'bold ' + Math.max(7, fs - 2) + 'px "DejaVu Sans", sans-serif';
+      ctx.fillStyle = '#4fc3f7';
+      ctx.fillText(midiLabel(m, flats).replace(/\d+$/, ''), x + bw / 2, Math.min(y, ky + bh * 0.45));
+    }
+  }
+}
+
+function pianoHit(cv, ev) {
+  const g = Piano.geo;
+  if (!g) return null;
+  const r = cv.getBoundingClientRect();
+  const x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y < g.ky) return null;
+  if (y < g.ky + g.bh) for (const m of g.blacks) if (x >= g.xOf[m] && x <= g.xOf[m] + g.bw) return m;
+  const i = Math.floor(x / g.ww);
+  return g.whites[clamp(i, 0, g.whites.length - 1)];
+}
+
+/* Every note source (keys, mouse, MIDI) ends up here. */
+function noteInput(midi) {
+  ensureAudio();
+  tone(midi);
+  if (Screens.current !== 'scr-play' || Game.paused) return;
+  if (Dlg.active) { if (Dlg.awaitKey) dialogNext(true); return; }
+  if (Game.phase === 'play' && Game.def.mode === 'read') judgeRead(midi);
+  else if (Game.phase === 'analysis') analysisPlay(midi);
+}
+
+/* --- Web MIDI -------------------------------------------------------------- */
+
+const Midi = { status: 'Not connected.', access: null };
+function connectMidi() {
+  if (!navigator.requestMIDIAccess) { Midi.status = 'This browser has no Web MIDI. Chrome and Edge support it.'; refreshSettings(); return; }
+  navigator.requestMIDIAccess().then(acc => {
+    Midi.access = acc;
+    const bind = () => {
+      let n = 0;
+      acc.inputs.forEach(inp => { inp.onmidimessage = onMidiMessage; n++; });
+      Midi.status = n ? n + ' MIDI input' + (n > 1 ? 's' : '') + ' connected.' : 'No MIDI inputs found. Plug one in.';
+      refreshSettings();
+    };
+    bind();
+    acc.onstatechange = bind;
+    Save.settings.midi = true; writeSave();
+  }, () => { Midi.status = 'MIDI access was denied.'; refreshSettings(); });
+}
+function onMidiMessage(e) {
+  const [st, d1, d2] = e.data;
+  const cmd = st & 0xf0;
+  if (cmd === 0x90 && d2 > 0) { Piano.held.set(d1, 'midi'); noteInput(d1); }
+  else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) Piano.held.delete(d1);
+}
+
+/* =========================================================================
+   7. Game state
+   ========================================================================= */
+
+const Game = {
+  def: null, items: [], notes: [], noteOf: {}, st: [], cur: 0, phase: 'idle', base: 48,
+  score: 0, combo: 0, best: 0, first: 0, misses: 0, hints: 0, times: [],
+  lives: 0, maxLives: 0, noteT0: 0, nextTick: 0, paused: false, pauseT0: 0,
+  view: null, hintMidi: null, analysis: null, prologue: false, axp: 0, genOpt: null,
+};
+
+const curItem = () => Game.items[Game.notes[Game.cur]];
+const clefOf = it => Game.view.cfg.clefs[it.staff || 0];
+
+function makeView(items, def) {
+  return {
+    items, ver: 0, scroll: 0, target: 0, focus: -1,
+    cfg: { clefs: def.clef === 'grand' ? ['treble', 'bass'] : [def.clef], sf: def.sf, time: def.time },
+    state: null, ghost: null, pill: null, ghostHint: false, timerFrac: null, fog: 0, band: 1, spawn: [],
+  };
+}
+
+function reindex() {
+  Game.notes = []; Game.noteOf = {};
+  Game.items.forEach((it, i) => { if (it.kind === 'note') { Game.noteOf[i] = Game.notes.length; Game.notes.push(i); } });
+  while (Game.st.length < Game.notes.length) Game.st.push({ state: 'todo', errors: 0, hinted: false });
+}
+
+function startLevel(def) {
+  stopExcerpt();
+  hidePanel(); hideDialog();
+  Game.def = def;
+  Game.prologue = !!def.prologue;
+  let items;
+  if (def.generate) items = def.generate(def.endless ? 24 : def.count, 0);
+  else items = parseNotes(def.repeat ? Array(def.repeat).fill(def.notes).join(' || ') : def.notes);
+  assignStaves(items, def.clef);
+  Object.assign(Game, {
+    items, st: [], cur: 0, phase: 'intro', score: 0, combo: 0, best: 0, first: 0, misses: 0, hints: 0, times: [],
+    lives: def.lives || 0, maxLives: def.lives || 0, paused: false, hintMidi: null, analysis: null, axp: 0,
+  });
+  reindex();
+  Game.view = makeView(items, def);
+  Game.view.open = !!def.endless;
+  Game.view.state = playState;
+  Game.base = def.base === 'auto' || def.base === undefined ? baseFor(Game.items[Game.notes[0]]) : def.base;
+  show('scr-play');
+  updateHud();
+  setMsg('', '');
+  setMnemonic();
+  setKeyHelp();
+  startDialog(def.intro || [], def.prologue ? endPrologue : beginPlay);
+}
+
+function baseFor(it) {
+  if (Game.def.base !== 'auto' && Game.def.base !== undefined) return Game.def.base;
+  if (!it) return 48;
+  return Game.view && clefOf(it) === 'bass' ? 36 : it.pitch.midi > 79 ? 60 : 48;
+}
+
+function playState(i) {
+  const it = Game.items[i];
+  if (Game.prologue) return 'faded';
+  const pbi = Game.view.playing;
+  if (pbi === i) return 'playing';
+  const active = Game.phase === 'intro' || Game.phase === 'play' || Game.phase === 'failed';
+  if (it.kind !== 'note') {
+    const curIdx = Game.notes[Game.cur];
+    return active && (curIdx === undefined || i > curIdx || Game.phase === 'intro') ? 'faded' : 'done';
+  }
+  const n = Game.noteOf[i], s = Game.st[n];
+  if (s.state === 'done') return 'done';
+  if (s.state === 'missed') return 'missed';
+  if (Game.phase === 'play' && n === Game.cur) return Game.def.mode === 'write' ? 'slot' : 'current';
+  if (active) return Game.def.mode === 'write' ? 'hidden' : 'faded';
+  return 'done';
+}
+
+function beginPlay() {
+  Game.phase = 'play';
+  Game.cur = 0;
+  enterNote();
+  setMsg(Game.def.mode === 'write' ? 'Write each note on the staff. Up/Down moves the pen, Enter writes.' : 'Play the glowing note.', 'info');
+  setKeyHelp();
+  updateHud();
+}
+
+function enterNote() {
+  const it = curItem(), v = Game.view;
+  Game.noteT0 = performance.now();
+  Game.nextTick = Game.noteT0;
+  Game.hintMidi = null;
+  v.pill = null; v.ghostHint = false;
+  Game.base = baseFor(it);
+  if (Game.def.mode === 'write') {
+    const mid = CLEF_BOTTOM[clefOf(it)] + 4;
+    if (!v.ghost || v.ghost.staff !== (it.staff || 0)) v.ghost = { dia: mid, acc: null, staff: it.staff || 0 };
+    v.ghost.acc = null;
+    v.pill = { text: pitchLabel(it.pitch), color: GHOST };
+    if (labelsOn()) Game.hintMidi = it.pitch.midi;
+    setTimeout(() => { if (Game.phase === 'play' && curItem() === it) tone(it.pitch.midi); }, 150);
+  }
+}
+
+function mult() { return 1 + Math.min(3, Math.floor(Game.combo / 8)); }
+
+const PRAISE = ['Yes!', 'Right.', 'Restored.', 'Lovely.', 'Exactly.', 'Good eye.', 'Clean.', 'Bravo.'];
+
+function correct() {
+  const s = Game.st[Game.cur], it = curItem();
+  const first = s.errors === 0 && !s.hinted;
+  const ms = performance.now() - Game.noteT0;
+  s.state = first ? 'done' : 'missed';
+  recordStat(clefOf(it), it.pitch.dia, first, ms);
+  if (first) {
+    Game.combo++; Game.first++; Game.best = Math.max(Game.best, Game.combo);
+    Game.score += 10 * mult(); Game.times.push(ms);
+    if (Game.combo > 0 && Game.combo % 8 === 0) setMsg(Game.combo + ' in a row! Score x' + mult() + '.', 'good');
+    else setMsg(PRAISE[rand(PRAISE.length)], 'good');
+  } else {
+    Game.combo = 0; Game.score += 2;
+    setMsg('Restored. Next one.', 'info');
+  }
+  flashKey(it.pitch.midi, GOOD_FLASH);
+  Game.view.spawn.push(Game.notes[Game.cur]);
+  advance();
+}
+
+function advance() {
+  Game.cur++;
+  maybeExtend();
+  updateHud();
+  if (Game.cur >= Game.notes.length) { finishPlay(); return; }
+  enterNote();
+}
+
+/* Endless practice: keep a buffer of upcoming notes. */
+function maybeExtend() {
+  const def = Game.def;
+  if (!def.endless || Game.notes.length - Game.cur > 8) return;
+  const more = def.generate(12, Game.notes.length);
+  assignStaves(more, def.clef);
+  Game.items.push(...more);
+  reindex();
+  Game.view.ver++;
+}
+
+function judgeRead(midi) {
+  const it = curItem(), s = Game.st[Game.cur];
+  if (midi === it.pitch.midi) { correct(); return; }
+  flashKey(midi, BAD_FLASH);
+  s.errors++;
+  miss(explainRead(midi, it, s.errors));
+  if (Game.phase === 'play' && s.errors >= 3 && !Game.view.pill) reveal();
+}
+
+function explainRead(midi, it, errors) {
+  const p = it.pitch, clef = clefOf(it);
+  const flats = Game.view.cfg.sf < 0 || p.alter < 0;
+  const played = midiLabel(midi, flats);
+  const printed = layoutStaff(Game.items, Game.view.cfg).acc[Game.notes[Game.cur]];
+  if (mod(midi, 12) === mod(p.midi, 12)) return played + ': right letter, wrong octave. This one sits ' + posText(clef, p.dia) + '.';
+  if (midi === p.midi - p.alter && p.alter !== 0) {
+    const L = p.letter.toUpperCase();
+    if (printed === null && (keyAlterations(Game.view.cfg.sf)[p.letter] || 0) === p.alter) {
+      return played + '? Check the key signature: every ' + L + ' is ' + L + accStr(p.alter) + ' here.';
+    }
+    if (printed === null) return played + '? An accidental earlier in this bar still applies until the barline.';
+    return played + '? Look left of the note: the ' + (p.alter > 0 ? 'sharp raises it' : 'flat lowers it') + ' a half step.';
+  }
+  if (printed === 0 && Math.abs(midi - p.midi) === 1) return played + '? The natural sign cancels the sharp or flat. Play the white key.';
+  const dir = midi < p.midi ? 'too low' : 'too high';
+  return played + ', ' + dir + '. ' + (errors <= 1 ? 'The note sits ' + posText(clef, p.dia) + '.' : mnemonicFor(clef, p.dia));
+}
+
+function reveal() {
+  const it = curItem();
+  Game.view.pill = { text: pitchLabel(it.pitch), color: '#c62828' };
+  Game.hintMidi = it.pitch.midi;
+}
+
+function miss(text) {
+  Game.combo = 0; Game.misses++;
+  buzz();
+  setMsg(text, 'bad');
+  shake();
+  if (Game.maxLives) loseLife();
+  updateHud();
+}
+
+function loseLife() {
+  Game.lives--;
+  heartLost();
+  updateHud();
+  if (Game.lives <= 0) fail();
+}
+
+function shake() {
+  const el = document.getElementById('stage');
+  el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' },
+              { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 220 });
+}
+
+function timeLimit() {
+  const t = Game.def.timer;
+  const frac = Game.def.endless ? 0 : Game.cur / Math.max(1, Game.notes.length - 1);
+  return (t.start + (t.end - t.start) * frac) * 1000;
+}
+
+function timeout() {
+  const s = Game.st[Game.cur], it = curItem();
+  s.errors++; s.state = 'missed';
+  recordStat(clefOf(it), it.pitch.dia, false, timeLimit());
+  Game.combo = 0; Game.misses++;
+  buzz();
+  setMsg('Too slow! That was ' + pitchLabel(it.pitch) + ', ' + posText(clefOf(it), it.pitch.dia) + '.', 'bad');
+  if (Game.maxLives) { loseLife(); if (Game.phase !== 'play') return; }
+  advance();
+}
+
+function hint() {
+  if (Game.phase !== 'play') return;
+  const s = Game.st[Game.cur], it = curItem();
+  if (!s.hinted) { s.hinted = true; Game.hints++; Game.combo = 0; }
+  if (Game.def.mode === 'write') {
+    Game.view.ghostHint = true;
+    setMsg('The dotted ring marks ' + pitchLabel(it.pitch) + '. ' + mnemonicFor(clefOf(it), it.pitch.dia), 'info');
+  } else {
+    reveal();
+    setMsg('That note is ' + pitchLabel(it.pitch) + '. It sits ' + posText(clefOf(it), it.pitch.dia) + '.', 'info');
+  }
+  updateHud();
+}
+
+function listen() {
+  if (Game.phase === 'play' && Game.def.mode === 'write') { tone(curItem().pitch.midi); return; }
+  if (Game.phase !== 'play') return;
+  const upto = Game.notes[Game.cur];
+  const part = Game.items.slice(0, upto);
+  if (!part.some(it => it.kind === 'note')) { setMsg('Nothing restored yet. Play the first note.', 'info'); return; }
+  playExcerpt(null, part, Game.def.bpm || 100, null);
+}
+
+/* --- write mode ------------------------------------------------------------ */
+
+function contextAlter(dia) {
+  const letter = LETTERS[mod(dia, 7)], oct = Math.floor(dia / 7);
+  const slot = Game.notes[Game.cur];
+  let start = 0;
+  for (let i = slot - 1; i >= 0; i--) if (Game.items[i].kind === 'bar') { start = i + 1; break; }
+  let alt = keyAlterations(Game.view.cfg.sf)[letter] || 0;
+  for (let i = start; i < slot; i++) {
+    const it = Game.items[i];
+    if (it.kind === 'note' && it.pitch.letter === letter && it.pitch.oct === oct) alt = it.pitch.alter;
+  }
+  return alt;
+}
+
+function penMove(d) {
+  const g = Game.view.ghost, b = CLEF_BOTTOM[clefOf(curItem())];
+  g.dia = clamp(g.dia + d, b - 7, b + 15);
+  g.acc = null;
+}
+function penSet(dia) {
+  const g = Game.view.ghost, b = CLEF_BOTTOM[clefOf(curItem())];
+  const d = clamp(dia, b - 7, b + 15);
+  if (d !== g.dia) { g.dia = d; g.acc = null; }
+}
+function penAcc(d) {
+  const g = Game.view.ghost, ctxAlt = contextAlter(g.dia);
+  const cur = clamp((g.acc === null ? ctxAlt : g.acc) + d, -1, 1);
+  g.acc = cur === ctxAlt ? null : cur;
+}
+
+function penCommit() {
+  const g = Game.view.ghost, it = curItem(), s = Game.st[Game.cur];
+  const alter = g.acc === null ? contextAlter(g.dia) : g.acc;
+  const p = pitchFromDia(g.dia, alter);
+  tone(p.midi);
+  if (p.dia === it.pitch.dia && p.alter === it.pitch.alter) { correct(); return; }
+  s.errors++;
+  g.badAt = performance.now();
+  let text;
+  if (p.dia === it.pitch.dia) {
+    text = 'Right line or space, wrong accidental: you wrote ' + pitchLabel(p) + '. Use Left/Right for flat and sharp.';
+  } else {
+    const d = it.pitch.dia - p.dia, n = Math.abs(d);
+    text = 'You wrote ' + pitchLabel(p) + ', ' + (d > 0 ? 'too low' : 'too high') + '.';
+    if (s.errors >= 2) text += ' ' + pitchLabel(it.pitch) + ' is ' + n + ' step' + (n > 1 ? 's' : '') + (d > 0 ? ' higher.' : ' lower.');
+  }
+  miss(text);
+  if (Game.phase === 'play' && s.errors >= 3) Game.view.ghostHint = true;
+}
+
+/* --- end of the notes ------------------------------------------------------ */
+
+function finishPlay() {
+  Game.phase = 'replay';
+  Game.hintMidi = null;
+  Game.view.pill = null; Game.view.ghost = null; Game.view.ghostHint = false; Game.view.timerFrac = null;
+  setKeyHelp();
+  updateHud();
+  const def = Game.def;
+  if (def.practice) { fanfare(); showPracticeResults(); return; }
+  if (!def.bpm) { fanfare(); afterReplay(); return; }
+  setMsg('The ink is back. Listen to the restored music. (Enter skips)', 'good');
+  playExcerpt(Game.view, Game.items, def.bpm, afterReplay);
+}
+
+function afterReplay() {
+  if (Game.phase !== 'replay') return;
+  stopExcerpt();
+  Game.view.playing = -1;
+  Game.phase = 'outro';
+  startDialog(Game.def.outro || [], startAnalysis);
+}
+
+function fail() {
+  stopExcerpt();
+  Game.phase = 'failed';
+  Game.view.timerFrac = null;
+  Game.hintMidi = null;
+  setKeyHelp();
+  const def = Game.def;
+  showPanel(
+    '<div class="p-kicker">' + (def.finale ? 'The Silence holds' : 'Out of hearts') + '</div>' +
+    '<div class="p-title">' + (def.finale ? 'The page goes quiet...' : 'The trolls trampled the score') + '</div>' +
+    '<p class="p-note">You restored <b>' + Game.cur + '</b> of ' + Game.notes.length + ' notes. Every try makes your reading faster. ' +
+    'Notes you miss come back more often in the Practice Hall.</p>' +
+    '<div class="p-actions"><button id="f-map">Map <kbd>Esc</kbd></button><button class="primary" id="f-retry">Try again <kbd>Enter</kbd></button></div>', true);
+  document.getElementById('f-map').onclick = toMap;
+  document.getElementById('f-retry').onclick = () => startLevel(def);
+}
+
+/* --- analysis -------------------------------------------------------------- */
+
+function startAnalysis() {
+  const qs = Game.def.analysis || [];
+  if (!qs.length) { showResults(); return; }
+  Game.phase = 'analysis';
+  Game.analysis = { i: 0, right: 0, answered: false, picks: [], tries: 0, order: [] };
+  setKeyHelp();
+  setMsg('Analysis: what makes this music work?', 'info');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const A = Game.analysis, q = Game.def.analysis[A.i], n = Game.def.analysis.length;
+  A.answered = false; A.picks = []; A.tries = 0;
+  let body = '<div class="p-kicker">Analysis ' + (A.i + 1) + ' / ' + n + '</div><div class="p-q">' + q.q + '</div>';
+  if (q.type === 'play') {
+    body += '<div class="collected" id="q-collected">Play on the piano...</div>';
+  } else {
+    A.order = q.opts.map((_, k) => k).sort(() => Math.random() - 0.5);
+    body += '<div class="opts">' + A.order.map((orig, k) =>
+      '<button class="opt" data-k="' + k + '"><kbd>' + (k + 1) + '</kbd> ' + q.opts[orig] + '</button>').join('') + '</div>';
+  }
+  body += '<div class="why hidden" id="q-why"></div>' +
+          '<div class="p-actions"><button class="primary hidden" id="q-next">Continue <kbd>Enter</kbd></button></div>';
+  showPanel(body, false);
+  document.querySelectorAll('#panel .opt').forEach(b => { b.onclick = () => answerMC(Number(b.dataset.k)); });
+  document.getElementById('q-next').onclick = nextQuestion;
+}
+
+function answerMC(k) {
+  const A = Game.analysis, q = Game.def.analysis[A.i];
+  if (A.answered || q.type === 'play' || k >= A.order.length) return;
+  A.answered = true;
+  const ok = A.order[k] === q.a;
+  const btns = document.querySelectorAll('#panel .opt');
+  btns.forEach((b, j) => { if (A.order[j] === q.a) b.classList.add('right'); });
+  if (!ok) btns[k].classList.add('wrong');
+  finishQuestion(ok, ok ? '' : 'The answer: ' + q.opts[q.a] + '. ');
+}
+
+function analysisPlay(midi) {
+  const A = Game.analysis, q = Game.def.analysis[A.i];
+  if (!q || q.type !== 'play' || A.answered) return;
+  const pc = mod(midi, 12);
+  if (!A.picks.includes(pc)) A.picks.push(pc);
+  const flats = Game.def.sf < 0;
+  const show = () => A.picks.map(p => (flats ? PC_FLAT : PC_SHARP)[p]).join('  ');
+  const el = document.getElementById('q-collected');
+  el.textContent = show();
+  if (A.picks.length < q.pcs.length) return;
+  const ok = q.pcs.every(p => A.picks.includes(p));
+  if (ok) { finishQuestion(A.tries === 0, ''); return; }
+  A.tries++;
+  if (A.tries >= 3) {
+    finishQuestion(false, 'The notes were ' + q.pcs.map(p => (flats ? PC_FLAT : PC_SHARP)[p]).join(', ') + '. ');
+    return;
+  }
+  buzz();
+  el.innerHTML = '<span style="color:var(--bad)">' + show() + ': not quite. Try again.</span>';
+  A.picks = [];
+}
+
+function finishQuestion(ok, prefix) {
+  const A = Game.analysis, q = Game.def.analysis[A.i];
+  A.answered = true;
+  if (ok) { A.right++; Game.axp += 50; blip(880, 0.12, 'sine', 0.06); blip(1320, 0.18, 'sine', 0.05, 0.08); }
+  else buzz();
+  const why = document.getElementById('q-why');
+  why.innerHTML = (ok ? '<b>Correct. +50 XP.</b> ' : '<b class="no">Not quite.</b> ') + prefix + q.why;
+  why.classList.remove('hidden');
+  document.getElementById('q-next').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  const A = Game.analysis;
+  if (!A || !A.answered) return;
+  A.i++;
+  if (A.i < Game.def.analysis.length) renderQuestion();
+  else showResults();
+}
+
+/* --- results --------------------------------------------------------------- */
+
+function starsHtml(n) {
+  let s = '';
+  for (let i = 0; i < 3; i++) s += i < n ? STAR : '<span class="off">' + STAR + '</span>';
+  return s;
+}
+
+function showResults() {
+  const def = Game.def, total = Game.notes.length;
+  const acc = total ? Game.first / total : 0;
+  let stars = acc >= 0.95 ? 3 : acc >= 0.8 ? 2 : 1;
+  if (def.lives) stars = Math.min(stars, Game.lives >= 4 ? 3 : Game.lives >= 2 ? 2 : 1);
+  const prev = Save.levels[def.id] || { stars: 0, analysis: 0 };
+  const firstClear = !prev.stars;
+  const rankBefore = rankOf(Save.xp).name;
+  const xp = Game.score + Game.axp + (firstClear ? 100 : 0);
+  Save.levels[def.id] = { stars: Math.max(prev.stars || 0, stars), analysis: Math.max(prev.analysis || 0, Game.analysis ? Game.analysis.right : 0) };
+  Save.xp += xp;
+  if (def.finale) Save.finished = true;
+  writeSave();
+  const rankAfter = rankOf(Save.xp).name;
+  Game.phase = 'results';
+  setKeyHelp();
+  setMsg('The score is safe again.', 'good');
+  fanfare();
+  const avg = Game.times.length ? (Game.times.reduce((a, b) => a + b, 0) / Game.times.length / 1000).toFixed(1) + ' s' : '-';
+  const nq = (def.analysis || []).length;
+  let notes = '';
+  if (firstClear && !def.finale) notes += '<p class="p-note">New Codex entry: <b>' + def.title + '</b>. ';
+  if (firstClear && !def.finale && LEVELS[LEVELS.indexOf(def) + 1]) notes += 'Next score unlocked: <b>' + LEVELS[LEVELS.indexOf(def) + 1].title + '</b>.';
+  if (notes) notes += '</p>';
+  if (rankAfter !== rankBefore) notes += '<p class="p-note">Promotion! Your new rank: <b>' + rankAfter + '</b>.</p>';
+  showPanel(
+    '<div class="p-kicker">Score restored</div><div class="p-title">' + def.title + '</div>' +
+    '<div class="res-stars">' + starsHtml(stars) + '</div>' +
+    '<div class="res-grid">' +
+      '<div><b>' + Math.round(acc * 100) + '%</b>first-try notes</div>' +
+      '<div><b>' + Game.best + '</b>best combo</div>' +
+      '<div><b>' + avg + '</b>avg per note</div>' +
+      (nq ? '<div><b>' + Game.analysis.right + '/' + nq + '</b>analysis</div>' : '') +
+      (def.lives ? '<div><b>' + Game.lives + '/' + Game.maxLives + '</b>hearts left</div>' : '') +
+      '<div><b>+' + xp + '</b>XP</div>' +
+    '</div>' + notes +
+    '<p class="p-note" style="color:var(--muted);font-size:13px">Stars: 3 for 95% first-try notes, 2 for 80%. Hints and wrong notes cost first-try credit.</p>' +
+    '<div class="p-actions"><button id="r-again">Play again</button><button class="primary" id="r-next">Continue <kbd>Enter</kbd></button></div>', true);
+  document.getElementById('r-again').onclick = () => startLevel(def);
+  document.getElementById('r-next').onclick = resultsContinue;
+}
+
+function resultsContinue() {
+  if (Game.def.finale && Game.def.epilogue) {
+    hidePanel();
+    Game.phase = 'epilogue';
+    startDialog(Game.def.epilogue, toMap);
+    return;
+  }
+  toMap();
+}
+
+/* --- pause ----------------------------------------------------------------- */
+
+function pause() {
+  if (Game.paused || !['play', 'replay', 'analysis'].includes(Game.phase)) return;
+  Game.paused = true; Game.pauseT0 = performance.now();
+  stopExcerpt();
+  const practice = Game.def.practice;
+  Game._panelBefore = document.getElementById('panel').innerHTML;
+  Game._panelWasHidden = document.getElementById('panel').classList.contains('hidden');
+  showPanel('<div class="p-kicker">Paused</div><div class="p-title">' + Game.def.title + '</div>' +
+    '<div class="p-actions">' +
+    (practice ? '<button id="p-finish">Finish session</button>' : '<button id="p-map">Leave to map</button>') +
+    '<button id="p-restart">Restart</button><button class="primary" id="p-resume">Resume <kbd>Esc</kbd></button></div>', true);
+  document.getElementById('p-resume').onclick = resume;
+  document.getElementById('p-restart').onclick = () => { Game.paused = false; startLevel(Game.def); };
+  if (practice) document.getElementById('p-finish').onclick = () => { Game.paused = false; finishPlay(); };
+  else document.getElementById('p-map').onclick = () => { Game.paused = false; toMap(); };
+}
+
+function resume() {
+  if (!Game.paused) return;
+  Game.paused = false;
+  const dt = performance.now() - Game.pauseT0;
+  Game.noteT0 += dt; Game.nextTick += dt;
+  if (Game.phase === 'analysis') {
+    showPanel(Game._panelBefore, false);
+    document.querySelectorAll('#panel .opt').forEach(b => { b.onclick = () => answerMC(Number(b.dataset.k)); });
+    document.getElementById('q-next').onclick = nextQuestion;
+  } else hidePanel();
+  if (Game.phase === 'replay') afterReplay();
+}
+
+/* =========================================================================
+   8. Practice Hall
+   ========================================================================= */
+
+const RANGES = { treble: { staff: [30, 38], ledger: [26, 42] }, bass: { staff: [18, 26], ledger: [14, 30] } };
+const AWKWARD = new Set(['e1', 'b1', 'c-1', 'f-1']);
+
+/* Draw notes with weights that favour positions the player misses or reads slowly. */
+function genNotes(n, start, opt) {
+  const out = [];
+  let last = null;
+  for (let k = 0; k < n; k++) {
+    const idx = start + k;
+    const o = typeof opt === 'function' ? opt(idx) : opt;
+    if (idx > 0 && idx % 4 === 0) out.push({ kind: 'bar' });
+    const cands = [];
+    o.clefs.forEach((clef, staff) => {
+      const [a, b] = RANGES[clef][o.range];
+      for (let d = a; d <= b; d++) {
+        const st = Save.stats[clef + ':' + d] || [0, 0, 0];
+        const missRate = (st[1] + 0.3) / (st[0] + 1);
+        const slow = st[0] && st[2] / st[0] > 3000 ? 1 : 0;
+        let w = 1 + 5 * missRate + slow;
+        if (last === clef + d) w *= 0.12;
+        cands.push({ clef, staff, dia: d, w });
+      }
+    });
+    let r = Math.random() * cands.reduce((s, c) => s + c.w, 0), pick = cands[0];
+    for (const c of cands) { r -= c.w; if (r <= 0) { pick = c; break; } }
+    last = pick.clef + pick.dia;
+    const letter = LETTERS[mod(pick.dia, 7)];
+    let alter = keyAlterations(o.sf)[letter] || 0;
+    if (o.acc && Math.random() < o.acc) {
+      const choices = [-1, 0, 1].filter(a => a !== alter && !AWKWARD.has(letter + a));
+      alter = choices[rand(choices.length)];
+    }
+    out.push({ kind: 'note', pitch: pitchFromDia(pick.dia, alter), dur: 1, staff: pick.staff });
+  }
+  return out;
+}
+
+const PRACTICE_OPTS = [
+  ['clef', 'Clef', [['treble', 'Treble'], ['bass', 'Bass'], ['grand', 'Grand staff']]],
+  ['mode', 'Task', [['read', 'Read: play it'], ['write', 'Write: place it']]],
+  ['key', 'Key signature', [[0, 'C'], [1, 'G'], [2, 'D'], [3, 'A'], [-1, 'F'], [-2, 'B' + FL], [-3, 'E' + FL], ['rnd', 'Random']]],
+  ['range', 'Range', [['staff', 'On the staff'], ['ledger', '+ ledger lines']]],
+  ['acc', 'Accidentals', [[0, 'None'], [0.25, 'Some'], [0.5, 'Many']]],
+  ['timer', 'Time limit', [[0, 'Off'], [5, '5 s'], [3, '3 s'], [2, '2 s']]],
+  ['length', 'Length', [[20, '20 notes'], [50, '50 notes'], [0, 'Endless']]],
+];
+
+function buildSeg(el, options, current, onPick) {
+  el.innerHTML = '';
+  for (const [val, label] of options) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (val === current) b.classList.add('on');
+    b.onclick = () => { onPick(val); };
+    el.appendChild(b);
+  }
+}
+
+function renderPracticeSetup() {
+  const box = document.getElementById('pr-opts');
+  box.innerHTML = '';
+  const P = Save.settings.practice;
+  for (const [key, label, options] of PRACTICE_OPTS) {
+    const row = document.createElement('div');
+    row.className = 'opt-row';
+    row.innerHTML = '<span class="l">' + label + '</span><div class="seg"></div>';
+    buildSeg(row.querySelector('.seg'), options, P[key], val => { P[key] = val; writeSave(); renderPracticeSetup(); });
+    box.appendChild(row);
+  }
+  renderHeat();
+}
+
+function startPractice() {
+  const P = Save.settings.practice;
+  const sf = P.key === 'rnd' ? rand(7) - 3 : P.key;
+  const clefs = P.clef === 'grand' ? ['treble', 'bass'] : [P.clef];
+  const def = {
+    id: 'practice', practice: true, who: 'clio', title: 'Practice Hall',
+    work: (P.clef === 'grand' ? 'Grand staff' : P.clef[0].toUpperCase() + P.clef.slice(1) + ' clef') + ', ' + keyName(sf),
+    place: 'The Archive', year: '', keyLabel: keyName(sf),
+    mode: P.mode, clef: P.clef, sf, time: null, base: 'auto', labels: false,
+    timer: P.timer ? { start: P.timer, end: P.timer } : null, lives: 0,
+    endless: P.length === 0, count: P.length || 24,
+    generate: (n, start) => genNotes(n, start, { clefs, sf, range: P.range, acc: P.acc }),
+    intro: [],
+  };
+  startLevel(def);
+}
+
+function showPracticeResults() {
+  const total = Game.cur, acc = total ? Game.first / total : 0;
+  const xp = Math.round(Game.score * 0.6);
+  Save.xp += xp;
+  writeSave();
+  Game.phase = 'results';
+  setKeyHelp();
+  const avg = Game.times.length ? (Game.times.reduce((a, b) => a + b, 0) / Game.times.length / 1000).toFixed(2) + ' s' : '-';
+  showPanel(
+    '<div class="p-kicker">Practice Hall</div><div class="p-title">Session complete</div>' +
+    '<div class="res-grid">' +
+      '<div><b>' + total + '</b>notes</div>' +
+      '<div><b>' + Math.round(acc * 100) + '%</b>first try</div>' +
+      '<div><b>' + avg + '</b>avg per note</div>' +
+      '<div><b>' + Game.best + '</b>best combo</div>' +
+      '<div><b>+' + xp + '</b>XP</div>' +
+    '</div>' +
+    '<p class="p-note">' + weakText(4) + '</p>' +
+    '<div class="p-actions"><button id="pr-hall">Practice Hall <kbd>Esc</kbd></button><button class="primary" id="pr-again">Again <kbd>Enter</kbd></button></div>', true);
+  document.getElementById('pr-hall').onclick = () => show('scr-practice');
+  document.getElementById('pr-again').onclick = startPractice;
+}
+
+function weakList(n) {
+  const rows = [];
+  for (const [k, s] of Object.entries(Save.stats)) {
+    if (s[0] < 2) continue;
+    const [clef, dia] = k.split(':');
+    rows.push({ clef, dia: Number(dia), rate: s[1] / s[0], n: s[0], miss: s[1], ms: s[2] / s[0] });
+  }
+  rows.sort((a, b) => b.rate - a.rate || b.ms - a.ms);
+  return rows.filter(r => r.rate > 0 || r.ms > 2500).slice(0, n);
+}
+function weakText(n) {
+  const w = weakList(n);
+  if (!w.length) return 'No weak spots yet. Keep reading and the hall will find them.';
+  return 'Weakest positions: ' + w.map(r => '<b>' + LETTERS[mod(r.dia, 7)].toUpperCase() + Math.floor(r.dia / 7) + '</b> (' +
+    r.clef + ', ' + r.miss + ' of ' + r.n + ' missed)').join(', ') + '.';
+}
+
+function renderHeat() {
+  const cv = document.getElementById('heat');
+  if (!cv.clientWidth) return;
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.fillStyle = '#f4f1ea'; ctx.fillRect(0, 0, w, h);
+  G = clamp(Math.min(h / 17, w / 70), 5, 10);
+  const half = w / 2;
+  ['treble', 'bass'].forEach((clef, s) => {
+    const x0 = s * half + G, top = h / 2 - 2 * G;
+    drawStaffLines(ctx, x0, top, half - 2 * G);
+    drawClef(ctx, x0 + G * 0.6, top, clef);
+    const [a, b] = RANGES[clef].ledger;
+    const step = (half - 7 * G) / (b - a + 1);
+    for (let d = a; d <= b; d++) {
+      const x = x0 + 4.6 * G + (d - a) * step + step / 2;
+      const st = Save.stats[clef + ':' + d];
+      let col = '#c9c2b3';
+      if (st && st[0]) {
+        const r = 1 - st[1] / st[0];
+        col = r >= 0.9 ? '#2e7d32' : r >= 0.7 ? '#f9a825' : '#c62828';
+      }
+      drawLedgers(ctx, x, top, clef, d, '#8a8578');
+      drawNoteHead(ctx, x, diaY(top, clef, d), true, col);
+    }
+  });
+  ctx.font = '11px "DejaVu Sans", sans-serif';
+  ctx.fillStyle = '#6d675a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('green: 90%+ first try   amber: 70%+   red: below   grey: not seen yet', G, h - 8);
+  document.getElementById('weak').innerHTML = weakText(6);
+}
+
+/* =========================================================================
+   9. Dialog, HUD, panels
+   ========================================================================= */
+
+const Dlg = { active: false, lines: null, i: 0, onDone: null, full: '', shown: -1, t0: 0, awaitKey: false };
+
+function startDialog(lines, onDone) {
+  if (!lines || !lines.length) { onDone(); return; }
+  Object.assign(Dlg, { active: true, lines, i: 0, onDone });
+  document.getElementById('dialog').classList.remove('hidden');
+  setKeyHelp();
+  showLine();
+}
+
+function showLine() {
+  const [who, text, opt] = Dlg.lines[Dlg.i];
+  const c = CAST[who];
+  const p = document.getElementById('dlg-portrait');
+  p.textContent = c.init; p.style.background = c.color;
+  document.getElementById('dlg-who').innerHTML = '<span style="color:' + c.color + ';margin:0">' + c.name + '</span><span>' + c.role + '</span>';
+  Dlg.full = text; Dlg.shown = -1; Dlg.t0 = performance.now();
+  Dlg.awaitKey = !!(opt && opt.key);
+  const more = document.getElementById('dlg-more');
+  more.textContent = Dlg.awaitKey ? 'Press any piano key (' + ['KeyZ', 'KeyX', 'KeyC', 'KeyV'].map(keyLabel).join(' ') + ' ... or ' +
+    ['KeyQ', 'KeyW', 'KeyE', 'KeyR'].map(keyLabel).join(' ') + ' ...)' : 'Enter / click to continue  ·  Esc skips';
+  more.classList.toggle('pulse', Dlg.awaitKey);
+}
+
+function updateDialogText(now) {
+  const n = Math.min(Dlg.full.length, Math.floor((now - Dlg.t0) / 14));
+  if (n !== Dlg.shown) { Dlg.shown = n; document.getElementById('dlg-text').textContent = Dlg.full.slice(0, n); }
+}
+
+function dialogNext(fromKey) {
+  if (!Dlg.active) return;
+  if (Dlg.shown < Dlg.full.length && !fromKey) { Dlg.t0 = -1e9; return; }
+  if (Dlg.awaitKey && !fromKey) return;
+  Dlg.i++;
+  if (Dlg.i >= Dlg.lines.length) endDialog();
+  else showLine();
+}
+
+function endDialog() {
+  hideDialog();
+  const f = Dlg.onDone;
+  Dlg.onDone = null;
+  setKeyHelp();
+  if (f) f();
+}
+function hideDialog() { Dlg.active = false; document.getElementById('dialog').classList.add('hidden'); }
+
+function showPanel(html, center) {
+  const p = document.getElementById('panel');
+  p.innerHTML = html;
+  p.classList.toggle('center', !!center);
+  p.classList.remove('hidden');
+  p.scrollTop = 0;
+}
+function hidePanel() { document.getElementById('panel').classList.add('hidden'); }
+const panelVisible = () => !document.getElementById('panel').classList.contains('hidden');
+
+function setMsg(text, cls) {
+  const el = document.getElementById('msg');
+  el.textContent = text; el.className = cls || '';
+}
+
+function setMnemonic() {
+  const el = document.getElementById('mnemonic');
+  if (!Game.def || !labelsOn()) { el.textContent = ''; return; }
+  const c = Game.def.clef;
+  const t = 'Treble: lines E G B D F, spaces F A C E', b = 'Bass: lines G B D F A, spaces A C E G';
+  el.textContent = c === 'grand' ? t + '  ·  ' + b : c === 'bass' ? b : t;
+}
+
+function setKeyHelp() {
+  const el = document.getElementById('keyhelp');
+  let h;
+  if (Dlg.active) h = '<span><kbd>Enter</kbd> continue</span><span><kbd>Esc</kbd> skip the talk</span><span>Piano keys always play</span>';
+  else if (Game.phase === 'play' && Game.def.mode === 'write') {
+    h = '<span><kbd>&uarr;</kbd><kbd>&darr;</kbd> move pen</span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> flat / sharp</span>' +
+        '<span><kbd>Enter</kbd> write note</span><span>or click the staff</span><span><kbd>Space</kbd> hear the note</span>' +
+        '<span><kbd>Tab</kbd> hint</span><span><kbd>Esc</kbd> menu</span>';
+  } else if (Game.phase === 'play') {
+    const k = c => '<kbd>' + keyLabel(c) + '</kbd>';
+    h = '<span>White keys: ' + k('KeyZ') + '-' + k('Slash') + ' and ' + k('KeyQ') + '-' + k('BracketRight') + '</span><span>Black keys: the row above each</span>' +
+        '<span><kbd>Space</kbd> hear what you restored</span><span><kbd>Tab</kbd> hint</span><span><kbd>Esc</kbd> menu</span>';
+  } else if (Game.phase === 'analysis') {
+    h = '<span><kbd>1</kbd>-<kbd>4</kbd> answer</span><span>Piano keys for "play" questions</span><span><kbd>Enter</kbd> continue</span><span><kbd>Esc</kbd> menu</span>';
+  } else if (Game.phase === 'replay') h = '<span><kbd>Enter</kbd> skip the replay</span>';
+  else h = '<span><kbd>Enter</kbd> continue</span>';
+  el.innerHTML = h;
+  const listenBtn = document.getElementById('hud-listen');
+  listenBtn.innerHTML = (Game.def && Game.def.mode === 'write' ? 'Hear note' : 'Listen') + ' <kbd>Space</kbd>';
+}
+
+function updateHud() {
+  const def = Game.def;
+  if (!def) return;
+  document.getElementById('hud-title').textContent = def.title;
+  document.getElementById('hud-sub').textContent = [CAST[def.who] ? (def.practice ? '' : CAST[def.who].name) : '', def.work, def.place + (def.year ? ' ' + def.year : '')]
+    .filter(Boolean).join('  ·  ');
+  const mode = document.getElementById('hud-mode');
+  mode.textContent = def.prologue ? 'Prologue' : def.boss ? 'Boss  ·  ' + def.mode : def.mode;
+  mode.className = 'badge ' + (def.boss ? 'boss' : def.mode);
+  const total = def.endless ? Game.cur + 1 : Game.notes.length;
+  document.querySelector('#progress i').style.width = (def.endless ? 0 : 100 * Game.cur / Math.max(1, total)) + '%';
+  document.getElementById('hud-score').textContent = Game.score;
+  document.getElementById('hud-combo').textContent = Game.combo + (mult() > 1 ? ' (x' + mult() + ')' : '');
+  document.getElementById('hud-acc').textContent = Game.cur ? Math.round(100 * Game.first / Game.cur) + '%' : '-';
+  document.getElementById('hearts').textContent = Game.maxLives ? HEART.repeat(Math.max(0, Game.lives)) + HEART_EMPTY.repeat(Game.maxLives - Math.max(0, Game.lives)) : '';
+  const prolog = !!def.prologue;
+  document.getElementById('hud-listen').classList.toggle('hidden', prolog);
+  document.getElementById('hud-hint').classList.toggle('hidden', prolog);
+}
+
+/* =========================================================================
+   10. Screens: title, map, codex, settings
+   ========================================================================= */
+
+const Screens = { current: null };
+
+function show(id) {
+  if (Screens.current === 'scr-play' && id !== 'scr-play') { stopExcerpt(); hideDialog(); hidePanel(); Game.phase = 'idle'; }
+  if (Screens.current === 'scr-codex' && id !== 'scr-codex') stopExcerpt();
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  Screens.current = id;
+  Piano.held.clear();
+  if (id === 'scr-map') renderMap();
+  if (id === 'scr-practice') renderPracticeSetup();
+  if (id === 'scr-codex') renderCodex();
+  if (id === 'scr-title') document.getElementById('btn-start').textContent = Save.seenPrologue ? 'Continue' : 'Begin';
+}
+
+function startOrContinue() {
+  ensureAudio();
+  if (!Save.seenPrologue) startPrologue();
+  else show('scr-map');
+}
+
+function startPrologue() {
+  startLevel({
+    id: 'prologue', prologue: true, who: 'clio', title: 'Prologue', work: 'The Archive of Lost Scores', place: '', year: '',
+    keyLabel: '', mode: 'read', clef: 'treble', sf: 0, time: [4, 4], base: 48, labels: true,
+    notes: 'c4:1 d4 e4 f4 | g4 a4 b4 c5 | d5 e5 f5:2', intro: PROLOGUE,
+  });
+}
+function endPrologue() { Save.seenPrologue = true; writeSave(); toMap(); }
+
+function toMap() { show('scr-map'); }
+
+function renderMap() {
+  const r = rankOf(Save.xp);
+  document.getElementById('map-rank').textContent = r.name;
+  document.getElementById('map-xp').style.width = (r.next ? 100 * (Save.xp - r.floor) / (r.next - r.floor) : 100) + '%';
+  document.getElementById('map-xptext').textContent = Save.xp + (r.next ? ' / ' + r.next + ' XP' : ' XP');
+  document.getElementById('map-stars').textContent = totalStars() + ' / ' + LEVELS.length * 3;
+  const map = document.getElementById('map');
+  map.innerHTML = '';
+  const banner = document.createElement('div');
+  banner.className = 'banner';
+  banner.textContent = Save.finished
+    ? 'Every score is safe. Replay any level for three stars, or train in the Practice Hall.'
+    : 'Each score is a level. Restore it with at least one star to open the next. Stars come from reading accurately on the first try.';
+  map.appendChild(banner);
+  let nextShown = false;
+  ACTS.forEach((act, a) => {
+    const sec = document.createElement('div');
+    sec.className = 'act';
+    sec.innerHTML = '<h2>' + act.title + '</h2><p>' + act.sub + '</p>';
+    LEVELS.forEach((lv, i) => {
+      if (lv.act !== a) return;
+      const unlocked = isUnlocked(i), rec = Save.levels[lv.id] || {};
+      const c = CAST[lv.who];
+      const node = document.createElement('div');
+      node.className = 'node' + (unlocked ? '' : ' locked');
+      if (unlocked && !rec.stars && !nextShown) { node.classList.add('next'); nextShown = true; }
+      const badges = ['<span class="badge ' + lv.mode + '">' + lv.mode + '</span>',
+        '<span class="badge">' + (lv.clef === 'grand' ? 'grand staff' : lv.clef + ' clef') + '</span>',
+        '<span class="badge">' + lv.keyLabel + '</span>'];
+      if (lv.timer) badges.push('<span class="badge timed">timed</span>');
+      if (lv.boss) badges.push('<span class="badge boss">boss</span>');
+      node.innerHTML =
+        '<div class="num" style="background:' + c.color + '">' + (i + 1) + '</div>' +
+        '<div class="info"><div class="t">' + (unlocked ? lv.title : 'Locked score') + '</div>' +
+        '<div class="s">' + c.name + '  ·  ' + lv.place + ', ' + lv.year + '</div>' +
+        '<div class="badges">' + badges.join('') + '</div></div>' +
+        '<div class="stars">' + starsHtml(rec.stars || 0) + '</div>';
+      if (unlocked) node.onclick = () => startLevel(lv);
+      sec.appendChild(node);
+    });
+    map.appendChild(sec);
+  });
+  const next = map.querySelector('.node.next');
+  if (next) setTimeout(() => next.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+}
+
+/* --- codex ----------------------------------------------------------------- */
+
+const Codex = { sel: null, view: null };
+
+function renderCodex() {
+  const list = document.getElementById('codex-list');
+  list.innerHTML = '';
+  const entries = LEVELS.filter(l => !l.finale);
+  if (!Codex.sel || !(Save.levels[Codex.sel.id] || {}).stars) Codex.sel = entries.find(l => (Save.levels[l.id] || {}).stars) || null;
+  for (const lv of entries) {
+    const open = (Save.levels[lv.id] || {}).stars;
+    const d = document.createElement('div');
+    d.className = 'cx-item' + (open ? '' : ' locked') + (Codex.sel === lv ? ' on' : '');
+    d.innerHTML = '<div class="t">' + (open ? lv.title : '? ? ?') + '</div><div class="s">' + CAST[lv.who].name + ', ' + lv.year + '</div>';
+    if (open) d.onclick = () => { stopExcerpt(); Codex.sel = lv; renderCodex(); };
+    list.appendChild(d);
+  }
+  const det = document.getElementById('codex-detail');
+  if (!Codex.sel) {
+    det.innerHTML = '<h2>The Codex</h2><p class="cx-empty">Every score you restore writes an entry here: who wrote it, when, and what makes it tick. Restore your first score to begin.</p>';
+    Codex.view = null;
+    return;
+  }
+  const lv = Codex.sel, c = CAST[lv.who];
+  det.innerHTML = '<h2>' + lv.title + '</h2><div class="by">' + c.name + ' (' + c.role + ')  ·  ' + lv.work + '</div>' +
+    '<canvas id="cx-staff"></canvas>' +
+    '<div class="p-actions" style="justify-content:flex-start"><button class="primary" id="cx-play">Listen</button><button id="cx-stop">Stop</button>' +
+    '<button id="cx-level">Play the level</button></div>' +
+    '<table class="facts">' + lv.codex.facts.map(f => '<tr><td>' + f[0] + '</td><td>' + f[1] + '</td></tr>').join('') + '</table>' +
+    lv.codex.text.map(t => '<p>' + t + '</p>').join('');
+  const items = assignStaves(parseNotes(lv.notes), lv.clef);
+  Codex.view = makeView(items, lv);
+  Codex.view.state = i => (Codex.view.playing === i ? 'playing' : 'done');
+  document.getElementById('cx-play').onclick = () => playExcerpt(Codex.view, items, lv.bpm, null);
+  document.getElementById('cx-stop').onclick = stopExcerpt;
+  document.getElementById('cx-level').onclick = () => startLevel(lv);
+}
+
+/* --- settings -------------------------------------------------------------- */
+
+function openSettings() { document.getElementById('modal').classList.remove('hidden'); refreshSettings(); }
+function closeSettings() { document.getElementById('modal').classList.add('hidden'); setMnemonic(); }
+
+function refreshSettings() {
+  const S = Save.settings;
+  document.getElementById('set-volume').value = S.volume;
+  buildSeg(document.getElementById('set-labels'), [['auto', 'Story decides'], ['always', 'Always'], ['never', 'Never']], S.labels,
+    v => { S.labels = v; writeSave(); refreshSettings(); });
+  buildSeg(document.getElementById('set-keycaps'), [[true, 'Show'], [false, 'Hide']], S.keycaps,
+    v => { S.keycaps = v; writeSave(); refreshSettings(); });
+  buildSeg(document.getElementById('set-layout'), [['auto', 'Auto'], ['qwerty', 'QWERTY'], ['qwertz', 'QWERTZ'], ['azerty', 'AZERTY']], S.layout,
+    v => { S.layout = v; writeSave(); refreshSettings(); });
+  document.getElementById('midi-status').textContent = Midi.status;
+}
+
+/* =========================================================================
+   11. Title background
+   ========================================================================= */
+
+const TitleNotes = [];
+function renderTitle(now) {
+  const cv = document.getElementById('title-bg');
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.fillStyle = '#0d0f14'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(79,195,247,0.07)'; ctx.lineWidth = 1;
+  for (let s = 0; s < 3; s++) {
+    const top = h * (0.18 + s * 0.3);
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 20) {
+        const y = top + i * 12 + Math.sin(x / 180 + now / 2600 + s) * 10;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  while (TitleNotes.length < 34) {
+    TitleNotes.push({ x: Math.random() * w, y: h + Math.random() * h, v: 0.15 + Math.random() * 0.45,
+      ch: ['♩', '♪', '♫', '♬'][rand(4)], s: 14 + Math.random() * 26, a: 0.05 + Math.random() * 0.2, ph: Math.random() * 6 });
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const n of TitleNotes) {
+    n.y -= n.v;
+    if (n.y < -40) { n.y = h + 40; n.x = Math.random() * w; }
+    const fade = clamp(n.y / h, 0, 1);
+    ctx.fillStyle = 'rgba(232,234,237,' + (n.a * fade) + ')';
+    ctx.font = n.s + 'px "DejaVu Sans", sans-serif';
+    ctx.fillText(n.ch, n.x + Math.sin(now / 1200 + n.ph) * 12, n.y);
+  }
+}
+
+/* =========================================================================
+   12. Main loop and wiring
+   ========================================================================= */
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const scr = Screens.current;
+  if (Dlg.active) updateDialogText(now);
+  if (scr === 'scr-title') renderTitle(now);
+  else if (scr === 'scr-play' && Game.view) {
+    tickGame(now);
+    const v = Game.view;
+    v.playing = playbackIndex(v);
+    v.band = Dlg.active || panelVisible() ? 0.5 : 1;
+    if (v.playing >= 0) v.focus = v.playing;
+    else if (Game.phase === 'play' && Game.cur < Game.notes.length) v.focus = Game.notes[Game.cur];
+    else if (Game.phase === 'intro' && !Game.prologue) v.focus = Game.notes[0];
+    else v.focus = -1;
+    const fogBase = Game.def.boss ? 0.7 : Game.prologue ? 0.5 : 0.3;
+    v.fog = Game.phase === 'play' || Game.phase === 'intro' || Game.phase === 'failed' ? fogBase * (1 - 0.6 * Game.cur / Math.max(1, Game.notes.length)) : 0;
+    const { ctx, w, h } = fitCanvas(document.getElementById('staff'));
+    renderStaff(ctx, w, h, v, now);
+    renderPiano(document.getElementById('piano'), now);
+  } else if (scr === 'scr-codex' && Codex.view) {
+    const cv = document.getElementById('cx-staff');
+    if (cv) {
+      Codex.view.playing = playbackIndex(Codex.view);
+      Codex.view.focus = Codex.view.playing;
+      const { ctx, w, h } = fitCanvas(cv);
+      renderStaff(ctx, w, h, Codex.view, now);
+    }
+  }
+}
+
+function tickGame(now) {
+  const v = Game.view;
+  if (Game.phase !== 'play' || Game.paused || !Game.def.timer || Dlg.active) { v.timerFrac = null; return; }
+  const limit = timeLimit(), el = now - Game.noteT0;
+  v.timerFrac = 1 - el / limit;
+  if (Game.def.boss && now >= Game.nextTick) { tick(); Game.nextTick = now + limit / 3; }
+  if (el > limit) timeout();
+}
+
+function staffPointer(ev, commit) {
+  const v = Game.view;
+  if (!v || Game.phase !== 'play' || Game.def.mode !== 'write' || Dlg.active || Game.paused || !v.tops) return;
+  const it = curItem(), top = v.tops[it.staff || 0], clef = clefOf(it);
+  const r = ev.currentTarget.getBoundingClientRect();
+  const y = ev.clientY - r.top;
+  penSet(Math.round(CLEF_BOTTOM[clef] + (top + 4 * v.G - y) / (v.G / 2)));
+  if (commit) penCommit();
+}
+
+function onKeyDown(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  const code = e.code;
+  const modalOpen = !document.getElementById('modal').classList.contains('hidden');
+  if (modalOpen) { if (code === 'Escape') closeSettings(); return; }
+  const scr = Screens.current;
+  const isPiano = code in CODE_OFF;
+
+  if (scr === 'scr-play') {
+    if (Game.paused) {
+      if (code === 'Escape' || code === 'Enter') { e.preventDefault(); resume(); }
+      return;
+    }
+    if (Dlg.active) {
+      if (code === 'Enter' || code === 'Space') { e.preventDefault(); dialogNext(false); return; }
+      if (code === 'Escape') { e.preventDefault(); endDialog(); return; }
+    } else if (Game.phase === 'analysis') {
+      const m = /^Digit([1-4])$/.exec(code);
+      const q = Game.def.analysis[Game.analysis.i];
+      if (m && q.type !== 'play') { e.preventDefault(); answerMC(Number(m[1]) - 1); return; }
+      if (code === 'Enter') { e.preventDefault(); nextQuestion(); return; }
+      if (code === 'Escape') { e.preventDefault(); pause(); return; }
+    } else if (Game.phase === 'play') {
+      if (code === 'Escape') { e.preventDefault(); pause(); return; }
+      if (code === 'Tab') { e.preventDefault(); hint(); return; }
+      if (code === 'Space') { e.preventDefault(); listen(); return; }
+      if (Game.def.mode === 'write') {
+        if (code === 'ArrowUp') { e.preventDefault(); penMove(1); return; }
+        if (code === 'ArrowDown') { e.preventDefault(); penMove(-1); return; }
+        if (code === 'ArrowRight') { e.preventDefault(); penAcc(1); return; }
+        if (code === 'ArrowLeft') { e.preventDefault(); penAcc(-1); return; }
+        if (code === 'Enter') { e.preventDefault(); penCommit(); return; }
+      }
+    } else if (Game.phase === 'replay') {
+      if (code === 'Enter' || code === 'Escape') { e.preventDefault(); afterReplay(); return; }
+    } else if (Game.phase === 'results') {
+      if (code === 'Enter') { e.preventDefault(); if (Game.def.practice) startPractice(); else resultsContinue(); return; }
+      if (code === 'Escape') { e.preventDefault(); if (Game.def.practice) show('scr-practice'); else toMap(); return; }
+    } else if (Game.phase === 'failed') {
+      if (code === 'Enter') { e.preventDefault(); startLevel(Game.def); return; }
+      if (code === 'Escape') { e.preventDefault(); toMap(); return; }
+    }
+  } else if (scr === 'scr-title') {
+    if (code === 'Enter') { e.preventDefault(); startOrContinue(); return; }
+  } else if (scr === 'scr-map') {
+    if (code === 'Escape') { show('scr-title'); return; }
+  } else if (scr === 'scr-practice') {
+    if (code === 'Escape') { show(Save.seenPrologue ? 'scr-map' : 'scr-title'); return; }
+    if (code === 'Enter') { e.preventDefault(); startPractice(); return; }
+  } else if (scr === 'scr-codex') {
+    if (code === 'Escape') { show(Save.seenPrologue ? 'scr-map' : 'scr-title'); return; }
+  }
+
+  if (isPiano) {
+    e.preventDefault();
+    if (e.repeat) return;
+    const midi = currentBase() + CODE_OFF[code];
+    Piano.held.set(midi, code);
+    noteInput(midi);
+  }
+}
+
+function onKeyUp(e) {
+  for (const [m, src] of Piano.held) if (src === e.code) Piano.held.delete(m);
+}
+
+function init() {
+  loadSave();
+  readSystemLayout();
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', () => Piano.held.clear());
+  // Buttons should never keep focus: Enter and Space belong to the game.
+  document.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => document.activeElement && document.activeElement.blur(), 0); });
+  document.addEventListener('pointerdown', () => ensureAudio(), { once: true });
+
+  const piano = document.getElementById('piano');
+  piano.addEventListener('pointerdown', e => {
+    const m = pianoHit(piano, e);
+    if (m === null) return;
+    piano.setPointerCapture(e.pointerId);
+    Piano.pointerMidi = m; Piano.held.set(m, 'pointer');
+    noteInput(m);
+  });
+  const release = () => { if (Piano.pointerMidi !== null) Piano.held.delete(Piano.pointerMidi); Piano.pointerMidi = null; };
+  piano.addEventListener('pointerup', release);
+  piano.addEventListener('pointercancel', release);
+
+  const staff = document.getElementById('staff');
+  staff.addEventListener('pointermove', e => staffPointer(e, false));
+  staff.addEventListener('pointerdown', e => staffPointer(e, true));
+  staff.addEventListener('wheel', e => {
+    const v = Game.view;
+    if (!v || v.focus >= 0) return;
+    v.target = (v.target || 0) + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+    e.preventDefault();
+  }, { passive: false });
+  document.getElementById('dialog').addEventListener('click', () => dialogNext(false));
+
+  const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+  on('btn-start', startOrContinue);
+  on('btn-practice', () => show('scr-practice'));
+  on('btn-codex', () => show('scr-codex'));
+  on('btn-settings', openSettings);
+  on('map-practice', () => show('scr-practice'));
+  on('map-codex', () => show('scr-codex'));
+  on('map-settings', openSettings);
+  on('map-title', () => show('scr-title'));
+  on('pr-back', () => show(Save.seenPrologue ? 'scr-map' : 'scr-title'));
+  on('pr-start', startPractice);
+  on('cx-back', () => show(Save.seenPrologue ? 'scr-map' : 'scr-title'));
+  on('hud-listen', listen);
+  on('hud-hint', hint);
+  on('hud-menu', () => { if (Dlg.active) endDialog(); else if (Game.paused) resume(); else pause(); });
+  on('set-close', closeSettings);
+  on('set-midi', connectMidi);
+  on('set-reset', () => {
+    if (!confirm('Erase all stars, XP and note statistics?')) return;
+    const settings = Save.settings;
+    Save = freshSave(); Save.settings = settings; writeSave();
+    closeSettings(); show('scr-title');
+  });
+  document.getElementById('set-volume').addEventListener('input', e => {
+    Save.settings.volume = Number(e.target.value);
+    if (Snd.master) Snd.master.gain.value = Save.settings.volume;
+    writeSave();
+  });
+  document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeSettings(); });
+  window.addEventListener('resize', () => { if (Screens.current === 'scr-practice') renderHeat(); });
+
+  if (Save.settings.midi && navigator.requestMIDIAccess) {
+    navigator.permissions && navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connectMidi(); }).catch(() => {});
+  }
+  show('scr-title');
+  requestAnimationFrame(frame);
+}
+
+init();
+</script>
+</body>
+</html>

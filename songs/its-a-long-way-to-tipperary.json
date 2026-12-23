@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":-2},
+ "bpm": 108,
+ "style": "march",
+ "rh": "d4:0.5 eb4 | f4:1 f4~ | f4:0.5 f4 g4 a4 | bb4:1 d5~ | d5 d5:0.5 c5 | bb4:1 g4~ | g4 bb4 | f4:2 | r:1 bb4:0.5 d4 | f4:1 f4~ | f4:0.5 f4 g4 a4 | bb4:1 d5~ | d5 bb4:0.5 b4 | c5:1 g4 | a4 bb4 | c5~:2 | c5:1 r | f4 f4~ | f4 g4:0.5 a4 | bb4:1 d5~ | d5:2 | eb5:1 g4 | bb4 c5 | d5:2 | r:1 bb4:0.5 c5 | d5:1 d5 | d5:0.5 bb4 c5 bb4 | g4:2 | f4:1 bb4 | d5 bb4~ | bb4 c5 | bb4:2 | r:1",
+ "lh": "r:1 | [bb2,f3]:2 | [bb2,f3] | [bb2,f3] | [bb2,f3] | [eb3,bb3] | [eb3,bb3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [eb3,bb3] | [eb3,bb3] | [d3,a3] | [d3,a3] | [bb2,f3] | [bb2,f3] | [bb2,fb3] | [bb2,f3] | [g2,d3] | [c3,g3]:1 [f2,c3] | [bb2,f3]:2 | [bb2,f3]:1",
+ "chords": "Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb | Bb | Bb | Bb | Bb | C7 | C7 | F7 | F7 | Bb | Bb | Bb | Bb | Eb | Eb | D7 | D7 | Bb | Bb | Bbdim7 | Bb | Gm | C7 F7 | Bb | Bb:1",
+ "lyrics": "It's a long way to Tip-per-ar-y, It's a long way to go. It's a long way to Tip-per-ar-y, To the sweet-est girl I know. Good-bye, Pic-ca-dil-ly, Fare-well, Leices-ter Square, It's a long, long way to Tip-per-ar-y, But my heart's right there!"
+}

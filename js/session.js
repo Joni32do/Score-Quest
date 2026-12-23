@@ -1,8 +1,7 @@
 /* Runs the plan of the day, one exercise after the other. */
 
-import { app, store, songById, closeStage, catalogue } from './app.js';
+import { app, store, openSong, closeStage, catalogue } from './app.js';
 import { todaysPlan, today, streak } from './core/coach.js';
-import { toast } from './ui/dom.js';
 import { showResult } from './ui/result.js';
 import { Practice } from './views/practice.js';
 import { warmup, sight, barsAt, goOn } from './views/play.js';
@@ -18,8 +17,13 @@ export async function launch(item, next = null) {
   if (g.view === 'sing') return singWarmup(g.warmup, next);
   if (g.exercise === 'sight') return sight(next);
   if (g.exercise) return void new Practice(warmup(g), { mode: 'wait', next });
-  const song = await songById(g.id).catch(() => null);
-  if (!song) { store.state.plan = null; store.save(); app.refresh(); return toast('That piece is gone. Here is a new plan.'); }
+  const song = await openSong(g.id, () => {
+    const gone = !catalogue().some(p => p.id === g.id);
+    if (gone) { store.state.plan = null; store.save(); }
+    closeStage(true); app.refresh();
+    return gone && 'That piece is gone. Here is a new plan.';
+  });
+  if (!song) return;
   if (g.loop) return void new Practice(song, { loop: barsAt(song, ...g.loop), drill: true, mode: 'wait', next });
   goOn(song, next);
 }

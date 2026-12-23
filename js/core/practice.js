@@ -24,6 +24,8 @@ export class WaitSession {
       s.got.add(n); s.first ||= t; s.last = t;
       out.push({ type: 'hit', note: n, clean: !s.wrong });
       if (s.got.size === s.notes.length) out.push(...this.#advance(t));
+    } else if (s.small.some(fits)) {
+      out.push({ type: 'hit', note: s.small.find(fits), clean: !s.wrong });                       // grace notes are welcome, but nobody has to play them
     } else if (!s.notes.some(fits)) {
       // A microphone may still hear the previous step ringing, so it reports with `soft`.
       const before = this.steps[this.i - 1];
@@ -80,6 +82,7 @@ export class PerformSession {
   constructor(notes, timeOf, { from, to, window = 0.2, octaves = false } = {}) {
     this.steps = toSteps(notes, from, to);
     this.notes = this.steps.flatMap((s, i) => s.notes.map(n => ({ note: n, t: timeOf(s.beat), step: i, state: null, err: null })));
+    this.small = this.steps.flatMap(s => s.small.map(note => ({ note, t: timeOf(s.beat) })));
     this.window = window; this.octaves = octaves; this.wrong = []; this.lag = 0; this.errs = []; this.low = 0;
     // Fast passages get a tighter window, so a note cannot count for its neighbour.
     for (let i = 0; i < this.notes.length; i++) {
@@ -104,6 +107,8 @@ export class PerformSession {
       if (recent.length >= 4) this.lag = clamp(recent[recent.length >> 1], -0.2, 0.3) * 0.8;
       return [{ type: 'hit', note: best.a.note, early: best.e < -0.07, late: best.e > 0.07 }];
     }
+    const small = this.small.find(x => Math.abs(t - this.lag - x.t) < 0.4 && (x.note.midi === midi || (this.octaves && (x.note.midi - midi) % 12 === 0)));
+    if (small) return [{ type: 'hit', note: small.note }];
     this.wrong.push({ midi, t });
     return [{ type: 'wrong', midi }];
   }

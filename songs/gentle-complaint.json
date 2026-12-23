@@ -1,0 +1,8 @@
+{
+ "time": [4,4],
+ "key": {"sf":-2,"minor":true},
+ "bpm": 126,
+ "style": "none",
+ "rh": "d5:2.5 c5:0.5 bb4 a4 | g4:2.5 d5:0.5 g5 f5 | eb5:2.5 eb5:0.5 d5 c5 | d5:2.5 r:1.5 | a4:0.25 c5 a4 c5 d5 c5 d5 c5 a4:0.5 r:1.5 | g4:0.25 bb4 g4 bb4 d5 bb4 d5 bb4 g4:0.5 r:1.5 | r:1 g5:0.5 e5 c#5 a4 g4 e4 | d4 d5 f#4 d5 a4 d5 c#5 d5 | [c5,eb5] [c5,d5] [c5,eb5] [c5,d5] [c5,eb5] [c5,d5] [c5,eb5] [c5,d5] | d5 g5 f5 eb5 d5 d5 eb5 e5 | [eb5,g5] [eb5,f5] [eb5,g5] [eb5,f5] [eb5,g5] [eb5,f5] [eb5,g5] [eb5,f5] | f5 bb5 a5 g5 f5 bb5 c6 d6 | d6:1.5 a5:0.5 bb5:1.5 g5:0.5 | f#5:1.5 a5:0.5 g5:1.5 d5:0.5 | f5 eb5 d5 c5 bb4 g4 d5 f#4 | g4:0.25 bb4 d5 bb4 g4 r:2.75",
+ "lh": "g3:0.25 bb3 g3 bb3 d4 bb3 d4 bb3 g3:0.5 r:1.5 | g3:0.25 bb3 g3 bb3 d4 bb3 d4 bb3 g3:0.5 r:1.5 | c4:0.25 eb4 c4 eb4 g4 eb4 g4 eb4 c4:0.5 r:1.5 | g3:0.25 bb3 g3 bb3 d4 bb3 d4 bb3 g3:0.5 d4 eb4 d4 | f#3:2.5 d4:0.5 eb4 d4 | g3:2.5 bb3:0.5 d4 g4 | bb4 a4 r:3 | d3:1 r:3 | [f#4,a4]:0.5 [f#4,a4] [f#4,a4] [f#4,a4] [f#4,a4] [f#4,a4] [f#4,a4] [f#4,a4] | [g4,bb4]:2.5 r:1.5 | [a4,c5]:0.5 [a4,c5] [a4,c5] [a4,c5] [a4,c5] [a4,c5] [a4,c5] [a4,c5] | [bb4,d5]:2.5 r:1.5 | f#3:0.25 a3 f#3 a3 f#3:0.5 r g3:0.25 bb3 g3 bb3 g3:0.5 r | a3:0.25 c4 a3 c4 a3:0.5 r bb3:0.25 d4 bb3 d4 b3 d4 b3 d4 | c4:1 d4:0.5 eb4 d4 r [d3,c4]:1 | [g3,bb3] r:0.25 c#4 d4 bb3 g3:0.5 r:1.5"
+}

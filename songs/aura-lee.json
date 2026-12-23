@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-2},
+ "bpm": 92,
+ "style": "folk",
+ "rh": "f4:1 bb4 a4 bb4 | c5 g4 c5:1.5 c5:0.5 | bb4:1 a4 g4 a4 | bb4:4 | f4:1 bb4 a4 bb4 | c5 g4 c5:1.5 c5:0.5 | bb4:1 a4 g4 a4 | bb4:4 | d5:1.5 d5:0.5 d5:2 | d5:1.5 d5:0.5 d5:2 | d5:1 c5 bb4 c5 | d5:4 | d5:1 d5 eb5 d5 | c5 g4 c5:1.5 bb4:0.5 | bb4:1 a4 d5:1.5 c5:0.5 | bb4:4",
+ "lh": "[bb2,f3]:4 | [c3,g3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [c3,g3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [d3,a3] | [g2,d3] | [d3,a3] | [g2,d3] | [c3,g3] | [f2,c3] | [bb2,f3]",
+ "chords": "Bb | C7 | F7 | Bb | Bb | C7 | F7 | Bb | Bb | D7 | Gm | D7 | G7 | C7 | F7 | Bb",
+ "lyrics": "As the black-bird in the spring _ 'neath the wil-low tree sat and piped, I heard him sing, _ prais-ing Au-ra Lee. Au-ra Lee! Au-ra Lee! Maid with gold-en hair; Sun-shine came a-long with thee, and swal-lows in the air."
+}

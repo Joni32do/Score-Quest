@@ -175,7 +175,7 @@ export class Practice {
       const own = this.roles.includes(p.role), hand = p.role === 'rh' || p.role === 'lh';
       if ((own && !mine) || (!hand && !opt.band && opt.mode !== 'listen')) continue;
       const inst = p.role === 'drums' ? 'drums' : instrumentOf(p.program);
-      for (const n of p.notes) out.push({ inst, beat: n.beat, dur: n.dur, midi: n.midi, vel: n.vel, bus: own ? 'mine' : hand ? 'hands' : 'band', role: p.role });
+      for (const n of p.notes) out.push({ inst, beat: n.beat, dur: n.dur, midi: n.midi, vel: n.vel, small: n.small, bus: own ? 'mine' : hand ? 'hands' : 'band', role: p.role });
     }
     if (!this.backed && opt.band && this.style !== 'none') out.push(...arrange(song, this.a.chords, this.style), ...canonVoice(song));
     return out.sort((a, b) => a.beat - b.beat);

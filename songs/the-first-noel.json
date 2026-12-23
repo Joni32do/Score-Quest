@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":2},
+ "bpm": 104,
+ "style": "waltz",
+ "rh": "f#4:0.5 e4 | d4:1.5 e4:0.5 f#4 g4 | a4:2 b4:0.5 c#5 | d5:1 c#5 b4 | a4:2 b4:0.5 c#5 | d5:1 c#5 b4 | a4 b4 c#5 | d5 a4 g4 | f#4:2 f#4:0.5 e4 | d4:1.5 e4:0.5 f#4 g4 | a4:2 b4:0.5 c#5 | d5:1 c#5 b4 | a4:2 b4:0.5 c#5 | d5:1 c#5 b4 | a4 b4 c#5 | d5 a4 g4 | f#4:2 f#4:0.5 e4 | d4:1.5 e4:0.5 f#4 g4 | a4:2 d5:0.5 c#5 | b4:2 b4:1 | a4:3 | d5:1 c#5 b4 | a4 b4 c#5 | d5 a4 g4 | f#4:2",
+ "lh": "r:1 | [d3,a3]:3 | [d3,a3] | [d3,a3]:2 [g#2,d3]:1 | [d3,a3]:3 | [b2,f#3]:1 [f#2,c#3] [g#2,d3] | [d3,a3] [g2,d3] [a2,e3] | [d3,a3]:2 [a2,e3]:1 | [d3,a3]:3 | [d3,a3] | [d3,a3] | [d3,a3]:2 [g#2,d3]:1 | [d3,a3]:3 | [b2,f#3]:1 [f#2,c#3] [g#2,d3] | [d3,a3] [g2,d3] [a2,e3] | [d3,a3]:2 [a2,e3]:1 | [d3,a3]:3 | [d3,a3]:2 [b2,f#3]:1 | [f#2,c#3]:3 | [g2,d3]:2 [g#2,d3]:1 | [d3,a3]:3 | [b2,f#3]:1 [f#2,c#3] [g#2,d3] | [d3,a3] [g2,d3] [a2,e3] | [d3,a3]:2 [a2,e3]:1 | [d3,a3]:2",
+ "chords": "D | D | D:2 G#dim7:1 | D/A | Bm F#m7 G#dim7 | D/A G A7 | D/A:2 A7:1 | D | D | D | D:2 G#dim7:1 | D/A | Bm F#m7 G#dim7 | D/A G A7 | D/A:2 A7:1 | D | D:2 Bm:1 | F#m | G:2 G#dim7:1 | D/A | Bm7 F#m7 G#dim7 | D/A G A7 | D/A:2 A7:1 | D:2",
+ "lyrics": "The _ first _ No- _ el, the _ an-gels did say Was to cer-tain poor shep-herds in fields as they lay, In _ fields _ where _ they lay _ keep-ing their sheep, On a cold win-ter's night _ that was _ so deep. No- _ el, _ No- _ el, No- _ el, No-el, Born is the King _ of Is- _ ra-el."
+}

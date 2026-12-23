@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":1},
+ "bpm": 108,
+ "style": "swing",
+ "rh": "d4:1 c#4 d4 | a4:2 a4~ | a4:1 d4 c#4 d4 | b4~:4 | b4:1 d4 c#4 d4 | c5:2 c5~ | c5:1 d4 c#4 d4 | d5~:4 | d5:1 b4 c5 d5 | d5:2 e4~ | e4:1 d5 c5 b4 | c5~:4 | c5:1 e4 f#4 g4 | b4 e5 e5 b4 | b4 e5 e5 b4 | d5 db5 c5 b4 | a4 d4 c#4 d4 | a4:2 a4~ | a4:1 d4 c#4 d4 | b4~:4 | b4:1 e4 d#4 e4 | b4:2 b4~ | b4:1 e4 d#4 e4 | c5~:4 | c5:1 e4 d#4 e4 | d5 c5 d5 c5 | d5 c5:2 a4:1 | b4 d5 g4 a4 | b4:3 g4:1 | e4 f#4 e4 f#4 | e4 d4 a4 b4 | g4~:4 | g4:1",
+ "lh": "r:3 | [a2,e3]:4 | [d3,a3]:2 [c#3,g#3]:1 [d3,a3] | [g2,d3]:4 | [g2,d3]:2 [c#3,g#3]:1 [g#2,d3] | [a2,e3]:2 [a2,e3] | [d3,a3] [c#3,g#3]:1 [d3,a3] | [g2,d3]:4 | [g2,d3]:2 [f2,c3] | [e3,b3]:4 | [b2,f#3]:2 [e3,b#3]:1 [e3,b3] | [a2,e3]:4 | [a2,e3] | [e3,b3] | [a2,e3] | [d3,a3]:1 [c#3,g#3] [a2,e3] [d3,ab3] | [d3,a3]:4 | [a2,e3] | [d3,a3]:2 [c#3,g#3]:1 [d3,a3] | [g2,d3]:4 | [g2,d3]:2 [g2,d#3]:1 [g2,d3] | [b2,f#3]:4 | [e3,b3]:2 [f2,c3]:1 [e3,b3] | [a2,e3]:2 [a2,e3] | [a2,e3] [d#3,a#3]:1 [e3,b3] | [c3,g3] [c3,g3] [c3,g3] [c3,g3] | [a2,e3]:4 | [a2,e3]:1 [g2,d3]:2 [e3,b3]:1 | [a2,e3]:4 | [d3,a3]:2 [bb2,fb3] | [d3,a3] [a2,e3]:1 [d3,a3] | [g2,d3]:4 | [g2,d3]:1",
+ "chords": "Am7 | D7:2 C#7/D:1 D7:1 | Gmaj7 | G6:2 C#7/G#:1 G#dim7:1 | Am Am | D7:2 C#7/D:1 D7:1 | Gmaj7 | G6 F7 | E7 | Bm7:2 Eaug:1 E7:1 | Am | Am | Em7 | A7 | D7 C#/D Am7/D Ddim7 | D7 | Am7 | D7:2 C#7/D:1 D7:1 | Gmaj7 | G6:2 Gaug:1 G6:1 | Bm7/F | E7:2 F7:1 E7:1 | Am Am | Am:2 D#7/A#:1 E7/B:1 | Cmaj7 C6 Cmaj7 C6 | Am7 | Am7:1 G/D:2 Em7:1 | A7 | D7/A Bbdim7 | D7/A:2 Am7/D:1 D7:1 | G | G:1",
+ "lyrics": "Though A-pril Show-ers may come your way, They bring the flow-ers that bloom in May. So if it's rain-ing, have no re-grets, Be-cause it is-n't rain-ing rain, you know, It's rain-ing vi-o-lets. And where you see clouds up on the hills, You soon will see crowds of daf-fo-dils. So keep on look-ing for a blue-bird, And lis-t'ning for his song, When e-ver A-pril Show-ers come a-long."
+}

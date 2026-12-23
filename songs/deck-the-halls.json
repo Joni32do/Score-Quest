@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 138,
+ "style": "march",
+ "rh": "c5:1.5 bb4:0.5 a4:1 g4 | f4 g4 a4 f4 | g4:0.5 a4 bb4 g4 a4:1.5 g4:0.5 | f4:1 e4 f4:2 | c5:1.5 bb4:0.5 a4:1 g4 | f4 g4 a4 f4 | g4:0.5 a4 bb4 g4 a4:1.5 g4:0.5 | f4:1 e4 f4:2 | g4:1.5 a4:0.5 bb4:1 g4 | a4:1.5 bb4:0.5 c5:1 a4 | a4:0.5 b4 c5:1 d5:0.5 e5 f5:1 | e5 d5 c5:2 | c5:1.5 bb4:0.5 a4:1 g4 | f4 g4 a4 f4 | d5:0.5 d5 d5 d5 c5:1.5 bb4:0.5 | a4:1 g4 f4:2",
+ "lh": "[f2,c3]:4 | [f2,c3] | [c3,g3]:2 [f2,c3]:1.5 [c3,g3]:0.5 | [f2,c3]:1 [c3,g3] [f2,c3]:2 | [f2,c3]:4 | [f2,c3] | [c3,g3]:2 [f2,c3]:1.5 [c3,g3]:0.5 | [f2,c3]:1 [c3,g3] [f2,c3]:2 | [c3,g3]:4 | [f2,c3] | [f2,c3]:2 [d3,a3] | [c3,g3]:1 [g2,d3] [c3,g3]:2 | [f2,c3]:4 | [f2,c3] | [bb2,f3]:2 [f2,c3]:1 [g2,d3] | [f2,c3] [c3,g3] [f2,c3]:2",
+ "chords": "F | F | C7:2 F/C:1.5 C7:0.5 | F/C:1 C7:1 F:2 | F | F | C7:2 F/C:1.5 C7:0.5 | F/C:1 C7:1 F:2 | C7 | F | F Dm | C/G:1 G7:1 C:2 | F | F | Bb:2 F/A:1 Gm/Bb:1 | F/C:1 C7:1 F:2",
+ "lyrics": "Deck the halls with boughs of hol-ly. Fa la la la la la la la la. 'Tis the sea-son to be jol-ly. Fa la la la la la la la la. Don we now our gay ap-par-el. Fa la la la la la la la la. Troll the an-cient Yule-tide car-ol. Fa la la la la la la la la."
+}

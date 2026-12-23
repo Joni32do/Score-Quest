@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":1,"minor":true},
+ "bpm": 120,
+ "style": "folk",
+ "rh": "e4:1 | e4 b4 b4 a4 | g4 f#4 e4 d4 | e4 f#4 g4 a4 | b4:3 e4:1 | e4 b4 b4 a4 | g4 f#4 e4 d4 | e4 f#4 g4 a4 | b4:3 b4:1 | c5 a4 b4 c5 | d5 e5 b4 a4 | g4 e4 f#4 g4 | a4:2 g4:1 a4 | b4:2 c5:1 b4 | b4 a4 g4 f#4 | e4:2 g4:0.5 f#4 e4:1 | a4:2 g4:1 a4 | b4 c5 d5 e5 | b4 a4 g4 f#4 | e4:3",
+ "lh": "r:1 | [e3,b3]:2 [b2,f#3] | [e3,b3]:1 [d3,a3] [c3,g3] [g2,d3] | [c3,g3] [b2,f#3] [e3,b3] [a2,e3] | [b2,f#3]:3 [e3,b3]:1 | [e3,b3]:2 [b2,f#3] | [e3,b3]:1 [d3,a3] [c3,g3] [g2,d3] | [c3,g3] [b2,f#3] [e3,b3] [a2,e3] | [b2,f#3]:3 [e3,b3]:1 | [a2,e3] [d3,a3] [g2,d3] [c3,g3] | [g2,d3] [c3,g3] [g2,d3] [b2,f#3] | [e3,b3] [e3,bb3] [b2,f#3] [g2,d3] | [d3,a3]:4 | [e3,b3]:2 [c3,g3]:1 [g2,d3] | [g2,d3] [d3,a3] [g2,d3] [b2,f#3] | [e3,b3]:3 [a2,e3]:1 | [d3,a3]:2 [g2,d3]:1 [d3,a3] | [g2,d3] [c3,g3] [g2,d3] [c3,g3] | [b2,f#3] [d3,a3] [b2,f#3] [b2,f#3] | [e3,b3]:3",
+ "chords": "Em B7 | Em D C G | C B Em Am/C | B:3 Em:1 | Em B7 | Em D C G | C B Em Am/C | B:3 Em:1 | Am D/F# G C/E | G7/B C G B7 | Em Edim7 Bm/D G/B | D7 | Em:2 C:1 G:1 | G D/A G/B B | Em:3 A7:1 | D:2 G/B:1 D7/A:1 | G C/E G/B C | B D/A B7 B7 | Em:3",
+ "lyrics": "God rest ye mer-ry gen-tle-men, let noth-ing you dis-may, Re-mem-ber Christ our Sav- _ ior was born on Christ-mas Day; To save us all from Sa-tan's power when we were gone a-stray. O _ tid-ings of com- _ fort and joy; com-fort and joy; O _ tid- _ ings of com- _ fort and joy."
+}

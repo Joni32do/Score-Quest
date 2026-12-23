@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":-3},
+ "bpm": 156,
+ "style": "lullaby",
+ "rh": "eb4:1 eb4:0.5 f4:1 f4:0.5 | g4 bb4 g4 eb4:1 bb3:0.5 | eb4:1 eb4:0.5 f4:1 f4:0.5 | g4:1.5 eb4:1 bb3:0.5 | eb4:1 eb4:0.5 f4:1 f4:0.5 | g4 bb4 g4 eb4:1 r:0.5 | c5 r r f4:1 ab4:0.5 | g4:1.5 eb4:1 bb4:0.5 | eb5:1 eb5:0.5 c5:1 c5:0.5 | d5:1 d5:0.5 bb4:1 bb4:0.5 | eb5:1 eb5:0.5 c5:1 c5:0.5 | d5:1.5 bb4 | ab4:1 g4:0.5 ab4:1 bb4:0.5 | c5:1 d5:0.5 eb5:1.5 | c5:0.5 r r f4:1 ab4:0.5 | g4:1.5 eb4:1 r:0.5",
+ "lh": "[eb3,bb3]:1.5 [bb2,f3] | eb3:3 | [eb3,bb3]:1.5 [bb2,f3] | eb3:3 | [eb3,bb3]:1.5 [bb2,f3] | [eb3,bb3]:3 | [ab2,eb3]:1.5 [bb2,f3] | [eb3,bb3]:3 | [f2,c3] | [bb2,f3] | [f2,c3] | [bb2,f3] | [ab2,eb3]:1 [eb3,bb3]:0.5 [ab2,eb3]:1 [eb3,bb3]:0.5 | [ab2,eb3]:1 [bb2,f3]:0.5 [ab2,eb3]:1.5 | [ab2,eb3] [bb2,f3] | [eb3,bb3]:3",
+ "chords": "Eb Bb | Eb | Eb Bb | Eb | Eb Bb | Eb | Ab Bb7 | Eb | F7 | Bb | F7 | Bb | Ab:1 Eb7:0.5 Ab:1 Eb:0.5 | Ab:1 Bb:0.5 Ab:1.5 | Ab Bb7 | Eb",
+ "lyrics": "All a-round the mul-ber-ry bush, the mon-key chased the weas-el. The mon-key thought 'twas all in good fun. Pop! goes the weas-el. A pen-ny for a spool of thread, A pen-ny for a nee-dle; That's the way the mon-ey goes, Pop! goes the weas-el."
+}

@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":-2},
+ "bpm": 92,
+ "style": "march",
+ "rh": "f4:0.75 g4:0.25 f4:0.5 eb4 | d4 eb4 f4:1 | c4:0.5 d4 eb4:1 | d4:0.5 eb4 f4:1 | f4:0.75 g4:0.25 f4:0.5 eb4 | d4 eb4 f4:1 | c4 f4 | d4:0.5 bb3:1.5",
+ "lh": "[bb2,f3]:2 | [bb2,f3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [f2,c3] | [bb2,f3]",
+ "chords": "Bb | Bb | F7 | Bb | Bb | Bb | F7 | Bb",
+ "lyrics": "Lon-don Bridge is fall-ing down, fall-ing down, fall-ing down. Lon-don Bridge is fall-ing down, my fair la-dy."
+}

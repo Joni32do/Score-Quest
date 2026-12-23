@@ -6,6 +6,7 @@ import { notateStaff, CLEFS } from '../core/notation.js';
 import { skin } from './theme.js';
 
 const INK = '#23201b', FAINT = '#a59d8d';
+const SMALL = 0.68;                                                       // size of grace notes
 export const NOTE_COLORS = { now: '#0277bd', hit: '#2e7d32', miss: '#c62828', wait: '#0277bd', late: '#8d6e00' };
 const MUSIC = 'ScoreMusic', SERIF = '"Times New Roman", Times, serif', SANS = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
 const ACC = { 2: ['\u{1D12A}', 0.52, 1], 1: ['♯', 0.715, 0.86], 0: ['♮', 0.385, 0.95], '-1': ['♭', 0.45, 1], '-2': ['\u{1D12B}', 0.35, 1] };   // glyph, height of its centre, size
@@ -83,7 +84,7 @@ export class Sheet {
         if (e.whole) { c.right = Math.max(c.right, 2 * G); continue; }
         const accs = e.notes.filter(n => n.acc !== null).length;
         e.accCols = accs ? accColumns(e.notes) : 0;
-        c.left = Math.max(c.left, e.accCols * 1.05 * G + (accs ? 0.25 * G : 0));
+        c.left = Math.max(c.left, e.accCols * 1.05 * G + (accs ? 0.25 * G : 0) + (e.small?.length ? 0.5 * G + e.small.reduce((a, n) => a + this.#room(n), 0) : 0));
         const second = e.notes.some((n, i) => i && n.dia - e.notes[i - 1].dia === 1);
         c.right = Math.max(c.right, 0.62 * G + (second ? 1.1 * G : 0) + (e.dots ? 0.85 * G : 0) + (!e.group && e.base <= 0.5 && !e.rest ? 0.7 * G : 0));
         if (this.hasLyrics) for (const n of e.notes) if (n.src.syl && !n.tieIn) c.text = Math.max(c.text, ctx.measureText(n.src.syl.trim()).width / 2 + 0.42 * G);
@@ -146,6 +147,8 @@ export class Sheet {
     this.where = new Map();
     for (const s of this.systems) for (const b of s.bars) b.sys = s;
   }
+  /** Room for a grace note and its sign. */
+  #room(n) { return (n.acc !== null ? 1.95 : 1.2) * this.G; }
   #headWidth(key, first) { const G = this.G; return (key.sf ? 3.95 : 3.6) * G + Math.abs(key.sf) * 0.95 * G + (key.sf ? 0.4 * G : 0) + (first ? 2.4 * G : 0); }
   /** Extra room at a barline where key or metre change. */
   #changeWidth(bi) {
@@ -164,6 +167,7 @@ export class Sheet {
       for (let b = sys.from; b < sys.to; b++) for (const e of s.bars[b].elems) if (e.notes.length) {
         const a = e.notes[0].dia, z = e.notes[e.notes.length - 1].dia, stemUp = this.#stemUp(e, clef);
         hi = Math.max(hi, z); lo = Math.min(lo, a);
+        for (const n of e.small) { hi = Math.max(hi, n.dia); lo = Math.min(lo, n.dia); up = Math.max(up, n.dia + 5 - clef.top); }
         if (e.base < 4) { if (stemUp) up = Math.max(up, z + 7 - clef.top); else down = Math.max(down, clef.top - 8 - (a - 7)); }
         if (s.bars[b].tuplets.length) up = Math.max(up, 3);
       }
@@ -245,12 +249,12 @@ export class Sheet {
     if (!this.states.size) return;
     this.staves.forEach((s, si) => {
       const clef = CLEFS[s.clef], top = sys.tops[si];
-      for (const b of sys.bars) for (const e of s.bars[b.bi].elems) for (const n of e.notes) {
+      for (const b of sys.bars) for (const e of s.bars[b.bi].elems) for (const n of [...(e.small || []), ...e.notes]) {
         const st = this.states.get(n.src);
         if (!st) continue;
         const x = b.xs.get(Math.round(e.beat * 96)) + (n.dx || 0), y = top + (clef.top - n.dia) * this.G / 2;
         if (st === 'now' || st === 'wait') { g.fillStyle = 'rgba(2,119,189,.16)'; g.beginPath(); g.arc(x, y, this.G * 1.25, 0, 7); g.fill(); }
-        this.#head(g, x, y, e.base, NOTE_COLORS[st], n);
+        this.#head(g, x, y, n.src.small ? 0.5 : e.base, NOTE_COLORS[st], n);
       }
     });
   }
@@ -333,8 +337,8 @@ export class Sheet {
     g.fillText(t.num, x, top + 1.93 * G); g.fillText(t.den, x, top + 3.93 * G);
     g.textAlign = 'left';
   }
-  #acc(g, a, x, y) {
-    const [ch, mid, size] = ACC[a], { G } = this;
+  #acc(g, a, x, y, k = 1) {
+    const [ch, mid, full] = ACC[a], { G } = this, size = full * k;
     g.font = `${4 * G * size}px ${MUSIC}`; g.textAlign = 'center'; g.fillText(ch, x, y + mid * size * G); g.textAlign = 'left';
   }
 
@@ -347,12 +351,17 @@ export class Sheet {
       if (e.rest) { this.#rest(g, e, e.whole ? (b.x + b.x1) / 2 + b.change / 2 : x, top); continue; }
       const up = this.#stemUp(e, clef);
       this.#place(e, up);
+      const ledgers = (dia, x, w) => {
+        g.lineWidth = lw * 1.15; g.strokeStyle = ink;
+        for (let d = clef.top + 2; d <= dia; d += 2) line(g, x - w, yOf(d), x + w, yOf(d));
+        for (let d = bottom - 2; d >= dia; d -= 2) line(g, x - w, yOf(d), x + w, yOf(d));
+        g.fillStyle = ink;
+      };
+      for (const n of e.small) ledgers(n.dia, x + n.dx, 0.72 * G);
+      if (e.small.length) this.#graces(g, e.small, x, yOf, ink);
       for (const n of e.notes) {
         const y = yOf(n.dia), hx = x + (n.dx || 0);
-        g.lineWidth = lw * 1.15; g.strokeStyle = ink;
-        for (let d = clef.top + 2; d <= n.dia; d += 2) line(g, hx - 0.98 * G, yOf(d), hx + 0.98 * G, yOf(d));
-        for (let d = bottom - 2; d >= n.dia; d -= 2) line(g, hx - 0.98 * G, yOf(d), hx + 0.98 * G, yOf(d));
-        g.fillStyle = ink;
+        ledgers(n.dia, hx, 0.98 * G);
         this.#head(g, hx, y, e.base, ink, n);
         if (n.acc !== null) this.#acc(g, n.acc, x - 0.62 * G - (n.accCol + 0.55) * 1.05 * G, y);
         if (e.dots) { g.beginPath(); g.arc(x + (e.wide ? 1.1 * G : 0) + 1.2 * G, n.dia % 2 === clef.top % 2 ? y - 0.45 * G : y, 0.2 * G, 0, 7); g.fill(); }
@@ -392,18 +401,28 @@ export class Sheet {
     }
   }
 
-  /** Sideways offsets inside a chord: seconds step aside, accidentals stack to the left. */
+  /** Sideways offsets: seconds in a chord step aside, accidentals stack to the left, and grace notes come before them. */
   #place(e, up) {
-    if (e.placed) return;
-    e.placed = true; e.wide = false;
+    if (e.placed === this.G) return;
+    e.placed = this.G; e.wide = false;
+    let left = (e.accCols * 1.05 + (e.accCols ? 0.25 : 0) + 1.35) * this.G;
+    for (const n of e.small.slice().reverse()) { n.dx = -left; left += this.#room(n); }
     const list = up ? e.notes : e.notes.slice().reverse();
     list.forEach((n, i) => { n.dx = i && Math.abs(n.dia - list[i - 1].dia) === 1 && !list[i - 1].dx ? (up ? 1.12 : -1.12) * this.G : 0; if (n.dx > 0) e.wide = true; });
     accColumns(e.notes);
   }
 
+  /** Stems up, joined by two beams. A single one has a flag with a stroke through it. */
+  #graces(g, list, x, yOf, ink) {
+    const { G } = this, xs = list.map(n => x + n.dx + 0.56 * SMALL * G), ys = list.map(n => yOf(n.dia)), tip = Math.min(...ys) - 2.3 * G, n = list.length - 1;
+    list.forEach((s, i) => { this.#head(g, x + s.dx, ys[i], 0.5, ink, s); if (s.acc !== null) this.#acc(g, s.acc, x + s.dx - 1.02 * G, ys[i], SMALL); g.lineWidth = Math.max(0.7, G * 0.1); line(g, xs[i], ys[i] - 0.1 * G, xs[i], tip); });
+    if (n) for (const d of [0, 0.5]) { g.lineWidth = 0.3 * G; line(g, xs[0], tip + d * G + 0.15 * G, xs[n], tip + d * G + 0.15 * G); }
+    else { g.save(); g.translate(xs[0], tip); g.scale(SMALL, SMALL); this.#flag(g, 0, 0, true); g.restore(); g.lineWidth = Math.max(0.7, G * 0.1); line(g, xs[0] - 0.55 * G, tip + 1.35 * G, xs[0] + 0.75 * G, tip + 0.45 * G); }
+  }
   #head(g, x, y, base, color, n) {
     const { G } = this, rx = base >= 4 ? 0.82 * G : 0.66 * G, ry = 0.47 * G;
     g.save(); g.translate(x, y); g.fillStyle = color;
+    if (n.src.small) g.scale(SMALL, SMALL);
     g.beginPath();
     if (base >= 4) { g.ellipse(0, 0, rx, ry, 0, 0, 7); g.moveTo(0.42 * G, 0); g.ellipse(0, 0, 0.4 * G, 0.3 * G, 0.9, 0, 7, true); }
     else { g.ellipse(0, 0, rx, ry, -0.38, 0, 7); if (base >= 2) { g.moveTo(0.5 * G, -0.1 * G); g.ellipse(0, 0, 0.54 * G, 0.24 * G, -0.6, 0, 7, true); } }

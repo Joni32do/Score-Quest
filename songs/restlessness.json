@@ -1,0 +1,8 @@
+{
+ "time": [2,4],
+ "key": {"sf":1,"minor":true},
+ "bpm": 138,
+ "style": "none",
+ "rh": "r:0.25 g5 f#5 e5 r e5 d5 c5 | r b4 a#4 b4 r b4 c5 b4 | r g5 f#5 e5 r e5 d5 c5 | r b4 a#4 b4 r b4 c5 b4 | r b4 g5 f#5 r b4 g5 f#5 | r b4 f#5 e5 r b4 f#5 e5 | r d5 e5 d5 r c#5 d5 c#5 | r b4 a#4 b4 b5:0.5 r | r:0.25 b5 a5 g5 r g5 f#5 e5 | r d5 c#5 d5 r d5 e5 d5 | r b5 a5 g5 r g5 f#5 e5 | r d5 c#5 d5 r d5 e5 d5 | r c5 b5 a5 r c5 b5 a5 | r b4 a5 g5 r b4 a5 g5 | r b4 g5 f#5 r b4 g5 f#5 | r b4 f#5 e5 r b4 f#5 e5 | r g5 f#5 e5 r e5 d5 c5 | r b4 a#4 b4 r b4 c5 b4 | r g5 f#5 e5 r e5 d5 c5 | r b4 a#4 b4 r b4 c5 b4 | r b4 g5 f#5 r b4 g5 f#5 | r b4 f#5 e5 r b4 f#5 e5 | r b4 c5 b4 r f#4 g4 f#4 | r e4 f#4 e4 r c4 d4 c4 | r a3 b3 a3 r b3 c4 b3 | r e4 f#4 e4 r c4 d4 c4 | r a3 b3 a3 r b3 c4 b3 | e4:1 r:0.25 b4 c5 b4 | e5:0.5 r:0.75 b5:0.25 c6 b5 | e6:0.5 r:1.5",
+ "lh": "[e3,g3,b3]:0.5 r [e3,a3,c4] r | [e3,g3,b3] r [e3,g3,b3] r | [e3,g3,b3] r [e3,a3,c4] r | [e3,g3,b3] r [e3,g3,b3] r | [d#3,a3,b3] r [d#3,a3,b3] r | [e3,g3,b3] r [e3,g3,b3] r | [f#3,b3] r [f#3,a#3,e4]:1 | [b3,d4]:0.5 r b2 r | [g3,b3,d4] r [g3,a#3,c#4] r | [g3,b3,d4] r [g3,b3,d4] r | [g3,b3,d4] r [g3,a#3,c#4] r | [g3,b3,d4] r [g3,b3,d4] r | [f#3,c4,d4] r [f#3,c4,d4] r | [g3,b3,d4] r [g3,b3,d4] r | [b3,d#4,a4] r [b3,d#4,a4] r | [e4,g4] r [e4,g4] r | [e3,g3,b3] r [e3,a3,c4] r | [e3,g3,b3] r [e3,g3,b3] r | [e3,g3,b3] r [e3,a3,c4] r | [e3,g3,b3] r [e3,g3,b3] r | [d#3,a3,b3] r [d#3,a3,b3] r | [e3,g3,b3] r [e3,g3,b3] r | [b2,d#3,a3] r [b2,d#3,a3] r | [e3,g3] r c3:1 | a2 b2 | e3 c3 | a2 b2 | e3 r | [e3,g3,b3]:0.5 r:1.5 | e2:0.5 r:1.5"
+}

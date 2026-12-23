@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 88,
+ "style": "folk",
+ "rh": "c4:0.5 e4 | f4:1 f4:0.5 g4 a4:1 g4:0.5 f4 | g4:1 g4:0.5 f4 d4:1 c4:0.5 e4 | f4:1 f4 f4 a4:0.5 c5 | d5:2 c5:1 c5 | d5 d5:0.5 c5 a4:1 a4:0.5 c5 | bb4 a4 g4 f4 d4:1 c4:0.5 e4 | f4 f4 a4 c5 d5:1 c5:0.5 a4 | g4:2 f4:1 c4 | f4 f4:0.5 g4 a4:1 g4:0.5 f4 | f4:1 f4:0.5 d4 c4:1 c4:0.5 e4 | f4:1 f4:0.5 f4 f4:1 a4:0.5 c5 | d5:2 c5:1 c5 | d5 d5:0.5 c5 a4:1 a4:0.5 c5 | bb4 a4 g4 f4 d4:1 c4:0.5 e4 | f4 f4 a4 c5 d5:1 c5:0.5 a4 | g4:2 f4:1",
+ "lh": "r:1 | [f2,c3]:4 | [bb2,f3]:3 [c3,g3]:1 | [f2,c3]:4 | [bb2,f3]:2 [f2,c3] | [d3,a3] [a2,e3] | [g2,d3]:1 [a2,e3] [bb2,f3] [c3,g3] | [f2,c3]:2 [bb2,f3]:1 [f2,c3] | [c3,g3]:2 [f2,c3] | [f2,c3]:4 | [bb2,f3]:2 [c3,g3] | [f2,c3]:4 | [bb2,f3]:2 [f2,c3] | [d3,a3] [a2,e3] | [g2,d3]:1 [a2,e3] [bb2,f3] [c3,g3] | [f2,c3]:2 [bb2,f3]:1 [f2,c3] | [c3,g3]:2 [f2,c3]:1",
+ "chords": "F | Bb/F:3 C7:1 | F | Bb F | Dm Am | Gm A7 Bb C7 | F:2 Bb:1 F/C:1 | C7 F | F | Bb C7 | F | Bb F | Dm Am | Gm A7 Bb C7 | F:2 Bb:1 F/C:1 | C7:2 F:1",
+ "lyrics": "By _ yon bon-nie banks and by yon bon-nie braes, Where the sun shines bright on Loch Lo-mond, Where me and my true love were ev-er wont to gae, On the bon-nie, bon-nie banks o' Loch Lo-mond. Oh! ye'll tak' the high road an' I'll tak' the low road, An' I'll be in Scot-land a-fore ye; But me an' my true love, we'll ne-ver meet a-gain, On the bon-nie, bon-nie banks o' Loch Lo-mond."
+}

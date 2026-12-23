@@ -71,16 +71,19 @@ export const CLEFS = {
 
 /**
  * Notate one staff. Returns one entry per bar: { elems, groups } with
- * elem = { beat, dur, base, dots, tup, rest, notes: [{ src, p, dia, acc, tieIn, tieOut }] }.
+ * elem = { beat, dur, base, dots, tup, rest, notes: [{ src, p, dia, acc, tieIn, tieOut }], small: [{ src, p, dia, acc }] }.
  */
 export function notateStaff(song, notes) {
   const free = song.source === 'midi', q = free ? quantiser(notes) : x => x, bars = song.bars;
   // Chords: notes with the same (snapped) start.
   const at = new Map();
   for (const n of notes) { const b = q(n.beat), k = Math.round(b * 192); if (!at.has(k)) at.set(k, { beat: b, notes: [] }); const c = at.get(k); if (!c.notes.some(x => x.midi === n.midi)) c.notes.push(n); }
-  const chords = [...at.values()].sort((a, b) => a.beat - b.beat);
-  const spelling = new Map(), flat = chords.flatMap(c => c.notes);
+  const all = [...at.values()].sort((a, b) => a.beat - b.beat), spelling = new Map(), flat = all.flatMap(c => c.notes);
   flat.forEach((n, i) => spelling.set(n, spelled(n, keyAt(song, n.beat), flat[i + 1])));
+  // Grace notes take no time. They stand before the chord they lead to.
+  const chords = [];
+  let small = [];
+  for (const c of all) if (c.notes[0].small) small.push(...c.notes); else { chords.push(c); c.small = small; small = []; }
   chords.forEach((c, i) => {
     const next = chords[i + 1]?.beat ?? Infinity, held = Math.max(...c.notes.map(n => n.beat + n.dur));
     let end = Math.min(next, held);
@@ -113,7 +116,7 @@ export function notateStaff(song, notes) {
       const parts = pieces(from - bar.beat + shift, to - from, unit, full);
       parts.forEach((p, k) => {
         const first = k === 0 && c.beat >= bar.beat - EPS, last = k === parts.length - 1 && c.end <= stop + EPS;
-        elems.push({ beat: b, ...p, rest: false, notes: c.notes.map(n => { const s = spelling.get(n); return { src: n, p: s, dia: s.dia, tieIn: !first, tieOut: !last }; }).sort((x, y) => x.dia - y.dia || x.p.alter - y.p.alter) });
+        elems.push({ beat: b, ...p, rest: false, notes: c.notes.map(n => { const s = spelling.get(n); return { src: n, p: s, dia: s.dia, tieIn: !first, tieOut: !last }; }).sort((x, y) => x.dia - y.dia || x.p.alter - y.p.alter), small: first ? c.small.map(n => ({ src: n, p: spelling.get(n), dia: spelling.get(n).dia })) : [] });
         b += p.dur;
       });
       pos = Math.max(pos, to);
@@ -124,7 +127,7 @@ export function notateStaff(song, notes) {
   // Accidentals: shown when they differ from the key and from what this bar already said.
   bars.forEach((bar, bi) => {
     const key = keyAt(song, bar.beat), alt = keyAlterations(key.sf), state = new Map();
-    for (const e of out[bi].elems) for (const n of e.notes) {
+    for (const e of out[bi].elems) for (const n of [...(e.small || []), ...e.notes]) {
       const cur = state.has(n.dia) ? state.get(n.dia) : alt[n.p.letter] || 0;
       n.acc = n.p.alter !== cur && !n.tieIn ? n.p.alter : null;
       if (!n.tieIn) state.set(n.dia, n.p.alter);

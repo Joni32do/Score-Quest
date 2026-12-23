@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":1},
+ "bpm": 96,
+ "style": "strings",
+ "rh": "b4:1 | b4 b4 a#4 b4 | d5 c5 e4 a4 | g4 f#4:0.5 g4 a4:1 d4 | b4:3 b4:1 | b4 b4 e5 d5 | d5 c5 e4 a4 | g4 f#4:0.5 g4 b4:1 a4 | g4:3 b4:1 | b4 b4 a4 g4 | f#4:2 f#4:1 f#4 | e4 f#4 g4 a4 | b4:3 b4:1 | b4 b4 a#4 b4 | d5 c5 e4 e5 | d5 f#4:0.5 g4 b4:1.5 a4:0.5 | g4:3",
+ "lh": "r:1 | [g2,d3]:2 [g2,db3]:1 [g2,d3] | [a2,e3]:4 | [g2,d3]:2 [d3,a3] | [g2,d3]:4 | [g2,d3]:1 [g2,d3] [e3,b3]:2 | [a2,e3]:4 | [g2,d3]:2 [d3,a3] | [g2,d3]:4 | [g2,d3]:2 [a2,e3]:1 [a#2,e3] | [b2,f#3]:2 [b2,f#3] | [e3,b3]:1 [b2,f#3] [g2,d3] [a2,e3] | [b2,f#3]:4 | [g2,d3]:2 [g2,db3]:1 [g2,d3] | [a2,e3]:3 [c#3,g3]:1 | [g2,d3] [a2,e3] [d3,a3]:2 | [g2,d3]:3",
+ "chords": "G:2 Gdim7:1 G:1 | Am | G/D D7 | G | G:1 G/F:1 E7:2 | Am | G/D D7 | G | G:2 Am7:1 A#dim7:1 | B B7 | Em B7/D# G/D Am/C | B7 | G:2 Gdim7:1 G:1 | Am7:3 C#dim7:1 | G/D:1 A7:1 D7:2 | G:3",
+ "lyrics": "O lit-tle town of Beth-le-hem, How still we _ see thee lie. A-bove thy deep and dream-less sleep, The si-lent _ stars go by. Yet, in thy dark streets shin-eth The ev-er-last-ing light. The hopes and fears of all the years Are met with _ thee to-night."
+}

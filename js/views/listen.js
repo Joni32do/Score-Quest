@@ -2,12 +2,12 @@
 
 import { h, put, clear, icon, iconButton, button, toggle, toast, clock, segmented } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
-import { app, engine, transport, store, mic, awake, openStage, closeStage, songById, pickMidi, analysisOf, recognise, tuneIndex } from '../app.js';
+import { shelf } from '../ui/shelf.js';
+import { app, engine, transport, store, mic, awake, openStage, closeStage, openSong, pickMidi, analysisOf, recognise, tuneIndex } from '../app.js';
 import { Files } from '../core/store.js';
 import { Roll, ROLE } from '../ui/roll.js';
 import { Keys } from '../ui/keys.js';
 import { Lane } from '../ui/lane.js';
-import { LIBRARY } from '../data/library.js';
 import { beatToSec, secToBeat, barAt } from '../core/song.js';
 import { guessStyle, keyOfChroma } from '../core/analysis.js';
 import { ChordEar } from '../core/chordear.js';
@@ -22,18 +22,15 @@ import { openGame, GAME_LIST } from './games.js';
 import { openPiece, tile } from './play.js';
 import { head } from './settings.js';
 
-const FIRST = ['canon', 'blues', 'entertainer', 'greensleeves', 'prelude', 'gymnopedie'];
-
 export function listenView(root, { song } = {}) {
   const row = (id, title, sub) => h('button', { type: 'button', class: 'item', onclick: () => explore(id) }, h('span', { class: 'badge-ico' }, icon('listen', 22)), h('span', { class: 't' }, h('b', null, title), sub && h('small', null, sub)), icon('next', 20));
-  const own = h('section', { hidden: true }), pieces = h('div', { class: 'list' }, FIRST.map(id => LIBRARY.find(p => p.id === id)).map(p => row(p.id, p.title, p.composer)));
-  const more = button('Show all', () => { more.remove(); put(pieces, LIBRARY.filter(p => !FIRST.includes(p.id)).map(p => row(p.id, p.title, p.composer))); }, { cls: 'quiet wide' });
+  const own = h('section', { hidden: true });
   put(root,
     head('Listen'),
     h('div', { class: 'tiles' }, tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) explore(s.id); }), tile('hum', 'Find a tune', humToFind), tile('phones', 'Name chords', liveChords)),
     h('section', null, h('h2', null, 'Ear training'), h('div', { class: 'tiles' }, GAME_LIST.map(g => tile(g.ico, g.title, () => openGame(g.id))))),
     own,
-    h('section', null, h('h2', null, 'Explore'), pieces, more));
+    shelf('listen', 'Explore', ['classical', 'folk', 'oldies', 'kids', 'christmas'], p => row(p.id, p.title, p.composer)));
   Files.all().then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) explore(song);
 }
@@ -48,8 +45,8 @@ const frameOf = title => {
 const ROLE_TEXT = { home: 'at rest', away: 'on the way', tension: 'wants to go home', colour: 'from another key' };
 
 export async function explore(id) {
-  const song = await songById(id).catch(() => null);
-  if (!song) return toast('This song could not be opened.');
+  const song = await openSong(id);
+  if (!song) return;
   const a = analysisOf(song), found = song.source === 'midi' ? recognise(song) : null, style = guessStyle(song, a), { body, stage } = frameOf(song.title);
   const generated = song.parts.every(p => p.role === 'rh' || p.role === 'lh') && styleFor(song, a) !== 'none', band = { name: 'Band', gen: true }, muted = new Set(generated ? [band] : []);
   let beat = 0, speed = 1, raf = 0, playing = false, nowChord = null, spent = 0, since = 0, stop = 0, turn = 0;
@@ -71,7 +68,7 @@ export async function explore(id) {
     moments.forEach((m, k) => m.classList.toggle('on', playing && Math.abs(a.moments[k].beat - beat) < song.bars[0].len * 0.75));
   };
   const paint = () => { put(clear(main), icon(playing ? 'pause' : 'start', 26)); main.setAttribute('aria-label', playing ? 'Pause' : 'Play'); main.classList.toggle('run', playing); };
-  const events = () => [...song.parts.flatMap((p, k) => p.notes.map(n => ({ inst: p.role === 'drums' ? 'drums' : instrumentOf(p.program), beat: n.beat, dur: n.dur, midi: n.midi, vel: n.vel, bus: 'part' + k }))), ...(generated ? arrange(song, a.chords, styleFor(song, a)).map(e => ({ ...e, bus: 'gen' })) : [])];
+  const events = () => [...song.parts.flatMap((p, k) => p.notes.map(n => ({ inst: p.role === 'drums' ? 'drums' : instrumentOf(p.program), beat: n.beat, dur: n.dur, midi: n.midi, vel: n.vel, small: n.small, bus: 'part' + k }))), ...(generated ? arrange(song, a.chords, styleFor(song, a)).map(e => ({ ...e, bus: 'gen' })) : [])];
   const levels = () => { song.parts.forEach((p, k) => engine.setBus('part' + k, muted.has(p) ? 0 : 1)); engine.setBus('gen', muted.has(band) ? 0 : 0.7); };
   /** Adds up the time that was really spent listening. */
   const tally = () => { const t = performance.now(); if (playing && transport.playing) spent += (t - since) / 1000; since = t; };

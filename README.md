@@ -4,7 +4,8 @@ A music tutor that runs in the browser and installs on an iPhone. Plain HTML, CS
 
 - **Today**: a session of about ten minutes, a streak, badges.
 - **Play**: sheet music that waits for you, then plays along with a band. Six steps per piece. Input: screen keys, a real piano through the microphone, or a MIDI keyboard (not on iPhone).
-- **Listen**: open a MIDI file and see its key, chords, form and, for about a hundred known tunes, its name. Hum to find a tune, name chords live, train your ear.
+- **Songs**: 99 free ones, from first steps to Clair de Lune: classical, folk, oldies, for kids, for Christmas.
+- **Listen**: open a MIDI file and see its key, chords, form and, for about 150 known tunes, its name. Hum to find a tune, name chords live, train your ear.
 - **Sing**: find your range, then sing with live pitch feedback and a score. Also along with a YouTube video.
 - **Quest**: the original note-reading game, in `quest/`.
 
@@ -16,7 +17,7 @@ Light and dark: the sun or moon at the top right. Until it is tapped, the app fo
 2. Open `https://<user>.github.io/Score-Quest/` in Safari.
 3. Share, Add to Home Screen, keep "Open as Web App" on.
 
-After the first start it also works offline. New versions load in the background and appear the next time the app is opened.
+After the first start it also works offline. 24 songs are built in; the other 75 are loaded when you open them and then stay on the device. New versions load in the background and appear the next time the app is opened.
 
 ## Develop
 
@@ -25,6 +26,8 @@ After the first start it also works offline. New versions load in the background
 
 Opened as a file, `index.html` leads to the reading game, because browsers load modules only from a server.
 New files belong in the list in `sw.js`; a test checks that. `sw.js` keeps whole copies of the app, so old and new files never mix.
+
+`songs/` and `js/data/songs.js` are written by `tools/build_songs.mjs`. It holds the list of songs, the corrections and the address of the sources; the notation is explained in `js/core/song.js`. A new song must be free in Europe and in the USA: all its writers have been dead for 70 years, and it came out before 1931.
 
 ## Limits
 
@@ -35,3 +38,5 @@ New files belong in the list in `sw.js`; a test checks that. `sw.js` keeps whole
 ## Credits
 
 Code: MIT, see `LICENSE`. Sounds: FluidR3_GM by Frank Wen, MIT. Music symbols: Noto Music, SIL Open Font License.
+
+Songs with words: [The Public Domain Song Anthology](https://doi.org/10.18130/V3/C4RD06) by David Berger and Chuck Israels, CC0; the left hand is ours. Piano pieces: [Mutopia Project](https://www.mutopiaproject.org), only those marked Public Domain, typeset by Bas Wassink, Ying-Chun Liu, Chris Sawer, Keith OHara and others.

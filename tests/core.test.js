@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../js/core/theory.js';
 import { parseNotes, parseChords, beatToSec, secToBeat, toSteps, skyline, fromLibrary } from '../js/core/song.js';
 import { songToMidi, songFromMidi, readMidi } from '../js/core/midi.js';
+import { notateStaff } from '../js/core/notation.js';
 import { analyse, detectKey, detectChords, keyRegions, difficulty } from '../js/core/analysis.js';
 import { LIBRARY, getPiece } from '../js/data/library.js';
 import { THEMES } from '../js/data/themes.js';
@@ -52,6 +53,13 @@ test('notation parser', () => {
   assert.deepEqual(notes.map(n => [n.midi, n.beat, n.dur]), [[60, 0, 1], [64, 1, 0.5], [67, 1, 0.5], [72, 2, 3], [58, 5, 1]]);
   assert.throws(() => parseNotes('h4:1'));
   assert.deepEqual(parseChords('C G7 | Am:3 F/C:1', 4).map(c => [c.beat, c.dur, c.root, c.bass]), [[0, 2, 0, 0], [2, 2, 7, 7], [4, 3, 9, 9], [7, 1, 5, 0]]);
+});
+
+test('grace notes stand before their note and take no time', () => {
+  const src = 'a4:1 b4 | c#5:0 d5 e5:0 f5:0 e5 | d5:2', { notes, bars } = parseNotes(src), beat = m => notes.filter(n => n.midi === m).map(n => n.beat);
+  assert.deepEqual(bars, [2, 2, 2]); assert.deepEqual(beat(73), [1.875]); assert.deepEqual(beat(76), [2.75, 3]); assert.deepEqual(beat(77), [2.875]);
+  const song = fromLibrary({ time: [2, 4], key: { sf: 0 }, bpm: 90, rh: src }), staff = notateStaff(song, song.parts[0].notes);
+  assert.deepEqual(staff.map(b => b.elems.map(e => [e.dur, e.small.map(n => [n.src.midi, n.acc])])), [[[1, []], [1, []]], [[1, [[73, 1]]], [1, [[76, null], [77, null]]]], [[2, []]]]);
 });
 
 test('time runs through tempo changes and back', () => {

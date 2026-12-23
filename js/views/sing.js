@@ -2,7 +2,8 @@
 
 import { h, put, clear, icon, iconButton, button, segmented, toggle, modal, toast, refill } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
-import { app, engine, transport, store, awake, openStage, closeStage, songById, pickMidi, analysisOf, melodyOf, askHeadphones, knowsHeadphones } from '../app.js';
+import { shelf } from '../ui/shelf.js';
+import { app, engine, transport, store, awake, openStage, closeStage, openSong, pickMidi, analysisOf, melodyOf, askHeadphones, knowsHeadphones } from '../app.js';
 import { Files } from '../core/store.js';
 import { Lane } from '../ui/lane.js';
 import { Readout } from '../ui/readout.js';
@@ -10,7 +11,6 @@ import { showResult } from '../ui/result.js';
 import { VoiceIn } from '../audio/voice-in.js';
 import { SingScorer, RangeProbe, fitToRange, phrasesOf, voiceType } from '../core/voice.js';
 import { VOICE_WARMUPS, voiceWarmup } from '../data/exercises.js';
-import { LIBRARY } from '../data/library.js';
 import { beatToSec, secToBeat, barAt } from '../core/song.js';
 import { arrange, styleFor, countIn, clickTrack } from '../audio/band.js';
 import { instrumentOf } from '../audio/engine.js';
@@ -34,7 +34,7 @@ export function singView(root, { song } = {}) {
     h('section', null, h('h2', null, 'Warm up'), h('div', { class: 'chips' }, VOICE_WARMUPS.map(w => h('button', { type: 'button', class: 'chip', onclick: () => singWarmup(w.id) }, w.title)))),
     videos.length > 0 && h('section', null, h('h2', null, 'YouTube'), h('div', { class: 'list' }, videos.map(x => h('button', { type: 'button', class: 'item', onclick: () => openVideo(x.id) }, h('span', { class: 'badge-ico' }, icon('video', 22)), h('span', { class: 't' }, h('b', null, x.title || 'YouTube video')), best(x.best))))),
     own,
-    h('section', null, h('h2', null, 'Songs'), h('div', { class: 'list' }, LIBRARY.filter(p => p.lyrics).map(p => row(p.id, p.title, p.composer)))));
+    shelf('sing', 'Songs', ['folk', 'oldies', 'kids', 'christmas', 'classical'], p => row(p.id, p.title, p.composer), p => p.lyrics || p.sing));
   Files.all().then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) singSong(song);
 }
@@ -52,8 +52,8 @@ function askVideo() {
 const withRange = then => (hasRange() ? then() : findRange(then));
 export const singWarmup = (id, next = null) => withRange(() => new Singer(voiceWarmup(id, range().low, range().high), { next }));
 export async function singSong(id, next = null) {
-  const song = await songById(id).catch(() => null);
-  if (!song) return toast('This song could not be opened.');
+  const song = await openSong(id);
+  if (!song) return;
   if (melodyOf(song).length < 4) return toast('No melody found in this file.');
   withRange(() => new Singer(song, { next }));
 }

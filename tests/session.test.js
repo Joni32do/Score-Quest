@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WaitSession, PerformSession, worstBar } from '../js/core/practice.js';
 import { getPiece, LIBRARY } from '../js/data/library.js';
-import { barAt, beatToSec } from '../js/core/song.js';
+import { barAt, beatToSec, parseNotes } from '../js/core/song.js';
 import { arrange, canonVoice, clickTrack, countIn, styleFor } from '../js/audio/band.js';
 import { analyse } from '../js/core/analysis.js';
 
@@ -59,6 +59,20 @@ test('performing: wrong notes cost points and missed notes are reported', () => 
   const wrong = ev.filter(e => e.type === 'wrong').length, miss = ev.filter(e => e.type === 'miss').length;
   assert.ok(wrong >= 9 && miss >= 9, `${wrong} ${miss}`);
   assert.ok(r.score < 90 && r.score > 70, `${r.score}`);
+});
+
+test('grace notes may be played or left out', () => {
+  const { notes } = parseNotes('c#4:0 d4:1 a4 | e5:0 f5:0 e5 g4 | c#4:0 d4:2'), kinds = ev => ev.map(e => e.type).join();
+  const wait = (keys, range) => { const s = new WaitSession(notes, range); return [s, keys.map((m, i) => kinds(s.input(m, i * 0.5)))]; };
+  const [all, said] = wait([61, 62, 69, 76, 67, 61, 62]), [plain] = wait([62, 69, 76, 67, 62]), [turn, turned] = wait([77, 76, 67], { from: 2, to: 4 });
+  assert.deepEqual(said, ['hit', 'hit,step', 'hit,step', 'hit,step', 'hit,step', 'hit', 'hit,step,done']);
+  for (const s of [all, plain]) assert.ok(s.done && s.result(() => 1).clean && s.result(() => 1).notes === 5);
+  assert.deepEqual(turned, ['hit', 'hit,step', 'hit,step,done']); assert.equal(turn.steps.length, 2);      // a repeated bar has its own grace notes, not those of the next one
+  assert.equal(kinds(new WaitSession(notes).input(60, 0)), 'wrong');
+  const s = new PerformSession(notes, b => 10 + b * 0.5);
+  for (const n of notes) s.input(n.midi, 10 + n.beat * 0.5);
+  s.tick(20);
+  assert.equal(s.wrong.length, 0); assert.ok(s.notes.length === 5 && s.notes.every(n => n.state === 'hit'));
 });
 
 test('the band fits every piece', () => {

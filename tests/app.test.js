@@ -170,7 +170,7 @@ test('the count-in fits the metre', () => {
 });
 
 test('printed values fill every bar', () => {
-  const songs = [...LIBRARY.map(d => getPiece(d.id)), ...Array.from({ length: 24 }, (_, i) => sightReading(1 + (i % 4), 1000 + i))];
+  const songs = Array.from({ length: 24 }, (_, i) => sightReading(1 + (i % 4), 1000 + i));                 // the pieces: see library.test.js
   for (const s of songs) for (const role of ['rh', 'lh']) {
     const notes = s.parts.filter(p => p.role === role).flatMap(p => p.notes);
     if (!notes.length) continue;

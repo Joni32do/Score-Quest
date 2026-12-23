@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":-1},
+ "bpm": 126,
+ "style": "waltz",
+ "rh": "f4:0.75 f4:0.25 | f4:1 c4 a4:0.75 a4:0.25 | a4:1 f4 f4:0.75 a4:0.25 | c5:1.5 c5:0.5 bb4 a4 | g4:2 g4:0.75 a4:0.25 | bb4:1 bb4 a4:0.75 g4:0.25 | a4:1 f4 f4:0.5 a4 | g4:1.5 c4:0.5 e4 g4 | f4:2 f4:0.75 f4:0.25 | f4:1 c4 a4:0.75 a4:0.25 | a4:1 f4 f4:0.75 a4:0.25 | c5:1.5 c5:0.5 bb4 a4 | g4:2 g4:0.75 a4:0.25 | bb4:1 bb4 a4:0.75 g4:0.25 | a4:1 f4 f4:0.5 a4 | g4:1.5 c4:0.5 e4 g4 | f4:2",
+ "lh": "r:1 | [f2,c3]:3 | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3] | [f2,c3] | [c3,g3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3]:2 [a2,e3]:1 | [d3,a3]:2 [g2,d3]:1 | [c3,g3]:3 | [f2,c3]:2",
+ "chords": "F | F | F | C7 | C7 | F | C7 | F | F | F | F | C7 | C7:2 A7/C#:1 | Dm:2 G7:1 | C7 | F:2",
+ "lyrics": "In a cav-ern in a can-yon, Ex-ca-va-ting for a mine, Dwelt a min-er, for-ty-nin-er, And his daugh-ter Clem-en-tine. Oh, my dar-ling, oh, my dar-ling, Oh, my dar-ling Clem-en-tine: Thou art lost and gone for-ev-er, Dread-ful sor-ry, Clem-en-tine."
+}

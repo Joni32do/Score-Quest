@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-2},
+ "bpm": 108,
+ "style": "swing",
+ "rh": "bb4:0.5 c5 d5 c#5 d5:1 | f4~:4 | f4:1 f#4 g4:0.5 eb5:1.5 | d5~:4 | d5:1 d5:0.5 c#5 d5 c#5 d5 eb5 | d5:2 c5~ | c5:1 b4 c5 d5 | f4~:4 | f4:1 bb4:0.5 c5 d5 c#5 d5:1 | f4~:4 | f4:1 f#4 g4:0.5 eb5:1.5 | d5~:4 | d5:2 eb5:1 d5 | c5 f4 c5 f4 | c5 f4 c5:0.5 d5:1.5 | bb4~:4 | bb4:1",
+ "lh": "r:3 | [bb2,f3]:4 | [bb2,f3]:1 [bb2,f3] [eb3,bb3]:2 | [bb2,f3]:4 | [bb2,f3] | [f2,c3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3]:1 [bb2,f3] [eb3,bb3]:2 | [bb2,f3]:4 | [bb2,f3]:2 [eb3,bb3]:1 [bb2,f3] | [f2,c3]:4 | [f2,c3] | [bb2,f3] | [bb2,f3]:1",
+ "chords": "Bb | Bb:1 Bb7:1 Eb:2 | Bb | Bb | F7 | F7 | Bb | Bb | Bb | Bb:1 Bb7:1 Eb:2 | Bb | Bb:2 Eb:1 Bb:1 | F7 | F7 | Bb | Bb:1",
+ "lyrics": "We were sail-ing a-long on Moon-light Bay. We could hear the voic-es ring-ing, they seemed to say: \"You have sto-len my heart, now don't go 'way!\" As we sang love's old sweet song on Moon-light Bay."
+}

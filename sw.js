@@ -9,8 +9,8 @@ const CODE = [
   'js/audio/band.js', 'js/audio/engine.js', 'js/audio/input.js', 'js/audio/mic.js', 'js/audio/voice-in.js',
   'js/core/analysis.js', 'js/core/chordear.js', 'js/core/coach.js', 'js/core/dsp.js', 'js/core/ear.js', 'js/core/identify.js', 'js/core/links.js', 'js/core/midi.js',
   'js/core/notation.js', 'js/core/practice.js', 'js/core/song.js', 'js/core/store.js', 'js/core/theory.js', 'js/core/voice.js',
-  'js/data/exercises.js', 'js/data/library.js', 'js/data/themes.js',
-  'js/ui/dom.js', 'js/ui/keys.js', 'js/ui/lane.js', 'js/ui/readout.js', 'js/ui/result.js', 'js/ui/roll.js', 'js/ui/sheet.js', 'js/ui/theme.js',
+  'js/data/exercises.js', 'js/data/library.js', 'js/data/songs.js', 'js/data/themes.js',
+  'js/ui/dom.js', 'js/ui/keys.js', 'js/ui/lane.js', 'js/ui/readout.js', 'js/ui/result.js', 'js/ui/roll.js', 'js/ui/sheet.js', 'js/ui/shelf.js', 'js/ui/theme.js',
   'js/views/games.js', 'js/views/listen.js', 'js/views/play.js', 'js/views/practice.js', 'js/views/settings.js', 'js/views/sing.js', 'js/views/today.js', 'js/views/video.js',
 ];
 const MEDIA = [
@@ -50,13 +50,13 @@ async function newest() {
   for (const name of await copies()) if (await caches.match(DONE, { cacheName: name })) return (current = name);
   return (current = null);
 }
-/** Delete all copies except the newest `n`: a page that is open may still need the one before. */
+/** Delete all copies except the newest `n`: a page that is open may still need the one before. The songs, which js/core/store.js keeps, stay. */
 async function tidy(n) {
   for (const k of await copies()) {
     const whole = await caches.match(DONE, { cacheName: k }), old = Date.now() - k.slice(COPY.length) > 6e5;
     if (whole ? n-- < 1 : old) await caches.delete(k);
   }
-  for (const k of await caches.keys()) if (k.startsWith('score-quest-') && k !== SOUNDS && !k.startsWith(COPY)) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('score-quest-') && k !== SOUNDS && !k.startsWith('score-quest-songs-') && !k.startsWith(COPY)) await caches.delete(k);
 }
 
 const pages = new Map();                          // which copy each open page came from

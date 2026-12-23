@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":-2},
+ "bpm": 96,
+ "style": "lullaby",
+ "rh": "f4:0.5 | d5:1 a4:0.5 c5 bb4 g4 | f4:1 g4:0.5 f4:1 f4:0.5 | g4 a4 bb4 bb4 c5 d5 | c5~:1.5 c5:1 f4:0.5 | d5:1 a4:0.5 c5 bb4 g4 | f4:1 g4:0.5 f4:1 f4:0.5 | g4:1 g4:0.5 a4 g4 f4 | bb4~:1.5 bb4:1 d5:0.5 | d5:1 d4:0.5 d4 e4 f#4 | g4:1 a4:0.5 bb4:1 d5:0.5 | c5 bb4 a4 g4 a4 g4 | f4~:1.5 f4:1 f4:0.5 | d5:1 a4:0.5 c5 bb4 g4 | f4:1 g4:0.5 f4:1 f4:0.5 | g4:1 g4:0.5 a4 g4 f4 | bb4~:1.5 bb4:1",
+ "lh": "r:0.5 | [bb2,f3]:1.5 [eb3,bb3] | [bb2,f3]:3 | [eb3,bb3]:1.5 [c3,g3] | [f2,c3]:3 | [bb2,f3]:1.5 [eb3,bb3] | [bb2,f3]:3 | [eb3,bb3]:1.5 [f2,c3] | [bb2,f3]:3 | [d3,a3] | [g2,d3]:1 [d3,a3]:0.5 [g2,d3]:1 [g2,d3]:0.5 | [c3,g3]:3 | [f2,c3] | [bb2,f3]:1.5 [eb3,bb3] | [bb2,f3]:3 | [eb3,bb3]:1.5 [f2,c3] | [bb2,f3]:2.5",
+ "chords": "Bb Eb | Bb | Eb C7 | F7 | Bb Eb | Bb | Eb F7 | Bb | D7 | Gm:1 D7:0.5 Gm:1 Gm7:0.5 | C7 | F7 | Bb Eb | Bb | Eb F7 | Bb:2.5",
+ "lyrics": "It came up-on _ the mid-night clear, That glo- _ rious song _ of old, From an-gels ben- _ ding near the earth to touch their harps _ of gold. \"Peace on the earth, _ good will to men From heav-en's all gra- _ cious King.\" The world in sol- _ emn still-ness lay, To hear the an- _ gels sing."
+}

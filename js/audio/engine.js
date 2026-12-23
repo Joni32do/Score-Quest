@@ -192,7 +192,7 @@ export class Transport {
     this.#pump();
   }
   #seek(beat) {
-    this.next = this.events.findIndex(e => e.beat >= beat - 1e-4); if (this.next < 0) this.next = this.events.length;
+    this.next = this.events.findIndex(e => e.beat >= beat - (e.small ? 0.3 : 1e-4)); if (this.next < 0) this.next = this.events.length;
     this.nextClick = this.clicks.findIndex(c => c.beat >= beat - 1e-4); if (this.nextClick < 0) this.nextClick = this.clicks.length;
   }
   /** Context time at which a beat sounds. */
@@ -217,6 +217,7 @@ export class Transport {
     for (; this.next < this.events.length; this.next++) {
       const e = this.events[this.next];
       if (e.beat >= this.to - 1e-4) break;
+      if (e.small && e.beat > this.to - 0.3) continue;                // a grace note belongs to the bar it leads into
       const t = this.timeOf(e.beat);
       if (t > ahead) break;
       if (t < engine.now - 0.1) continue;

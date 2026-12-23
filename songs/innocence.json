@@ -1,0 +1,8 @@
+{
+ "time": [3,4],
+ "key": {"sf":-1},
+ "bpm": 112,
+ "style": "none",
+ "rh": "a5:0.25 g5 f5 e5 f5 e5 d5 c5 d5 c5 bb4 a4 | c5:0.5 bb4 bb4:1 r | g5:0.25 f5 e5 d5 c5 d5 e5 f5 g5 a5 bb5 c6 | bb5:0.5 a5 a5:1 r | a5:0.25 g5 f5 e5 f5 e5 d5 c#5 d5:1 | g5:0.25 f5 e5 d5 e5 d5 c5 b4 c5 b4 a4 g4 | ab4:0.5 g4 a4 g4 e5 d5 | c5 c5 b4 c5 d5 c5 | c5 c5:0.25 d5 e5:0.5 e5:0.25 f5 g5:1 | f5:0.5 f5:0.25 g5 a5:0.5 a5:0.25 bb5 c6:1 | c6:0.5 c6:0.25 d6 e6:0.5 e6:0.25 f6 g6:1 | f6:0.5 f6:0.25 g6 a6:0.5 a6:0.25 bb6 c7:1 | c7:0.25 bb6 a6 g6 f6 e6 d6 c6 bb5 a5 g5 f5 | d6:0.5 d6:0.25 c6 bb5:0.5 bb5:0.25 a5 g5:0.5 g5:0.25 f5 | e5 d5 c5 d5 e5 f5 g5 a5 bb5 c6 d6 e6 | f6:0.5 r [a3,f4]:1 r",
+ "lh": "[f3,a3,c4]:3 | [f3,g3,d4]:1 [f3,g3,d4] [f3,g3,d4] | [e3,bb3,c4]:3 | [f3,a3,c4]:1 [f3,a3,c4] [f3,a3,c#4] | [f3,a3,d4]:2 [f3,a3,d4]:1 | [g3,c4,e4]:2 [g3,c4,e4]:1 | [g3,b3,f4] [g3,b3,f4] [g3,b3,f4] | [c4,e4]:0.5 r:2.5 | bb3:0.5 c4 bb3 c4 bb3 c4 | a3 c4 a3 c4 a3 c4 | bb3 c4 bb3 c4 bb3 c4 | a3 c4 a3 c4 a3 c4 | [f3,a3]:3 | [bb3,d4]:0.5 r:2.5 | [c3,bb3]:3 | [f3,a3]:0.5 r f2:1 r"
+}

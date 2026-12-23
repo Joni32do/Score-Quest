@@ -1,0 +1,10 @@
+{
+ "time": [3,8],
+ "key": {"sf":2},
+ "bpm": 84,
+ "style": "lullaby",
+ "rh": "a4:0.5 a4:0.75 d5:0.25 | d5 c#5 c#5:1 | g4:0.5 g4:0.75 b4:0.25 | b4:0.5 a4:1 | f#4:0.5 b4:0.75 a4:0.25 | a4 ab4 g4:1 | g4:0.5 f#4 e4 | b4 a4:1 | a4:0.5 a4:0.75 d5:0.25 | d5 c#5 c#5:1 | g4:0.5 g4:0.75 b4:0.25 | b4:0.5 a4:1 | f#4:0.5 b4:0.75 a4:0.25 | a4 ab4 g4:1 | g4:0.5 f#4 e4 | b4 a4:1 | f#5:0.5 e5 d5 | c#5:0.25 b4 e5:1 | e5:0.5 d5 c#5 | g#4:0.25 a4 d5:1 | f#5:0.25 d5 d5 a4 a4 f#4 | g4 e5 e5:1 | e5:0.5 b4:0.75 c#5:0.25 | e5:0.5 d5:1 | f#5:0.5 e5 d5 | c#5:0.25 b4 e5:1 | e5:0.5 d5 c#5 | g#4:0.25 a4 d5:1 | f#5:0.25 d5 d5 a4 a4 f#4 | g4 e5 e5:1 | e5:0.5 f#5:0.75 e5:0.25 | e5:0.5 d5:1",
+ "lh": "[d3,a3]:1.5 | [a2,e3] | [a2,e3] | [d3,a3] | [b2,f#3] | [e3,b3] | [a2,e3] | [d3,ab3]:0.5 [d3,a3]:1 | [d3,a3]:1.5 | [a2,e3] | [a2,e3] | [d3,a3] | [b2,f#3] | [e3,b3] | [a2,e3] | [d3,ab3]:0.5 [d3,a3]:1 | [d3,a3]:1.5 | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [a2,e3] | [d3,a3] | [d3,a3]",
+ "chords": "D | A7 | A7 | D | B7 | Em | A7 | Ddim7:0.5 D:1 | D | A7 | A7 | D | B7 | Em | A7 | Ddim7:0.5 D:1 | D | A7 | A7 | D | D | A7 | A7 | D | D | A7 | A7 | D | D | A7 | D | D",
+ "lyrics": "Sul ma-re luc-ci-ca l'a-stro d'ar-gen-to, pla-ci-da‿è l'on- _ da, pro-spe-ro‿è‿il ven-to. Sul ma-re luc-ci-ca l'a-stro d'ar-gen-to, pla-ci-da‿è l'on- _ da, pro-spe-ro‿è‿il ven-to. Ve-ni-te‿all'-a-gi-le bar-chet-ta mi- _ a, San- _ ta _ Lu- _ ci- _ a! San-ta Lu-ci-a. Ve-ni-te‿all'-a-gi-le bar-chet-ta mi- _ a, San- _ ta _ Lu- _ ci- _ a! San-ta Lu-ci-a."
+}

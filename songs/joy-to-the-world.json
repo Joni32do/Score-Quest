@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":2},
+ "bpm": 92,
+ "style": "march",
+ "rh": "d5:1 c#5:0.75 b4:0.25 | a4:1.5 g4:0.5 | f#4:1 e4 | d4:1.5 a4:0.5 | b4:1.5 b4:0.5 | c#5:1.5 c#5:0.5 | d5~:2 | d5:1 r:0.5 d5 | d5 c#5 b4 a4 | a4:0.75 g4:0.25 f#4:0.5 d5 | d5 c#5 b4 a4 | a4:0.75 g4:0.25 f#4:0.5 f#4 | f#4:0.25 f#4 f#4:0.5 f#4 f#4:0.25 g4 | a4:1.5 g4:0.25 f#4 | e4 e4 e4:0.5 e4 e4:0.25 f#4 | g4:1.5 f#4:0.25 e4 | d4:0.5 d5:1 b4:0.5 | a4:0.75 g4:0.25 f#4:0.5 g4 | f#4:1 e4 | d4 r",
+ "lh": "[d3,a3]:1 [a2,e3]:0.75 [g2,d3]:0.25 | [d3,a3]:1.5 [e3,b3]:0.5 | [d3,a3]:1 [a2,e3] | [d3,a3]:2 | [g2,d3] | [a2,e3] | [d3,a3] | [d3,a3] | [d3,a3]:0.5 [a2,e3] [g2,d3] [d3,a3] | [d3,a3]:0.75 [a2,e3]:0.25 [d3,a3]:1 | [d3,a3]:0.5 [a2,e3] [g2,d3] [d3,a3] | [d3,a3]:0.75 [a2,e3]:0.25 [d3,a3]:1 | [d3,a3]:2 | [d3,a3] | [a2,e3] | [a2,e3] | [d3,a3]:1.5 [g2,d3]:0.5 | [d3,a3]:1.5 [e3,b3]:0.5 | [d3,a3]:1 [a2,e3] | [d3,a3]:2",
+ "chords": "D:1 A/D:0.75 G/D:0.25 | D:1.5 Em/G:0.5 | D/A A7 | D | G | A | D | D | D A G D | D:0.75 A7:0.25 D:1 | D A G D | D:0.75 A7:0.25 D:1 | D | D | A | A7 | D:1.5 G/D:0.5 | D:1.5 Em/G:0.5 | D/A A7 | D",
+ "lyrics": "Joy to the world, the Lord is come! Let earth re-ceive her King; Let ev- _ 'ry _ heart _ _ pre-pare _ Him _ room, _ _ And hea-ven and na-ture _ sing, And _ hea-ven and na-ture _ sing, And _ hea-ven, and hea- _ ven and na-ture sing."
+}

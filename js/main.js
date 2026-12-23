@@ -2,7 +2,7 @@
    on an iPhone every change of the address would ask for the microphone again. */
 
 import { h, clear, icon, toast } from './ui/dom.js';
-import { app, store, engine, input, stageOpen } from './app.js';
+import { app, store, engine, input, stageOpen, moveOn } from './app.js';
 import { settle, dayKey } from './core/coach.js';
 import { todayView } from './views/today.js';
 import { playView } from './views/play.js';
@@ -15,6 +15,7 @@ let view = null, day = null, touched = false;
 
 app.go = (name, params = {}) => {
   if (view) places[view] = root.scrollTop;
+  moveOn();
   view = name; frame.dataset.tone = name; clear(root);
   const page = h('div', { class: 'page' }); root.append(page);
   VIEWS[name](page, params);

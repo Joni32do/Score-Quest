@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":2},
+ "bpm": 112,
+ "style": "folk",
+ "rh": "a3:1 d4 | f#4:2 f#4:1 f#4 | f#4:2 e4:1 f#4 | e4 d4:3 | r:2 a3:1 d4 | f#4:2 d4:1 f#4 | a4:2 g4:1 f#4 | e4:4 | r:2 a4:1 g4 | f#4:2 f#4:1 e4 | d4:2 e4:1 f#4 | a4 g4~:3 | g4:2 b3:1 bb3 | a3:2 c#4:1 d4 | e4:2 f#4:1 e4 | d4:4 | r",
+ "lh": "r:2 | [d3,a3]:4 | [d3,a3] | [d3,a3] | d3 | [d3,a3] | [d3,a3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3]:2 [g#2,d3] | [a2,e3]:4 | [a2,e3] | [d3,a3] | [d3,a3]",
+ "chords": "D | D | D | D | D | D | A7 | A7 | D | D7 | G | G G#dim7 | A7 | A7 | D | D",
+ "lyrics": "From this val-ley they say you are go-ing. We will miss your bright eyes and sweet smile. For they say you are tak-ing the sun-shine That has bright-ened our path-ways a while."
+}

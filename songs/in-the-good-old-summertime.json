@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":-2},
+ "bpm": 144,
+ "style": "waltz",
+ "rh": "f4:0.5 g4 | f4:1 d4:2 | f4 bb4:1 | d5~:3 | d5:1 c5 bb4 | bb4 c5:2 | bb4 g4:1 | f4:3 | r | d4:2 f4:1 | bb4:2 c5:1 | d5:2 c5:1 | bb4:3 | c5:2 d5:1 | c5:2 d5:1 | c5:3 | r:1 r f4 | d4:2 f4:1 | bb4:2 c5:1 | d5:2 c5:1 | bb4:2 bb4:1 | bb4:2 c5:1 | bb4 g4 bb4 | f4:3 | r:1 r f4 | d4:2 f4:1 | bb4:2 c5:1 | d5:2 c5:1 | bb4:2 f4:1 | g4 bb4:2 | bb4 c5:1 | bb4:3 | r:1 r",
+ "lh": "r:1 | [bb2,f3]:3 | [bb2,f3] | [bb2,f3] | [bb2,f3] | [eb3,bb3] | [eb3,bb3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3]:2 [d3,a3]:1 | [g2,d3]:3 | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [eb3,bb3] | [eb3,bb3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3]:2 [d3,a3]:1 | [g2,d3]:3 | [c3,g3] | [f2,c3] | [bb2,f3] | [bb2,f3]:2",
+ "chords": "Bb | Bb | Bb | Bb7 | Eb | Eb | Bb | Bb | Bb | Bb | Bb:2 D7:1 | Gm | C7 | C7 | F7 | F7 | Bb | Bb | Bb | Bb7 | Eb | Eb | Bb | Bb | Bb | Bb | Bb:2 D7:1 | Gm | C7 | F7 | Bb | Bb:2",
+ "lyrics": "In the good old sum-mer-time, In the good old sum-mer-time, Stroll-ing through the sha-dy lanes, With your ba-by mine; You hold her hand and she holds yours, And that's a ver-y good sign That she's your toot-sey woot-sey in the good old sum-mer-time."
+}

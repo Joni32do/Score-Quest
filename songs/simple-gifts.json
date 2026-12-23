@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 112,
+ "style": "folk",
+ "rh": "c4:0.5 c4 | f4:1 f4:0.5 g4 a4 f4 a4 bb4 | c5:1 c5:0.5 bb4 a4:1 g4:0.5 f4 | g4:1 g4 g4 f4 | g4:0.5 a4 g4 e4 c4:1 c4 | f4:0.5 e4 f4 g4 a4:1 g4:0.5 g4 | a4:1 bb4 c5 c5:0.5 c5 | g4:1 g4:0.5 g4 g4:1 a4:0.5 g4 | f4:1 f4:0.5 f4 f4:2 | c5 a4:1.5 g4:0.5 | a4 bb4 a4 g4 f4:1.5 g4:0.5 | a4:1 a4:0.5 bb4 c5:1 bb4:0.5 a4 | g4:1 g4:0.5 a4 g4:1 c4 | f4 f4:0.5 g4 a4 f4 a4 bb4 | c5:1 c5:0.5 bb4 a4:1 g4:0.5 f4 | g4:1 g4 a4 a4:0.5 g4 | f4:1 f4 f4",
+ "lh": "r:1 | [f2,c3]:4 | [f2,c3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [c3,g3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [bb2,f3]:2 [c3,g3] | [f2,c3]:4 | [f2,c3] | [c3,g3] | [bb2,f3]:2 [f2,c3]:1",
+ "chords": "F | F | C | C | F | F | C | F | F | F | F | Bb C | F | F | C | Bb:2 F:1",
+ "lyrics": "'Tis the gift to be sim-ple, 'Tis the gift to be free, 'Tis the gift to come down where we ought to be, and when we find our-selves in the place just right, It will be in the val-ley of love and de-light. When true sim-plic-i-ty is gained, to bow and to bend we _ shan't be a-shamed. To turn and to turn _ will _ be our de-light, till by turn-ing, turn-ing, we come 'round right."
+}

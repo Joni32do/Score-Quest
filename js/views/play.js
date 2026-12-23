@@ -2,16 +2,14 @@
 
 import { h, put, icon, iconButton, button, toast, ask, segmented, modal, refill } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
-import { app, store, songById, pickMidi, openStage, closeStage, analysisOf, removeFile, renameFile, recognise } from '../app.js';
+import { shelf } from '../ui/shelf.js';
+import { app, store, openSong, pickMidi, openStage, closeStage, analysisOf, removeFile, renameFile, recognise } from '../app.js';
 import { Files } from '../core/store.js';
-import { LIBRARY } from '../data/library.js';
 import { ladderFor, bestOf, weakSpot, LADDER } from '../core/coach.js';
 import { fiveFinger, scale, arpeggio, cadence, sightReading } from '../data/exercises.js';
 import { keyName } from '../core/theory.js';
 import { Practice } from './practice.js';
 import { head } from './settings.js';
-
-const GROUPS = [[1, 1, 'First steps'], [2, 3, 'Easy'], [4, 4, 'Medium'], [5, 10, 'Hard']];
 
 const finished = p => !!p?.steps && p.stage >= p.steps;
 const stepDots = (id, n = LADDER.length) => { const p = store.state.pieces[id]; return p?.stage ? h('span', { class: 'steps', 'aria-label': `${p.stage} of ${p.steps || n} steps` }, [...Array(p.steps || n).keys()].map(i => h('i', { class: i < p.stage ? 'on' : '' }))) : null; };
@@ -24,10 +22,10 @@ export function playView(root) {
   const [last] = Object.entries(pieces).filter(([, p]) => p.kind === 'piece' && !finished(p)).sort((a, b) => b[1].last - a[1].last);
   put(root,
     head('Play'),
-    last && h('button', { type: 'button', class: 'card go', onclick: async () => { const s = await songById(last[0]).catch(() => null); if (s) goOn(s); else openPiece(last[0]); } }, h('span', { class: 'main-btn' }, icon('start', 26)), h('span', { class: 't' }, h('small', null, 'Continue'), h('b', null, last[1].title)), stepDots(last[0])),
+    last && h('button', { type: 'button', class: 'card go', onclick: async () => { const s = await openSong(last[0]); if (s) goOn(s); } }, h('span', { class: 'main-btn' }, icon('start', 26)), h('span', { class: 't' }, h('small', null, 'Continue'), h('b', null, last[1].title)), stepDots(last[0])),
     h('div', { class: 'tiles' }, tile('book', 'Sight-read', () => sight()), tile('hum', 'Warm-up', chooseWarmup), tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) openPiece(s.id); })),
     own,
-    GROUPS.map(([a, b, title]) => h('section', null, h('h2', null, title), h('div', { class: 'list' }, LIBRARY.filter(p => p.level >= a && p.level <= b).map(p => row(p.id, p.title, p.composer, p.level))))));
+    shelf('play', 'Songs', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas'], p => row(p.id, p.title, p.composer, p.level)));
   Files.all().then(list => { if (!list.length || !root.isConnected) return; own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title, null, f.level || '♪')))); });
 }
 /** Straight into the next step of a piece. */
@@ -35,8 +33,8 @@ export function goOn(song, next = null) { const steps = ladderFor(song); new Pra
 
 /** The page of one piece. */
 export async function openPiece(id, next = null) {
-  const song = await songById(id).catch(() => null);
-  if (!song) return toast('This piece could not be opened.');
+  const song = await openSong(id);
+  if (!song) return;
   analysisOf(song);
   const body = h('div', { class: 'stage-body' }), page = h('div', { class: 'stage', 'data-tone': 'play', role: 'dialog', 'aria-label': song.title }, h('header', { class: 'stage-bar' }, iconButton('back', 'Back', () => closeStage()), h('div', { class: 't' }), themeButton()), body);
   const p = store.state.pieces[id] || { stage: 0, best: {} }, steps = ladderFor(song), at = Math.min(p.stage, steps.length - 1), done = p.stage >= steps.length, weak = weakSpot(p), found = song.source === 'midi' ? recognise(song) : null;

@@ -12,7 +12,7 @@ export const near = (a, b, e = EPS) => Math.abs(a - b) < e;
 
 /* --- compact notation ---------------------------------------------------------
    "c4:1 d4 e4:0.5 | [c4,e4,g4]:2 r:1 a4~ | a4:3"
-   Durations in beats, carried over until changed. ~ ties into the same pitch. */
+   Durations in beats (1.5 or 1/3), carried over until changed. ~ ties into the same pitch. c4:0 is a grace note. */
 
 function parsePitch(tok) {
   const m = /^([a-g])(##|#|bb|b|n)?(-?\d)$/.exec(tok);
@@ -23,11 +23,13 @@ function parsePitch(tok) {
 /** Parse notes. Returns { notes, bars: [beats per bar], end }. */
 export function parseNotes(src, vel = 80) {
   const notes = [], bars = [];
-  let dur = 1, beat = 0, barStart = 0, tied = new Map();
+  let dur = 1, beat = 0, barStart = 0, tied = new Map(), small = [];
   for (const tok of src.trim().split(/\s+/)) {
     if (tok === '|') { bars.push(beat - barStart); barStart = beat; continue; }
     const [body, d] = tok.split(':');
-    if (d) dur = Number(d);
+    if (d === '0') { const p = parsePitch(body); small.push({ beat, dur: 1 / 8, midi: p.midi, vel, p, small: true }); continue; }
+    if (small.length) { small.forEach((n, i) => { n.beat -= (small.length - i) / 8; }); notes.push(...small); small = []; }      // just before the note they lead to
+    if (d) { const [n, of = 1] = d.split('/'); dur = n / of; }
     if (!(dur > 0)) throw new Error(`bad duration in "${tok}"`);
     if (body !== 'r') {
       const tie = body.endsWith('~'), names = body.replace('~', '').replace(/^\[|\]$/g, '').split(',');
@@ -117,20 +119,20 @@ export function finish(song, pickup = 0) {
   return song;
 }
 
-/** Build a song from a library entry (see data/library.js). */
+/** Build a song from a library entry (see data/library.js). A hand with several voices is a list of them. */
 export function fromLibrary(d) {
   const barLen = d.time[0] * 4 / d.time[1];
   const parts = [];
   let pickup = 0;
   for (const [role, name] of [['rh', 'Right hand'], ['lh', 'Left hand']]) {
     if (!d[role]) continue;
-    const parsed = parseNotes(d[role], role === 'rh' ? 86 : 66);
-    if (role === 'rh') pickup = parsed.bars[0] < barLen - EPS ? parsed.bars[0] : 0;
-    parts.push({ name, role, program: 0, notes: parsed.notes, barLens: parsed.bars });
+    const voices = [].concat(d[role]).map(v => parseNotes(v, role === 'rh' ? 86 : 66)), barLens = voices[0].bars;
+    if (role === 'rh') pickup = barLens[0] < barLen - EPS ? barLens[0] : 0;
+    parts.push({ name, role, program: 0, notes: voices.flatMap(v => v.notes), barLens });
   }
   if (d.lyrics) layLyrics(parts[0].notes, d.lyrics);
   return finish({
-    id: d.id, title: d.title, composer: d.composer, level: d.level, source: 'library', style: d.style, about: d.about, sing: !!d.sing,
+    id: d.id, title: d.title, composer: d.composer, level: d.level, source: 'library', style: d.style, about: d.about, sing: !!d.sing, canon: d.canon,
     tempos: [{ beat: 0, bpm: d.bpm }], times: [{ beat: 0, num: d.time[0], den: d.time[1] }],
     keys: (Array.isArray(d.key) ? d.key : [d.key]).map(k => ({ beat: k.bar ? pickup + (k.bar - 1) * barLen : 0, sf: k.sf, minor: !!k.minor })),
     parts, chords: d.chords ? parseChords(d.chords, barLen, pickup) : null,
@@ -175,14 +177,16 @@ export function secToBeat(song, sec) {
   return 0;
 }
 
-/** Notes of the practised parts grouped into the moments at which the player acts. */
+/** Notes of the practised parts grouped into the moments at which the player acts. Grace notes go into `small` of the moment they lead to. */
 export function toSteps(notes, from = -Infinity, to = Infinity) {
   const steps = [];
+  let small = [];
   for (const n of notes.slice().sort((a, b) => a.beat - b.beat || a.midi - b.midi)) {
+    if (n.small) { small.push(n); continue; }
     if (n.beat < from - EPS || n.beat >= to - EPS) continue;
     const s = steps[steps.length - 1];
     if (s && n.beat - s.beat < 0.06) { if (!s.notes.some(x => x.midi === n.midi)) s.notes.push(n); }
-    else steps.push({ beat: n.beat, notes: [n] });
+    else { steps.push({ beat: n.beat, notes: [n], small: small.filter(x => n.beat - x.beat < 0.5) }); small = []; }
   }
   return steps;
 }

@@ -1,10 +1,10 @@
-/* What the app remembers. Progress lives in localStorage, imported MIDI files in IndexedDB. */
+/* What the app remembers. Progress lives in localStorage, imported MIDI files in IndexedDB, opened songs in a cache of their own. */
 
 const KEY = 'scoreQuest.app.v1', QUEST_KEY = 'scoreQuest.v1';
 
 const DEFAULTS = () => ({
   v: 2, xp: 0, goal: 10, days: {}, freezes: 1, badges: {}, plan: null, pieces: {}, warmups: 0,
-  voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [],
+  voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [], shelf: {},
   settings: { input: 'auto', headphones: null, names: 'auto', band: true, metronome: false, volume: 0.9 },       // headphones: null means nobody asked yet
 });
 
@@ -79,4 +79,21 @@ export const Files = {
   async get(id) { try { return (await run('readonly', s => s.get(id))) || memory.get(id); } catch { return memory.get(id); } },
   async all() { try { return [...(await run('readonly', s => s.getAll())), ...memory.values()].sort((a, b) => b.added - a.added); } catch { return [...memory.values()]; } },
   async remove(id) { memory.delete(id); try { await run('readwrite', s => s.delete(id)); } catch { /* gone anyway */ } },
+};
+
+/* --- songs from the list ----------------------------------------------------------- */
+
+export const Songs = {
+  /** The notes: fetched when the song is opened for the first time, then kept on the device. Null if the site does not have it. */
+  async get(id) {
+    const url = `songs/${id}.json`, kept = await globalThis.caches?.open('score-quest-songs-1').catch(() => null);          // sw.js leaves this one alone
+    const load = async () => {
+      const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout?.(15000) }), text = await r.text(), data = r.ok ? JSON.parse(text) : null;
+      if (data) kept?.put(url, new Response(text)).catch(() => {});
+      return data;
+    };
+    const had = await kept?.match(url).then(r => r?.json()).catch(() => null);
+    if (had) { load().catch(() => {}); return had; }                                                                        // a corrected version is there the next time
+    return load().catch(() => { throw new Error('No internet. Songs you have opened before still work.'); });
+  },
 };

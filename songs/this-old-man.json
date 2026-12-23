@@ -1,0 +1,10 @@
+{
+ "time": [2,2],
+ "key": {"sf":0},
+ "bpm": 152,
+ "style": "march",
+ "rh": "g4:1 e4 g4:2 | g4:1 e4 g4:2 | a4:1 g4 f4 e4 | d4 e4 f4 e4:0.5 f4 | g4:1 c4 c4:0.5 c4 c4:1 | c4:0.5 d4 e4 f4 g4:2 | g4:1 d4 d4 f4 | e4 d4 c4:2",
+ "lh": "[c3,g3]:4 | [d3,a3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3]:1 [g2,d3] [c3,g3]:2",
+ "chords": "C | Dm7 | G7 | G7 | C | C | G7 | C:1 G7:1 C:2",
+ "lyrics": "This old man, he played one, He played knick-knack on my drum, With a knick-knack pad-dy whack, give a dog a bone, This old man came roll-ing home."
+}

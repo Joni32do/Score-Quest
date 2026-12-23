@@ -3,13 +3,14 @@
 import { Engine, Transport } from './audio/engine.js';
 import { Mic } from './audio/mic.js';
 import { Input } from './audio/input.js';
-import { Store, Files } from './core/store.js';
+import { Store, Files, Songs } from './core/store.js';
 import { recordBadge } from './core/coach.js';
 import { analyse } from './core/analysis.js';
 import { songFromMidi, melodyPart } from './core/midi.js';
-import { skyline, attachLyrics } from './core/song.js';
+import { skyline, attachLyrics, fromLibrary } from './core/song.js';
 import { buildIndex, identifySong } from './core/identify.js';
 import { LIBRARY, getPiece } from './data/library.js';
+import { SONGS } from './data/songs.js';
 import { THEMES } from './data/themes.js';
 import { h, icon, button, modal, toast, confetti } from './ui/dom.js';
 
@@ -41,16 +42,32 @@ export function melodyOf(song) {
   }
   return song.melody;
 }
-/** Library piece or imported file. */
+/** Built-in piece, song from the list, or imported file. */
 export async function songById(id) {
   if (opened.has(id)) return opened.get(id);
-  let song = getPiece(id);
+  const listed = SONGS.find(s => s.id === id), notes = listed && await Songs.get(id);
+  let song = getPiece(id) || (notes && fromLibrary({ ...listed, ...notes }));
   if (!song) {
     const f = await Files.get(id);
     if (!f) return null;
     song = songFromMidi(f.data, f.title); song.id = id; song.title = f.title;
   }
   opened.set(id, song);
+  return song;
+}
+let turn = 0, note = null;
+/** Another screen or another song: one that is still on its way does not open any more, and what was said about it goes. */
+export function moveOn() { turn++; note?.remove(); note = null; }
+/** For the screens: the song. Null if the user has moved on while it loaded, or if it cannot be had. Then `failed` runs, and they are told why. */
+export async function openSong(id, failed = () => null) {
+  moveOn();
+  const mine = turn, late = setTimeout(() => { if (mine === turn) note = toast('Loading …', 20000); }, 500);
+  let song = null, problem = 'This song could not be opened.';
+  try { song = await songById(id); } catch (e) { problem = e.message; }
+  clearTimeout(late);
+  if (mine !== turn) return null;
+  moveOn();
+  if (!song) { const other = failed(); note = toast(other || problem, 4000); }
   return song;
 }
 export async function importFile(file) {
@@ -74,11 +91,11 @@ export function pickMidi() {
     document.body.append(el); el.click();
   });
 }
-/** What the coach may choose from. */
-export const catalogue = () => LIBRARY.map(d => { const k = Array.isArray(d.key) ? d.key[0] : d.key; return { id: d.id, title: d.title, level: d.level, sf: k.sf, minor: !!k.minor }; });
+/** What the coach may choose from: the built-in pieces, and songs from the list once they are started. */
+export const catalogue = () => [...LIBRARY.map(d => { const k = Array.isArray(d.key) ? d.key[0] : d.key; return { id: d.id, title: d.title, level: d.level, sf: k.sf, minor: !!k.minor }; }), ...SONGS.filter(s => store.state.pieces[s.id])];
 
 let index = null;
-export const tuneIndex = () => (index ||= buildIndex([...THEMES, ...LIBRARY.map(d => [d.title, d.composer, skyline(getPiece(d.id).parts[0].notes).slice(0, 30), 'library', d.id])]));
+export const tuneIndex = () => (index ||= buildIndex([...THEMES.map(t => [...t, SONGS.find(s => t[0].includes(s.title))?.id]), ...LIBRARY.map(d => [d.title, d.composer, skyline(getPiece(d.id).parts[0].notes).slice(0, 30), 'library', d.id]), ...SONGS.filter(s => s.tune).map(s => [s.title, s.composer, s.tune, 'song', s.id])]));
 /** "This is …" for an imported song, or null. */
 export function recognise(song) {
   if (song.found === undefined) { const [m] = identifySong(tuneIndex(), song, 1); song.found = m && m.sure > 0.4 ? m : null; }
@@ -90,7 +107,7 @@ export function recognise(song) {
 let stage = null;
 /** Show a full screen over the tabs. `close` runs once when it goes away, `hide` whenever the app leaves the screen, so that no microphone stays on. */
 export function openStage(el, close, hide) {
-  closeStage(true);
+  closeStage(true); moveOn();
   stage = { el, close, hide, was: document.activeElement };
   document.querySelector('#app').inert = true;
   document.body.append(el);

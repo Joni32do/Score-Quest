@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 104,
+ "style": "swing",
+ "rh": "e4:0.5 f4 | g4:4 | r:1 c5:0.5 d5 e5 d5 c5:1 | a4:4 | r:1 d5 c5 a4 | b4:4 | r:1 g4:0.5 a4 b4 a4 g4:1 | a4:2 e4 | g4 r:1 e4:0.5 f4 | g4:4 | r:1 c5:0.5 d5 e5 d5 c5:1 | a4:4 | r:1 d5 e5 f5 | e5 c5 d5 f5 | e5 c5:0.5 d5 e5 d5 c5:1 | e5:4 | r:1 c5:0.5 d5 e5 c5 d5:1 | c5~:4 | c5:1 r r",
+ "lh": "r:1 | [c3,g3]:4 | [c3,g3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [c3,g3]:2 [c#3,g3] | [g2,d3]:4 | [c3,g3] | [c3,g3] | [f2,c3]:2 [a2,e3] | [d3,a3] [a2,e3]:1 [d3,a3] | [c3,g3] [c3,g3] [f2,c3] [f2,c3] | [a2,e3]:4 | [a2,e3]:1 [e3,b3] [a2,e3] [a2,e3] | [d3,a3]:2 [c3,g3]:1 [g2,d3] | [c3,g3]:4 | [c3,g3]:3",
+ "chords": "C | C | D7 | D7 | G7 | G7 | C C#dim7 | G7 | C | C | F A7/E | Dm:2 A7:1 Dm:1 | C C7 F Fm | Am | Am E7 A A7 | D7:2 C/G:1 G7:1 | C | C:3",
+ "lyrics": "By the light of the sil-ver-y moon, I want to spoon, to my hon-ey I'll croon love's tune. Hon-ey moon, keep a-shin-ing in June. Your sil-v'ry beams will bring love dreams. We'll be cud-dl-ing soon by the sil-ver-y moon."
+}

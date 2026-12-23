@@ -71,11 +71,13 @@ export function refill(el, ...kids) {
 }
 
 let toastTimer;
+/** A short message. Returns its element, to take it away earlier. */
 export function toast(text, ms = 2600) {
   document.querySelector('.toast')?.remove();
   const el = h('div', { class: 'toast', role: 'status', onclick: () => el.remove() }, text);
   document.body.append(el);
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), ms);
+  return el;
 }
 
 /** Bottom sheet, with a title row if there is a `title`. Returns { el, close }. `onclose` runs however it is dismissed. */

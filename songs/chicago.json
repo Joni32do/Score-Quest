@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 160,
+ "style": "swing",
+ "rh": "f5:1 | e5:1.5 d5~:0.5 d5:1 f5 | e5:1.5 d5~:0.5 d5:1 a4 | bb4:0.5 a4 g4 c5~ c5:2 | bb4:0.5 a4 g4 c5~ c5:1 bb4 | a4:1.5 g4~:0.5 g4:1 bb4 | a4:1.5 g4~:0.5 g4:1 e4 | f4:0.5 e4 d4 f4~ f4:2 | r:4 | f4:0.5 g4 a4 bb4 c5 d5:1 c5:0.5 | e5:1 c5:0.5 d5~ d5 c5 e5:1 | a4:1.5 g4~:0.5 g4:1 d5 | a4:1.5 g4~:0.5 g4:1 a4 | bb4 c5 a4:0.5 g4:1.5 | bb4:0.5 c5 bb4 a4~ a4:1 g4 | c5~:4 | c5:2 r:1 f5 | e5:1.5 d5~:0.5 d5:1 f5 | e5:1.5 d5~:0.5 d5:1 a4 | bb4:0.5 a4 g4 c5~ c5:2 | bb4:0.5 a4 g4 c5~ c5:1 bb4 | a4:1.5 g4~:0.5 g4:1 bb4 | a4 a4 g4:0.5 a4:1 f4~:0.5 | f4:4 | f#4 | a4:0.5 g4:1 a4:0.5 g4:1 a4:0.5 g4~ | g4 a4 g4:1 g4:2 | d5:0.5 c5:1 d5:0.5 c5:1 d5:0.5 c5~ | c5 d5 c5:1 c5 f5:0.5 f5 | e5:1.5 d5~:0.5 d5:1 f5 | e5 e5 d5:0.5 e5:1 f5~:0.5 | f5~:4 | f5:3",
+ "lh": "r:1 | [f2,c3]:4 | [f2,c3]:3 [f#2,c3]:1 | [c3,g3]:4 | [c3,g3] | [c3,g3] | [c3,g3] | [f2,c3]:2 [d3,a3] | [g2,d3] [c3,g3] | [f2,c3]:4 | [f2,c3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [f2,c3]:2 [f#2,c3] | [c3,g3]:4 | [f2,c3] | [f2,c3]:3 [f#2,c3]:1 | [c3,g3]:4 | [c3,g3] | [e3,b3] | [a2,e3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3]:2 [g2,d3] | [f2,c3]:4 | [f2,c3]:3 [ab2,ebb3]:1 | [c3,g3]:3 [g2,d3]:1 | [c3,g3]:4 | [f2,c3] | [f2,c3]:3",
+ "chords": "F | F:3 F#dim7:1 | C7 | C7 | C7 | C7 | F Dm7 | G7 C7 | F | F | G7 | G7 | C7 | C7 | F F#dim7 | C7 | F | F:3 F#dim7:1 | C7 | C7 | Em7 | A7 | Dm | D7 | Gm | Gm G7 | F | F:3 Abdim7:1 | C7:3 Gm7:1 | C7 | F | F:3",
+ "lyrics": "Chi-ca-go, Chi-ca-go, that tod-dl-in' town, tod-dl-in' town, Chi-ca-go, Chi-ca-go, I'll show you a-round. Bet your bot-tom dol-lar you'll lose the blues in Chi-ca-go, Chi-ca-go, the town that Bil-ly Sun-day could not shut down. On State Street, that great street, I just want to say, just want to say, they do things they don't do on Broad-way. Say, they have the time, the time of their life; I saw a man who danced with his wife in Chi-ca-go, Chi-ca-go my home town."
+}

@@ -5,6 +5,10 @@
 <script>
 /* Opened as a file (for example by bin/score-quest) the app cannot load its modules, but the reading game can. */
 if (location.protocol === 'file:') location.replace('quest/index.html');
+/* Light or dark before the first picture, see js/ui/theme.js. */
+document.documentElement.dataset.theme = (() => { try { return localStorage.getItem('scoreQuest.theme'); } catch { /* storage is blocked */ } })() || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+/* If this version could not start, take the next one as soon as it is here. */
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'new version' && !document.querySelector('.page')) location.reload(); });
 </script>
 <title>Score Quest</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,7 +22,6 @@ if (location.protocol === 'file:') location.replace('quest/index.html');
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <link rel="stylesheet" href="css/app.css">
-<link rel="modulepreload" href="js/main.js">
 </head>
 <body>
 <div id="app">

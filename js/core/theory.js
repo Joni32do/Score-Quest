@@ -58,6 +58,8 @@ export function pitch(letter, alter, oct) {
 }
 export const pitchName = (p, octave = true) => p.letter.toUpperCase() + accidental(p.alter) + (octave ? p.oct : '');
 export const midiName = (m, sf = 0, minor = false, octave = true) => pitchName(spell(Math.round(m), sf, minor), octave);
+/** Name of a key that was pressed or sung, not read: white keys are plain letters, so nobody meets an E sharp in A major. */
+export const keyLabel = (m, sf = 0, minor = false, octave = true) => (isBlack(Math.round(m)) ? midiName(m, sf, minor, octave) : midiName(m, 0, false, octave));
 
 export const INTERVALS = ['unison', 'minor second', 'major second', 'minor third', 'major third', 'perfect fourth', 'tritone',
   'perfect fifth', 'minor sixth', 'major sixth', 'minor seventh', 'major seventh', 'octave'];

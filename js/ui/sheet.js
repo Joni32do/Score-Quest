@@ -3,15 +3,16 @@
 import { chordName, clamp } from '../core/theory.js';
 import { keyAt, barAt, activeAt } from '../core/song.js';
 import { notateStaff, CLEFS } from '../core/notation.js';
+import { skin } from './theme.js';
 
-const INK = '#23201b', FAINT = '#a59d8d', PAPER = '#f6f2e8';
+const INK = '#23201b', FAINT = '#a59d8d';
 export const NOTE_COLORS = { now: '#0277bd', hit: '#2e7d32', miss: '#c62828', wait: '#0277bd', late: '#8d6e00' };
 const MUSIC = 'ScoreMusic', SERIF = '"Times New Roman", Times, serif', SANS = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
 const ACC = { 2: ['\u{1D12A}', 0.52, 1], 1: ['♯', 0.715, 0.86], 0: ['♮', 0.385, 0.95], '-1': ['♭', 0.45, 1], '-2': ['\u{1D12B}', 0.35, 1] };   // glyph, height of its centre, size
 const SHARP_AT = [38, 35, 39, 36, 33, 37, 34], FLAT_AT = [34, 37, 33, 36, 32, 35, 31];
 
 let fontReady = null;
-export const loadMusicFont = () => (fontReady ||= document.fonts ? Promise.all([document.fonts.load(`40px ${MUSIC}`, '\u{1D11E}'), document.fonts.load(`40px ${MUSIC}`, '♯')]).catch(() => {}) : Promise.resolve());
+const loadMusicFont = () => (fontReady ||= document.fonts ? Promise.all([document.fonts.load(`40px ${MUSIC}`, '\u{1D11E}'), document.fonts.load(`40px ${MUSIC}`, '♯')]).catch(() => {}) : Promise.resolve());
 
 export class Sheet {
   /** `el` is a scrollable container. Options: onTap({ bar, beat }), zoom, lyrics, chords, names. */
@@ -30,8 +31,12 @@ export class Sheet {
     });
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(el);
+    this.look = () => this.draw(); addEventListener('theme', this.look);
+    // Clefs need the music font. If it takes long, the notes come first.
+    const show = () => { this.ready = true; this.cache.clear(); this.draw(); }, late = setTimeout(show, 1200);
+    loadMusicFont().then(() => { clearTimeout(late); show(); });
   }
-  destroy() { this.watch.disconnect(); cancelAnimationFrame(this.raf); this.cache.clear(); this.canvas.width = this.canvas.height = 0; }
+  destroy() { this.gone = true; this.watch.disconnect(); removeEventListener('theme', this.look); cancelAnimationFrame(this.raf); this.glide = this.song = this.systems = null; this.cache.clear(); this.canvas.width = this.canvas.height = 0; }
 
   setSong(song, { roles = ['rh', 'lh'], chords = null, dim = [] } = {}) {
     this.song = song; this.states.clear(); this.beat = null; this.range = null; this.dim = new Set(dim);
@@ -209,18 +214,19 @@ export class Sheet {
     g.scale(this.dpr, this.dpr);
     this.#drawSystem(g, sys);
     this.cache.set(sys.index, c);
-    if (this.cache.size > 9) { const old = this.cache.keys().next().value; this.cache.get(old).width = 0; this.cache.delete(old); }
+    if (this.cache.size > Math.max(9, 2 * this.shown)) { const old = this.cache.keys().next().value; this.cache.get(old).width = 0; this.cache.delete(old); }
     return c;
   }
 
-  draw() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.#paint(); }); }
+  draw() { if (!this.raf && !this.gone) this.raf = requestAnimationFrame(() => { this.raf = 0; this.#paint(); }); }
   #paint() {
     if (!this.systems) return;
-    const { ctx, dpr, G } = this, top = this.el.scrollTop;
+    const { ctx, dpr, G } = this, top = this.el.scrollTop, seen = this.systems.filter(s => s.y + s.height >= top && s.y <= top + this.height);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    for (const s of this.systems) {
-      if (s.y + s.height < top || s.y > top + this.height) continue;
+    ctx.fillStyle = skin().paper; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    if (!this.ready) return;
+    this.shown = seen.length;
+    for (const s of seen) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, (s.y - top) * dpr);
       if (this.range) for (const b of s.bars) if (b.bi >= this.range[0] && b.bi <= this.range[1]) { ctx.fillStyle = 'rgba(255,183,77,.22)'; ctx.fillRect(b.x, s.tops[0] - G, b.x1 - b.x, s.tops[s.tops.length - 1] + 5 * G - s.tops[0] + G); }
       if (this.beat !== null) {

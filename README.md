@@ -8,13 +8,15 @@ A music tutor that runs in the browser and installs on an iPhone. Plain HTML, CS
 - **Sing**: find your range, then sing with live pitch feedback and a score. Also along with a YouTube video.
 - **Quest**: the original note-reading game, in `quest/`.
 
+Light and dark: the sun or moon at the top right. Until it is tapped, the app follows the device.
+
 ## Install on an iPhone
 
 1. Push to GitHub. In the repository: Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
 2. Open `https://<user>.github.io/Score-Quest/` in Safari.
 3. Share, Add to Home Screen, keep "Open as Web App" on.
 
-After the first start it also works offline.
+After the first start it also works offline. New versions load in the background and appear the next time the app is opened.
 
 ## Develop
 
@@ -22,7 +24,7 @@ After the first start it also works offline.
     npm test
 
 Opened as a file, `index.html` leads to the reading game, because browsers load modules only from a server.
-New files belong in the list in `sw.js`; a test checks that.
+New files belong in the list in `sw.js`; a test checks that. `sw.js` keeps whole copies of the app, so old and new files never mix.
 
 ## Limits
 

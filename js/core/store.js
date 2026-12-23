@@ -3,18 +3,30 @@
 const KEY = 'scoreQuest.app.v1', QUEST_KEY = 'scoreQuest.v1';
 
 const DEFAULTS = () => ({
-  v: 1, xp: 0, goal: 10, days: {}, freezes: 1, badges: {}, plan: null, pieces: {}, warmups: 0,
+  v: 2, xp: 0, goal: 10, days: {}, freezes: 1, badges: {}, plan: null, pieces: {}, warmups: 0,
   voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [],
-  settings: { input: 'auto', headphones: true, speed: 1, names: 'auto', band: true, metronome: false, calm: false, a4: 440, volume: 0.9 },
+  settings: { input: 'auto', headphones: null, names: 'auto', band: true, metronome: false, volume: 0.9 },       // headphones: null means nobody asked yet
 });
 
+/** The browser may refuse its storage altogether. */
+const local = () => { try { return globalThis.localStorage; } catch { return null; } };
+const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
+
 export class Store {
-  constructor(storage = globalThis.localStorage) {
-    this.storage = storage;
+  constructor(storage = local()) { this.storage = storage; this.#read(); }
+  #read() {
     let saved = null;
-    try { saved = JSON.parse(storage.getItem(KEY)); } catch { /* start fresh */ }
-    const d = DEFAULTS();
-    this.state = saved && typeof saved === 'object' ? { ...d, ...saved, voice: { ...d.voice, ...saved.voice }, ear: { ...d.ear, ...saved.ear }, sight: { ...d.sight, ...saved.sight }, settings: { ...d.settings, ...saved.settings } } : d;
+    try { saved = JSON.parse(this.storage.getItem(KEY)); } catch { /* start fresh */ }
+    const s = this.state = DEFAULTS();
+    if (!plain(saved)) return;
+    // Only what has the right shape is taken over, so a damaged save costs its broken part and not the whole app.
+    for (const [k, v] of Object.entries(saved)) {
+      const d = s[k];
+      if (k === 'plan') s.plan = Array.isArray(v?.items) ? v : null;
+      else if (plain(d)) { if (plain(v)) s[k] = { ...d, ...v }; } else if (d === undefined || (typeof v === typeof d && Array.isArray(v) === Array.isArray(d))) s[k] = v;
+    }
+    if (!(saved.v >= 2) && s.settings.headphones) s.settings.headphones = null;                // was simply assumed before
+    s.v = 2;
   }
   save() { try { this.storage.setItem(KEY, JSON.stringify(this.state)); return true; } catch { return false; } }
   set(name, value) { this.state.settings[name] = value; this.save(); }
@@ -30,9 +42,14 @@ export class Store {
     if (d?.app !== 'score-quest' || typeof d.saved !== 'object' || !d.saved) throw new Error('This is not a Score Quest backup.');
     this.storage.setItem(KEY, JSON.stringify(d.saved));
     if (d.quest && Object.keys(d.quest).length) this.storage.setItem(QUEST_KEY, JSON.stringify(d.quest));
-    this.state = new Store(this.storage).state;
+    this.#read();
   }
-  reset() { this.state = DEFAULTS(); this.save(); }
+  /** Points, streak and results, here and in the quest. The settings stay. */
+  reset() {
+    const { settings, goal } = this.state, { settings: quest } = this.questSave();
+    this.state = { ...DEFAULTS(), settings, goal }; this.save();
+    try { if (quest) this.storage.setItem(QUEST_KEY, JSON.stringify({ settings: quest })); else this.storage.removeItem(QUEST_KEY); } catch { /* nothing was stored */ }
+  }
 }
 
 /* --- files ----------------------------------------------------------------------- */
@@ -43,17 +60,22 @@ function db() {
   return dbp ||= new Promise((ok, no) => {
     const r = indexedDB.open('score-quest', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' });
-    r.onsuccess = () => ok(r.result);
+    r.onsuccess = () => { r.result.onclose = () => { dbp = null; }; ok(r.result); };
     r.onerror = () => no(r.error);
   });
 }
-async function run(mode, fn) {
+async function once(mode, fn) {
   const s = (await db()).transaction('files', mode).objectStore('files');
   return new Promise((ok, no) => { const r = fn(s); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 }
+/** iOS sometimes drops the connection while the app is in the background, so a failure is tried again on a new one. */
+async function run(mode, fn) {
+  try { return await once(mode, fn); } catch { const old = dbp; dbp = null; old?.then(d => d.close()).catch(() => {}); return once(mode, fn); }
+}
 export const Files = {
   /** { id, title, kind, data: ArrayBuffer | object, added } */
-  async put(f) { try { await run('readwrite', s => s.put(f)); } catch { memory.set(f.id, f); } },
+  /** False if the file will be gone after closing the app. */
+  async put(f) { try { await run('readwrite', s => s.put(f)); return true; } catch { memory.set(f.id, f); return false; } },
   async get(id) { try { return (await run('readonly', s => s.get(id))) || memory.get(id); } catch { return memory.get(id); } },
   async all() { try { return [...(await run('readonly', s => s.getAll())), ...memory.values()].sort((a, b) => b.added - a.added); } catch { return [...memory.values()]; } },
   async remove(id) { memory.delete(id); try { await run('readwrite', s => s.delete(id)); } catch { /* gone anyway */ } },

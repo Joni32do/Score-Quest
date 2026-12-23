@@ -12,7 +12,7 @@ export class Input {
     this.kind = 'touch'; this.held = new Map(); this.sustained = new Set(); this.pedal = false; this.base = 60;
     /** onNote(midi, { t, source, vel }) and onEnd(midi). Times are in AudioContext seconds. */
     this.onNote = null; this.onEnd = null;
-    this.queue = [];
+    this.queue = []; this.listening = false;
     if (typeof document !== 'undefined') {
       document.addEventListener('keydown', e => this.#typed(e, true)); document.addEventListener('keyup', e => this.#typed(e, false));
       globalThis.addEventListener?.('blur', () => this.releaseAll());
@@ -25,16 +25,19 @@ export class Input {
   /** Get a source ready. The microphone may throw a MicError with a message for the user. */
   async open(kind = this.preferred) {
     if (kind === 'mic') {
-      await this.mic.start({ headphones: this.store.settings.headphones });
+      this.listening = true;
+      await this.mic.start({ headphones: !!this.store.settings.headphones });
       if (this.ear?.sampleRate !== this.mic.sampleRate) this.ear = new PianoEar(this.mic.sampleRate);
       this.ear.reset(); this.queue = [];
     } else {
-      if (this.mic.open) this.mic.stop();
+      this.deaf();
       if (kind === 'midi') await this.connectMidi();
     }
     return (this.kind = kind);
   }
-  close() { this.releaseAll(); if (this.mic.open) this.mic.stop(); this.queue = []; }
+  close() { this.releaseAll(); this.deaf(); this.queue = []; }
+  /** Switch the microphone off, also while it is still being opened. */
+  deaf() { if (this.listening) { this.listening = false; this.mic.stop(); } }
 
   /* --- keys on the screen, on a MIDI keyboard or on the computer --------------------- */
 
@@ -95,13 +98,11 @@ export class Input {
   /** Listen to the newest sound. Call it on every frame. */
   tick() {
     if (this.kind !== 'mic' || !this.mic.open) return;
-    const now = this.engine.now;
-    if (now - (this.heardAt ?? -1) < 0.0135 && now >= this.heardAt) return;       // the ear is tuned to about 60 looks per second
-    const f = this.mic.read();
-    if (!f) return;
-    this.heardAt = f.t;
-    this.queue = this.queue.filter(o => (o.t <= f.t ? this.ear.ownNote(o.midi, o.t) : true));
-    for (const e of this.ear.push(f.x, f.t)) this.onNote?.(e.midi, { t: e.t - this.engine.latency, source: 'mic', vel: 80, wrong: e.type === 'wrong' });
+    for (const f of this.mic.looks(this.ear.size)) {
+      this.queue = this.queue.filter(o => (o.t <= f.t ? this.ear.ownNote(o.midi, o.t) : true));
+      for (const e of this.ear.push(f.x, f.t)) this.onNote?.(e.midi, { t: e.t - this.engine.latency, source: 'mic', vel: 80, wrong: e.type === 'wrong' });
+      if (!this.mic.open) return;                                               // that note ended the exercise
+    }
   }
   /** Loudness 0..1 for the meter. */
   get level() { return this.kind === 'mic' && this.mic.open ? Math.min(1, Math.sqrt((this.ear.rms || 0) * 6)) : 0; }

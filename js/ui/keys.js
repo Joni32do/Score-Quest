@@ -3,6 +3,7 @@
 import { h, crisp } from './dom.js';
 import { isBlack, clamp, midiName } from '../core/theory.js';
 import { round } from './sheet.js';
+import { skin } from './theme.js';
 
 const LO = 21, HI = 108;
 const WHITE = []; for (let m = LO; m <= HI; m++) if (!isBlack(m)) WHITE.push(m);
@@ -102,18 +103,18 @@ export class Keys {
   }
 
   #draw(g, w, hh) {
-    const n = this.count, kw = w / n, bw = kw * 0.6, bh = hh * 0.6;
+    const look = skin().keys, n = this.count, kw = w / n, bw = kw * 0.6, bh = hh * 0.6;
     if (n !== this.shown) { this.shown = n; if (this.wanted) this.goal = this.pos = this.#aim(this.wanted); this.over.draw(); }       // first layout, or the phone was turned
     if (this.pos > WHITE.length - n) this.pos = this.goal = WHITE.length - n;
     const first = Math.floor(this.pos);
-    g.fillStyle = '#0a0b0e'; g.fillRect(0, 0, w, hh);
+    g.fillStyle = look.gap; g.fillRect(0, 0, w, hh);
     for (let i = first; i <= first + n && i < WHITE.length; i++) {
       const m = WHITE[i], x = (i - this.pos) * kw, held = this.held.has(m), lit = this.lit.get(m);
-      g.fillStyle = lit || (held ? '#cfd8dc' : '#f4f1ea');
+      g.fillStyle = lit || (held ? look.held : look.white);
       round(g, x + 0.75, -6, kw - 1.5, hh + 4 - (held ? 0 : 2), 6); g.fill();
       if (!lit && !held) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 1.5, hh - 5, kw - 3, 2.5); }
       const name = this.opts.names === 'all' || m % 12 === 0;
-      if (name) { g.fillStyle = lit ? '#fff' : m % 12 === 0 ? '#5f6368' : '#9aa0a6'; g.font = `600 ${Math.min(13, kw * 0.36)}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(midiName(m, 0, false, m % 12 === 0), x + kw / 2, hh - 12); }
+      if (name) { g.fillStyle = lit ? '#fff' : m % 12 === 0 ? '#5f6368' : '#7d838a'; g.font = `600 ${Math.min(13, kw * 0.36)}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(midiName(m, 0, false, m % 12 === 0), x + kw / 2, hh - 12); }
     }
     for (let i = first; i <= first + n + 1 && i < WHITE.length; i++) {
       const m = WHITE[i] - 1;
@@ -125,11 +126,11 @@ export class Keys {
     }
   }
   #overview(g, w, hh) {
-    const k = w / WHITE.length;
+    const look = skin().keys, k = w / WHITE.length;
     g.clearRect(0, 0, w, hh);
-    g.fillStyle = '#3a3f49'; g.fillRect(0, hh * 0.3, w, hh * 0.4);
-    g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < WHITE.length; i++) if (WHITE[i] === 60) g.fillRect(i * k, hh * 0.15, 2, hh * 0.7);
+    g.fillStyle = look.rail; g.fillRect(0, hh * 0.3, w, hh * 0.4);
+    g.fillStyle = look.middle; for (let i = 0; i < WHITE.length; i++) if (WHITE[i] === 60) g.fillRect(i * k, hh * 0.15, 2, hh * 0.7);
     for (const [m, c] of this.lit) { g.fillStyle = c; g.fillRect(whiteIndex(m) * k, hh * 0.1, Math.max(3, k), hh * 0.8); }
-    g.strokeStyle = '#e8eaed'; g.lineWidth = 1.5; round(g, this.pos * k + 1, 1.5, this.count * k - 2, hh - 3, 4); g.stroke();
+    g.strokeStyle = look.frame; g.lineWidth = 1.5; round(g, this.pos * k + 1, 1.5, this.count * k - 2, hh - 3, 4); g.stroke();
   }
 }

@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>
+/* Light or dark before the first picture. The choice is shared with the app around the game. */
+document.documentElement.dataset.theme = (function () { try { return localStorage.getItem('scoreQuest.theme'); } catch (e) { /* storage is blocked */ } })() ||
+  (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Score Quest</title>
 <meta name="theme-color" content="#0d0f14">
@@ -24,12 +29,29 @@
   --bad: #ef5350;
   --text: #e8eaed;
   --muted: #8b9099;
+  --soft: #d3d7dd;
+  --off: #3a3d45;
+  --on-accent: #06222e;
   --paper: #f4f1ea;
+  --float: rgba(19,22,28,0.98);
+  --shade: rgba(0,0,0,0.45);
+  --gap: #0a0c10;
   --serif: Georgia, 'DejaVu Serif', 'Times New Roman', serif;
   --mono: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, 'SF Mono', Menlo, 'Courier New', monospace;
   --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
   --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px);
+  color-scheme: dark;
 }
+:root[data-theme=light] {
+  --bg: #f6f4ef; --panel: #ffffff; --panel2: #eeebe3; --border: #dcd7cb;
+  --accent: #0465a5; --good: #25702c; --warn: #9e4a00; --bad: #b82621;
+  --text: #1c1f25; --muted: #62666f; --soft: #3d424b; --off: #cdc7ba; --on-accent: #ffffff;
+  --paper: #fffdf7; --float: rgba(255,255,255,0.98); --shade: rgba(60,45,10,0.22); --gap: #aaa394;
+  color-scheme: light;
+}
+/* The clock and battery of an iPhone are white here, so they get a strip of their own. */
+body::before { content: ''; position: fixed; inset: 0 0 auto; height: var(--top); background: var(--bg); z-index: 40; }
+[data-theme=light] body::before { background: var(--accent); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -45,9 +67,12 @@ button, .linkbtn {
   border: 1px solid var(--border); border-radius: 6px;
   padding: 8px 14px; font-size: 13px; cursor: pointer;
 }
-.linkbtn { display: inline-block; text-align: center; text-decoration: none; }
+.linkbtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.ico { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; background: none; border-color: transparent; }
+.ico svg { grid-area: 1 / 1; }
+[data-theme=light] .theme-btn .sun, :root:not([data-theme=light]) .theme-btn .moon { display: none; }
 button:hover, .linkbtn:hover { border-color: var(--accent); }
-button.primary { background: var(--accent); color: #06222e; border-color: var(--accent); font-weight: bold; }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: bold; }
 button:disabled { opacity: 0.4; cursor: default; }
 kbd {
   font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--bg);
@@ -68,7 +93,8 @@ input[type=range] { accent-color: var(--accent); width: 180px; }
 h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: normal; margin: 10px 0 8px; }
 .sub { font-family: var(--serif); color: var(--muted); font-size: 18px; line-height: 1.5; margin-bottom: 30px; }
 .menu { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-.menu button, .menu .linkbtn { width: 270px; padding: 12px; font-size: 14px; }
+.menu button { width: 270px; padding: 14px 12px; font-size: 15px; }
+.corner { position: absolute; z-index: 1; top: calc(8px + var(--top)); left: calc(16px + var(--left)); right: calc(8px + var(--right)); display: flex; align-items: center; }
 .foot { margin-top: 28px; color: var(--muted); font-size: 12px; line-height: 1.8; }
 
 /* ---------- shared top bar ---------- */
@@ -79,6 +105,9 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 }
 .brand { letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-size: 13px; }
 .brand span { color: var(--muted); }
+.topbar .ico { margin-block: -6px; }
+.topbar .theme-btn { margin-right: -8px; }
+.topbar .theme-btn + .ico { margin-left: -12px; margin-right: -8px; }
 .rank { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .rank b { color: var(--warn); font-weight: normal; }
 .xpbar { width: 140px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
@@ -89,7 +118,7 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 #map-scroll { flex: 1; overflow-y: auto; padding: 24px calc(16px + var(--right)) calc(60px + var(--bottom)) calc(16px + var(--left)); }
 #map { max-width: 780px; margin: 0 auto; }
 .banner {
-  font-family: var(--serif); font-size: 16px; line-height: 1.5; color: #d6d9df;
+  font-family: var(--serif); font-size: 16px; line-height: 1.5; color: var(--soft);
   border-left: 3px solid var(--accent); padding: 6px 14px; margin-bottom: 26px;
 }
 .act { margin: 8px 0 30px; }
@@ -105,7 +134,7 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 .node:hover { border-color: var(--accent); transform: translateY(-2px); }
 .node.locked { opacity: 0.42; cursor: default; }
 .node.locked:hover { transform: none; border-color: var(--border); }
-.node.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px rgba(79,195,247,0.18); }
+.node.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px color-mix(in srgb, var(--accent) 18%, transparent); }
 .num {
   width: 46px; height: 46px; border-radius: 50%; flex: none;
   display: flex; align-items: center; justify-content: center;
@@ -119,12 +148,12 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
   font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
   border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; color: var(--muted);
 }
-.badge.read { color: var(--accent); border-color: #2b5d74; }
-.badge.write { color: var(--good); border-color: #3a5e3c; }
-.badge.boss { color: var(--bad); border-color: #6b2a2a; }
-.badge.timed { color: var(--warn); border-color: #6b5226; }
+.badge.read { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
+.badge.write { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--panel)); }
+.badge.boss { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--panel)); }
+.badge.timed { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--panel)); }
 .stars { color: var(--warn); font-size: 18px; letter-spacing: 2px; flex: none; }
-.stars .off { color: #3a3d45; }
+.stars .off { color: var(--off); }
 
 /* ---------- play ---------- */
 #scr-play { padding: 0 var(--right) var(--bottom) var(--left); background: var(--panel); }
@@ -163,7 +192,7 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 #mnemonic { color: var(--muted); font-size: 11px; text-align: right; }
 #earmark { flex: none; font-size: 11px; color: var(--muted); }
 #earmark i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--good); margin-right: 6px; transform: scale(var(--level, 0.6)); }
-#piano { display: block; width: 100%; height: clamp(120px, 23vh, 200px); background: #0a0c10; touch-action: none; cursor: pointer; }
+#piano { display: block; width: 100%; height: clamp(120px, 23vh, 200px); background: var(--gap); touch-action: none; cursor: pointer; }
 #keyhelp {
   display: flex; gap: 18px; flex-wrap: wrap; padding: 6px 14px;
   font-size: 11px; color: var(--muted); background: var(--panel);
@@ -172,8 +201,8 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 #dialog {
   position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
   width: min(880px, 94%); display: flex; gap: 16px; cursor: pointer;
-  background: rgba(19,22,28,0.97); border: 1px solid var(--border); border-radius: 12px;
-  padding: 16px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  background: var(--float); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px 18px; box-shadow: 0 10px 40px var(--shade);
 }
 .portrait {
   width: 66px; height: 66px; border-radius: 50%; flex: none;
@@ -183,6 +212,8 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 }
 .dlg-body { flex: 1; min-width: 0; }
 .who { font-size: 12px; letter-spacing: 0.08em; }
+.who b { color: var(--who); font-weight: normal; }
+[data-theme=light] .who b { color: color-mix(in srgb, var(--who) 40%, #1c1f25); font-weight: bold; }
 .who span { color: var(--muted); margin-left: 8px; }
 .dlg-text { font-family: var(--serif); font-size: 18px; line-height: 1.5; margin-top: 6px; min-height: 54px; }
 .dlg-more { text-align: right; font-size: 11px; color: var(--muted); margin-top: 4px; }
@@ -192,9 +223,10 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 #panel {
   position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
   width: min(780px, 94%); max-height: calc(100% - 30px); overflow-y: auto;
-  background: rgba(19,22,28,0.98); border: 1px solid var(--border); border-radius: 12px;
-  padding: 18px 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  background: var(--float); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; box-shadow: 0 10px 40px var(--shade);
 }
+#panel .theme-btn { position: absolute; top: 10px; right: 10px; }
 #panel.center { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
 .p-kicker { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); }
 .p-title { font-family: var(--serif); font-size: 26px; margin: 4px 0 6px; }
@@ -203,20 +235,20 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 .opt { text-align: left; padding: 10px 12px; font-size: 13px; line-height: 1.4; }
 .opt.right { border-color: var(--good); color: var(--good); }
 .opt.wrong { border-color: var(--bad); color: var(--bad); }
-.why { margin-top: 14px; font-family: var(--serif); font-size: 15.5px; line-height: 1.55; color: #cfd3da; }
+.why { margin-top: 14px; font-family: var(--serif); font-size: 15.5px; line-height: 1.55; color: var(--soft); }
 .why b { color: var(--good); }
 .why b.no { color: var(--bad); }
 .collected { font-size: 22px; margin: 4px 0; color: var(--accent); min-height: 30px; }
 .p-actions { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .res-stars { font-size: 46px; color: var(--warn); letter-spacing: 8px; text-align: center; margin: 4px 0; }
-.res-stars .off { color: #3a3d45; }
+.res-stars .off { color: var(--off); }
 .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 14px 0; }
 .res-grid div {
   background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
   padding: 10px; text-align: center; font-size: 11px; color: var(--muted);
 }
 .res-grid b { display: block; font-size: 21px; color: var(--text); font-weight: normal; margin-bottom: 2px; }
-.p-note { font-family: var(--serif); font-size: 15px; color: #cfd3da; line-height: 1.5; }
+.p-note { font-family: var(--serif); font-size: 15px; color: var(--soft); line-height: 1.5; }
 .p-note b { color: var(--warn); font-weight: normal; }
 
 /* ---------- practice ---------- */
@@ -231,8 +263,9 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 .seg button { border-radius: 0; margin-left: -1px; padding: 6px 12px; font-size: 12px; }
 .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
 .seg button:last-child { border-radius: 0 6px 6px 0; }
-.seg button.on { background: var(--accent); color: #06222e; border-color: var(--accent); position: relative; z-index: 1; }
+.seg button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); position: relative; z-index: 1; }
 #heat { width: 100%; height: 190px; background: var(--paper); border-radius: 8px; display: block; margin-top: 10px; }
+[data-theme=light] :is(#heat, #cx-staff) { box-shadow: 0 0 0 1px var(--border); }
 #weak { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
 #weak b { color: var(--bad); font-weight: normal; }
 
@@ -251,12 +284,12 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 .facts { border-collapse: collapse; margin: 14px 0; font-size: 13px; }
 .facts td { padding: 4px 16px 4px 0; vertical-align: top; }
 .facts td:first-child { color: var(--muted); text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.1em; padding-top: 6px; white-space: nowrap; }
-#codex-detail p { font-family: var(--serif); font-size: 16px; line-height: 1.65; margin: 10px 0; max-width: 700px; color: #d6d9df; }
+#codex-detail p { font-family: var(--serif); font-size: 16px; line-height: 1.65; margin: 10px 0; max-width: 700px; color: var(--soft); }
 #cx-staff { width: 100%; height: 180px; display: block; background: var(--paper); border-radius: 8px; margin: 14px 0 8px; }
 .cx-empty { color: var(--muted); font-family: var(--serif); font-size: 16px; margin-top: 30px; }
 
 /* ---------- settings ---------- */
-#modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
+#modal { position: fixed; inset: 0; background: color-mix(in srgb, #14100a 58%, transparent); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .modal-card {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
   padding: 20px 22px; width: min(600px, 94%); max-height: 90vh; overflow-y: auto;
@@ -272,9 +305,10 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
   .portrait { width: 48px; height: 48px; font-size: 14px; }
   .opt-row .l { width: 100%; }
   .topbar { gap: 8px 10px; }
-  .topbar button, .topbar .linkbtn { padding: 9px 10px; font-size: 12px; }
-  #scr-map .brand, #scr-map .rank .l, .in-app #map-title { display: none; }
-  #scr-map .rank { flex: 1; min-width: 200px; }
+  .topbar button:not(.ico), .topbar .linkbtn { padding: 9px 12px; font-size: 13px; }
+  #scr-map .brand, #scr-map .rank .l, .in-app #map-title, .hall { display: none; }
+  #scr-map .rank { order: 1; flex: 1; min-width: 210px; }
+  #scr-map .stat { order: 2; }
   #scr-map .xpbar { flex: 1; width: auto; }
   .title-box { padding-top: calc(24px + var(--top)); padding-bottom: calc(24px + var(--bottom)); }
   .sub { font-size: 16px; }
@@ -293,6 +327,7 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
   #hud button { padding: 10px 12px; }
   .seg button { padding: 10px 12px; }
   .opt { padding: 13px 12px; }
+  .topbar button:not(.ico), .topbar .linkbtn, .corner .linkbtn, .modal-card button, .p-actions button { min-height: 44px; }
 }
 /* a phone on its side: only show what is needed right now */
 @media (max-height: 480px) {
@@ -316,21 +351,22 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 <!-- ================= title ================= -->
 <section id="scr-title" class="screen">
   <canvas id="title-bg"></canvas>
+  <div class="corner">
+    <a class="linkbtn to-app hidden" href="../index.html" aria-label="Back to the app">&lsaquo; App</a>
+    <span class="spacer"></span>
+    <button class="ico theme-btn"></button>
+    <button class="ico gear" id="btn-settings"></button>
+  </div>
   <div class="title-box">
     <div class="kicker">The Archive of Lost Scores</div>
     <h1>Score Quest</h1>
-    <p class="sub">A grey fog is erasing the great scores of Bach, Mozart and Beethoven.<br>Read the notes. Write them back. Save the music.</p>
+    <p class="sub">Read the notes. Write them back.<br>Save the music.</p>
     <div class="menu">
       <button id="btn-start" class="primary">Begin</button>
       <button id="btn-practice">Practice Hall</button>
       <button id="btn-codex">Codex</button>
-      <button id="btn-settings">Settings</button>
-      <a class="linkbtn to-app hidden" href="../index.html">Back to the app</a>
     </div>
-    <div class="foot" id="title-foot">
-      Play with your computer keyboard, the mouse, or a MIDI keyboard.<br>
-      Two letter rows of your keyboard become piano keys. The keys above them are the black keys.
-    </div>
+    <div class="foot" id="title-foot">Play with your computer keyboard, the mouse or a MIDI keyboard.</div>
   </div>
 </section>
 
@@ -340,12 +376,13 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
     <a class="linkbtn to-app hidden" href="../index.html" aria-label="Back to the app">&lsaquo; App</a>
     <div class="brand">Score<span>&middot;</span>Quest</div>
     <div class="rank"><span class="l">Rank</span> <b id="map-rank"></b><div class="xpbar"><i id="map-xp"></i></div><span id="map-xptext"></span></div>
-    <div class="stat">Stars <b id="map-stars"></b></div>
-    <div class="spacer"></div>
-    <button id="map-practice">Practice Hall</button>
-    <button id="map-codex">Codex</button>
-    <button id="map-settings">Settings</button>
+    <div class="stat"><span style="color:var(--warn)">&#9733;</span> <b id="map-stars" aria-label="Stars"></b></div>
     <button id="map-title">Title</button>
+    <button id="map-practice">Practice<span class="hall"> Hall</span></button>
+    <button id="map-codex">Codex</button>
+    <div class="spacer"></div>
+    <button class="ico theme-btn"></button>
+    <button class="ico gear" id="map-settings"></button>
   </div>
   <div id="map-scroll"><div id="map"></div></div>
 </section>
@@ -386,7 +423,7 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
     <button data-pen="sharp" aria-label="Sharp">&#9839;</button>
     <button data-pen="write" class="primary">Write</button>
   </div>
-  <div id="msgbar"><span id="msg" aria-live="polite"></span><span id="mnemonic"></span><span id="earmark" class="hidden"><i></i>Listening to your piano</span></div>
+  <div id="msgbar"><span id="msg" aria-live="polite"></span><span id="mnemonic"></span><span id="earmark" class="hidden"><i></i>Listening</span></div>
   <canvas id="piano"></canvas>
   <div id="keyhelp"></div>
 </section>
@@ -394,17 +431,17 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 <!-- ================= practice ================= -->
 <section id="scr-practice" class="screen">
   <div class="topbar">
+    <button id="pr-back">&lsaquo; Back <kbd>Esc</kbd></button>
     <div class="brand">Practice<span>&middot;</span>Hall</div>
     <div class="spacer"></div>
-    <button id="pr-back">Back <kbd>Esc</kbd></button>
+    <button class="ico theme-btn"></button>
   </div>
   <div id="practice-body">
     <div class="wrap">
-      <h2>Practice Hall</h2>
-      <p>Endless drills with no story. The hall remembers every note you read. Notes you miss or read slowly come back more often.</p>
+      <p>Notes you miss come back more often.</p>
       <div id="pr-opts"></div>
       <div class="p-actions" style="justify-content:flex-start"><button class="primary" id="pr-start">Start drill <kbd>Enter</kbd></button></div>
-      <h2 style="margin-top:28px;font-size:20px">Your note map</h2>
+      <h2 style="margin-top:28px;font-size:20px">Your notes</h2>
       <canvas id="heat"></canvas>
       <div id="weak"></div>
     </div>
@@ -414,9 +451,10 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 <!-- ================= codex ================= -->
 <section id="scr-codex" class="screen">
   <div class="topbar">
+    <button id="cx-back">&lsaquo; Back <kbd>Esc</kbd></button>
     <div class="brand">The<span>&middot;</span>Codex</div>
     <div class="spacer"></div>
-    <button id="cx-back">Back <kbd>Esc</kbd></button>
+    <button class="ico theme-btn"></button>
   </div>
   <div id="codex-body">
     <div id="codex-list"></div>
@@ -428,13 +466,14 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 9vw, 88px); font-weight: 
 <div id="modal" class="hidden">
   <div class="modal-card">
     <h2>Settings</h2>
+    <div class="opt-row"><span class="l">Appearance</span><div class="seg" id="set-theme"></div></div>
     <div class="opt-row"><span class="l">Volume</span><input type="range" id="set-volume" min="0" max="1" step="0.05"></div>
-    <div class="opt-row"><span class="l">Note names on keys</span><div class="seg" id="set-labels"></div></div>
-    <div class="opt-row" id="row-keycaps"><span class="l">Computer keys on piano</span><div class="seg" id="set-keycaps"></div></div>
+    <div class="opt-row"><span class="l">Note names</span><div class="seg" id="set-labels"></div></div>
+    <div class="opt-row" id="row-keycaps"><span class="l">Computer keys</span><div class="seg" id="set-keycaps"></div></div>
     <div class="opt-row" id="row-layout"><span class="l">Keyboard layout</span><div class="seg" id="set-layout"></div></div>
     <div class="opt-row" id="row-ear"><span class="l">Real piano</span><div class="seg" id="set-ear"></div><span id="ear-status"></span></div>
     <div class="opt-row" id="row-midi"><span class="l">MIDI keyboard</span><button id="set-midi">Connect</button><span id="midi-status"></span></div>
-    <div class="opt-row"><span class="l">Progress</span><button id="set-reset">Reset all progress</button></div>
+    <div class="opt-row"><span class="l">Progress</span><button id="set-reset">Erase</button></div>
     <div class="p-actions"><button class="primary" id="set-close">Close <kbd>Esc</kbd></button></div>
   </div>
 </div>
@@ -459,6 +498,40 @@ const CLEF_BOTTOM = { treble: 30, bass: 18 };      // diatonic step of the botto
 const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const AS_FILE = location.protocol === 'file:';
 const say = (computer, touch) => TOUCH ? touch : computer;
+
+/* Light and dark. The choice is shared with the app around the game, see js/ui/theme.js. */
+const Theme = { key: 'scoreQuest.theme', device: matchMedia('(prefers-color-scheme: light)'), choice: 'auto' };
+const isLight = () => document.documentElement.dataset.theme === 'light';
+const tint = (dark, light) => isLight() ? light : dark;
+function readTheme() {
+  try { Theme.choice = localStorage.getItem(Theme.key) || 'auto'; } catch (e) { /* storage is blocked */ }
+  applyTheme();
+}
+function setTheme(choice) {
+  Theme.choice = choice;
+  try { if (choice === 'auto') localStorage.removeItem(Theme.key); else localStorage.setItem(Theme.key, choice); } catch (e) { /* lasts until the page is closed */ }
+  applyTheme();
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = Theme.choice === 'auto' ? (Theme.device.matches ? 'light' : 'dark') : Theme.choice;
+  document.querySelector('meta[name=theme-color]').content = tint('#0d0f14', '#f6f4ef');
+  if (Screens.current === 'scr-practice') renderHeat();         // everything else is drawn anew on every frame
+  refreshSettings();
+}
+const drawing = (cls, inner) => '<svg class="' + cls + '" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+const SUN = drawing('sun', '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>');
+const MOON = drawing('moon', '<path d="M20 14.3A8.3 8.3 0 0 1 9.7 4a8.3 8.3 0 1 0 10.3 10.3z"/>');
+const GEAR = drawing('', '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.7M12 18.5v2.7M2.8 12h2.7M18.5 12h2.7M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/><circle cx="12" cy="12" r="6.6"/>');
+const THEME_BUTTON = '<button class="ico theme-btn" title="Light or dark" aria-label="Light or dark">' + SUN + MOON + '</button>';
+function wireTheme() {
+  document.querySelectorAll('.theme-btn').forEach(b => { b.outerHTML = THEME_BUTTON; });
+  document.addEventListener('click', e => { if (e.target.closest('.theme-btn')) setTheme(isLight() ? 'dark' : 'light'); });
+  document.querySelectorAll('.gear').forEach(b => { b.innerHTML = GEAR; b.title = 'Settings'; b.setAttribute('aria-label', b.title); });
+  if (Theme.device.addEventListener) Theme.device.addEventListener('change', applyTheme);
+  window.addEventListener('storage', e => { if (e.key === Theme.key) readTheme(); });
+  window.addEventListener('pageshow', readTheme);
+  readTheme();
+}
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mod = (a, n) => ((a % n) + n) % n;
@@ -590,10 +663,10 @@ const PROLOGUE = [
 ];
 
 const ACTS = [
-  { title: 'Act I: The Treble Clef', sub: 'Vienna and Köthen. Lines, spaces, and your first ledger lines.' },
-  { title: 'Act II: Bass Clef and Key Signatures', sub: 'Low notes, sharps and flats that last the whole piece.' },
-  { title: 'Act III: Accidentals and the Clock', sub: 'Sharps that come and go. Two staves at once. A ticking timer.' },
-  { title: 'Act IV: The Silence', sub: 'Everything you learned, as fast as you can read it.' },
+  { title: 'Act I: The Treble Clef', sub: 'Lines, spaces and the first ledger lines' },
+  { title: 'Act II: Bass Clef and Key Signatures', sub: 'Low notes, sharps and flats' },
+  { title: 'Act III: Accidentals and the Clock', sub: 'Two staves at once, and a ticking timer' },
+  { title: 'Act IV: The Silence', sub: 'Everything, as fast as you can read it' },
 ];
 
 const LEVELS = [
@@ -1423,7 +1496,7 @@ function prefixWidth(cfg) {
 const Particles = [];
 
 function renderStaff(ctx, W, H, v, now) {
-  ctx.fillStyle = '#f4f1ea';
+  ctx.fillStyle = tint('#f4f1ea', '#fffdf7');
   ctx.fillRect(0, 0, W, H);
   const band = H * (v.band || 1);
   const grand = v.cfg.clefs.length > 1;
@@ -1785,7 +1858,7 @@ function pickWindow(it, a, b, n) {
 function renderPiano(cv, now) {
   const { ctx, w, h } = fitCanvas(cv);
   if (!w) return;                                  // hidden on small screens while it is not needed
-  ctx.fillStyle = '#0a0c10'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = tint('#0a0c10', '#aaa394'); ctx.fillRect(0, 0, w, h);
   movePiano(w);
   const n = Piano.count, scroll = Piano.scroll, base = currentBase();
   const lo = whiteMidi(Piano.first), hi = whiteMidi(Piano.first + n - 1);
@@ -1795,9 +1868,9 @@ function renderPiano(cv, now) {
   for (let m = 21; m <= 108; m++) if (!isBlack(m)) all.push(m);
   const sw = (w - 16) / all.length;
   all.forEach((m, i) => {
-    ctx.fillStyle = m >= lo && m <= hi ? '#4fc3f7' : '#2f333c';
+    ctx.fillStyle = m >= lo && m <= hi ? tint('#4fc3f7', '#0465a5') : tint('#2f333c', '#e2ddd1');
     ctx.fillRect(8 + i * sw, 5, Math.max(1, sw - 1), 9);
-    if (m === 60) { ctx.fillStyle = '#ffb74d'; ctx.fillRect(8 + i * sw, 16, Math.max(1, sw - 1), 3); }
+    if (m === 60) { ctx.fillStyle = tint('#ffb74d', '#7a3800'); ctx.fillRect(8 + i * sw, 16, Math.max(1, sw - 1), 3); }
   });
 
   const ky = 24, kh = h - ky - 4;
@@ -1916,7 +1989,7 @@ function onMidiMessage(e) {
    The ear belongs to the rest of the app. Browsers do not load modules for a page that was
    opened as a file, so the game has to work without it. */
 
-const Ear = { on: false, opening: false, mic: null, ear: null, note: null, at: -1, status: '' };
+const Ear = { on: false, opening: false, mic: null, ear: null, note: null, status: '' };
 const earPossible = () => !AS_FILE && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const earWanted = () => Save.settings.mic && earPossible() && Screens.current === 'scr-play' && Game.def.mode === 'read' && !document.hidden;
 
@@ -1927,17 +2000,22 @@ async function startEar() {
     const [{ Mic }, { PianoEar }] = await Promise.all([import('../js/audio/mic.js'), import('../js/core/ear.js')]);
     ensureAudio();
     if (!Ear.mic) Ear.mic = new Mic({ get ctx() { return Snd.ctx; }, get now() { return Snd.ctx.currentTime; }, start: async () => { ensureAudio(); }, route: audioRoute });
+    Ear.status = '';
     await Ear.mic.start({ headphones: true });
-    if (!Ear.ear || Ear.ear.sampleRate !== Ear.mic.sampleRate) Ear.ear = new PianoEar(Ear.mic.sampleRate);
-    Ear.ear.reset();
-    Object.assign(Ear, { on: true, note: null, at: -1, status: '' });
-    Ear.mic.onlost = () => { stopEar(); setMsg('The microphone was switched off.', 'bad'); };
+    if (Ear.mic.open) {
+      if (!Ear.ear || Ear.ear.sampleRate !== Ear.mic.sampleRate) Ear.ear = new PianoEar(Ear.mic.sampleRate);
+      Ear.ear.reset();
+      Object.assign(Ear, { on: true, note: null });
+      Ear.mic.onlost = () => { stopEar(); setMsg('The microphone was switched off.', 'bad'); };
+    }
   } catch (e) {
     Ear.status = e.message || 'The microphone could not be opened.';
     setMsg(Ear.status, 'bad');
   }
   Ear.opening = false;
-  if (Ear.on && !earWanted()) stopEar();           // left the level while the permission question was open
+  // The level may have been left, and another one started, while the permission question was open.
+  if (Ear.on && !earWanted()) stopEar();
+  else if (!Ear.on && !Ear.status && earWanted()) return startEar();
   showEar();
 }
 function stopEar() { if (Ear.mic) Ear.mic.stop(); Ear.on = false; showEar(); }
@@ -1947,15 +2025,12 @@ function earTick() {
   if (!Ear.on || Game.paused) return;
   const it = Game.phase === 'play' && !Dlg.active ? curItem() : null;
   if (it !== Ear.note) { Ear.note = it; Ear.ear.expect(it ? [it.pitch.midi] : []); }
-  const t = Snd.ctx.currentTime;
-  if (t - Ear.at < 0.0135 && t >= Ear.at) return;  // the ear is tuned to about 60 looks per second
-  const f = Ear.mic.read();
-  if (!f) return;
-  Ear.at = f.t;
-  const events = Ear.ear.push(f.x, f.t);
+  for (const f of Ear.mic.looks(Ear.ear.size)) {
+    const events = Ear.ear.push(f.x, f.t);
+    if (f.t >= Snd.busy) for (const e of events) noteInput(e.midi, true);       // otherwise the game itself is making a sound
+    if (!Ear.on) return;                           // that note ended the level
+  }
   document.getElementById('earmark').style.setProperty('--level', (0.6 + Math.min(1, Math.sqrt((Ear.ear.rms || 0) * 6))).toFixed(2));
-  if (f.t < Snd.busy) return;                      // the game itself is making a sound
-  for (const e of events) noteInput(e.midi, true);
 }
 
 /* Someone at a real piano does not touch the screen, so it must not go dark. */
@@ -2052,7 +2127,7 @@ function beginPlay() {
   Game.phase = 'play';
   Game.cur = 0;
   enterNote();
-  setMsg(Game.def.mode === 'write' ? say('Write each note on the staff. Up/Down moves the pen, Enter writes.', 'Slide on the page to move the pen, then tap Write.') : 'Play the glowing note.', 'info');
+  setMsg(Game.def.mode === 'write' ? say('Up and Down move the pen, Enter writes.', 'Slide on the page, then tap Write.') : 'Play the glowing note.', 'info');
   setKeyHelp();
   updateHud();
 }
@@ -2275,7 +2350,7 @@ function finishPlay() {
   const def = Game.def;
   if (def.practice) { fanfare(); showPracticeResults(); return; }
   if (!def.bpm) { fanfare(); afterReplay(); return; }
-  setMsg('The ink is back. Listen to the restored music. ' + say('(Enter skips)', '(Tap the page to skip)'), 'good');
+  setMsg('The ink is back. ' + say('Enter skips.', 'Tap the page to skip.'), 'good');
   playExcerpt(Game.view, Game.items, def.bpm, afterReplay);
 }
 
@@ -2297,8 +2372,7 @@ function fail() {
   showPanel(
     '<div class="p-kicker">' + (def.finale ? 'The Silence holds' : 'Out of hearts') + '</div>' +
     '<div class="p-title">' + (def.finale ? 'The page goes quiet...' : 'The trolls trampled the score') + '</div>' +
-    '<p class="p-note">You restored <b>' + Game.cur + '</b> of ' + Game.notes.length + ' notes. Every try makes your reading faster. ' +
-    'Notes you miss come back more often in the Practice Hall.</p>' +
+    '<p class="p-note">You restored <b>' + Game.cur + '</b> of ' + Game.notes.length + ' notes.</p>' +
     '<div class="p-actions"><button id="f-map">Map <kbd>Esc</kbd></button><button class="primary" id="f-retry">Try again <kbd>Enter</kbd></button></div>', true);
   document.getElementById('f-map').onclick = toMap;
   document.getElementById('f-retry').onclick = () => startLevel(def);
@@ -2423,14 +2497,14 @@ function showResults() {
     '<div class="p-kicker">Score restored</div><div class="p-title">' + def.title + '</div>' +
     '<div class="res-stars">' + starsHtml(stars) + '</div>' +
     '<div class="res-grid">' +
-      '<div><b>' + Math.round(acc * 100) + '%</b>first-try notes</div>' +
+      '<div><b>' + Math.round(acc * 100) + '%</b>first try</div>' +
       '<div><b>' + Game.best + '</b>best combo</div>' +
       '<div><b>' + avg + '</b>avg per note</div>' +
       (nq ? '<div><b>' + Game.analysis.right + '/' + nq + '</b>analysis</div>' : '') +
       (def.lives ? '<div><b>' + Game.lives + '/' + Game.maxLives + '</b>hearts left</div>' : '') +
       '<div><b>+' + xp + '</b>XP</div>' +
     '</div>' + notes +
-    '<p class="p-note" style="color:var(--muted);font-size:13px">Stars: 3 for 95% first-try notes, 2 for 80%. Hints and wrong notes cost first-try credit.</p>' +
+    '<p class="p-note" style="color:var(--muted);font-size:13px">3 stars: 95% right on the first try. 2 stars: 80%.</p>' +
     '<div class="p-actions"><button id="r-again">Play again</button><button class="primary" id="r-next">Continue <kbd>Enter</kbd></button></div>', true);
   document.getElementById('r-again').onclick = () => startLevel(def);
   document.getElementById('r-next').onclick = resultsContinue;
@@ -2455,7 +2529,7 @@ function pause() {
   const practice = Game.def.practice;
   Game._panelBefore = document.getElementById('panel').innerHTML;
   Game._panelWasHidden = document.getElementById('panel').classList.contains('hidden');
-  showPanel('<div class="p-kicker">Paused</div><div class="p-title">' + Game.def.title + '</div>' +
+  showPanel(THEME_BUTTON + '<div class="p-kicker">Paused</div><div class="p-title">' + Game.def.title + '</div>' +
     '<div class="p-actions">' +
     (practice ? '<button id="p-finish">Finish session</button>' : '<button id="p-map">Leave to map</button>') +
     '<button id="p-restart">Restart</button><button class="primary" id="p-resume">Resume <kbd>Esc</kbd></button></div>', true);
@@ -2521,7 +2595,7 @@ function genNotes(n, start, opt) {
 
 const PRACTICE_OPTS = [
   ['clef', 'Clef', [['treble', 'Treble'], ['bass', 'Bass'], ['grand', 'Grand staff']]],
-  ['mode', 'Task', [['read', 'Read: play it'], ['write', 'Write: place it']]],
+  ['mode', 'Task', [['read', 'Read'], ['write', 'Write']]],
   ['key', 'Key signature', [[0, 'C'], [1, 'G'], [2, 'D'], [3, 'A'], [-1, 'F'], [-2, 'B' + FL], [-3, 'E' + FL], ['rnd', 'Random']]],
   ['range', 'Range', [['staff', 'On the staff'], ['ledger', '+ ledger lines']]],
   ['acc', 'Accidentals', [[0, 'None'], [0.25, 'Some'], [0.5, 'Many']]],
@@ -2606,16 +2680,15 @@ function weakList(n) {
 }
 function weakText(n) {
   const w = weakList(n);
-  if (!w.length) return 'No weak spots yet. Keep reading and the hall will find them.';
-  return 'Weakest positions: ' + w.map(r => '<b>' + LETTERS[mod(r.dia, 7)].toUpperCase() + Math.floor(r.dia / 7) + '</b> (' +
-    r.clef + ', ' + r.miss + ' of ' + r.n + ' missed)').join(', ') + '.';
+  if (!w.length) return 'No weak spots yet.';
+  return 'Hardest for you: ' + w.map(r => '<b>' + LETTERS[mod(r.dia, 7)].toUpperCase() + Math.floor(r.dia / 7) + '</b> (' + r.clef + ')').join(', ');
 }
 
 function renderHeat() {
   const cv = document.getElementById('heat');
   if (!cv.clientWidth) return;
   const { ctx, w, h } = fitCanvas(cv);
-  ctx.fillStyle = '#f4f1ea'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = tint('#f4f1ea', '#fffdf7'); ctx.fillRect(0, 0, w, h);
   G = clamp(Math.min(h / 17, w / 70), 5, 10);
   const half = w / 2;
   ['treble', 'bass'].forEach((clef, s) => {
@@ -2638,7 +2711,7 @@ function renderHeat() {
   });
   ctx.font = '11px "DejaVu Sans", sans-serif';
   ctx.fillStyle = '#6d675a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('green: 90%+ first try   amber: 70%+   red: below   grey: not seen yet', G, h - 8);
+  ctx.fillText('green 90%+    amber 70%+    red below    grey new', G, h - 8, w - 2 * G);
   document.getElementById('weak').innerHTML = weakText(6);
 }
 
@@ -2660,7 +2733,7 @@ function showLine() {
   const c = CAST[who];
   const p = document.getElementById('dlg-portrait');
   p.textContent = c.init; p.style.background = c.color;
-  document.getElementById('dlg-who').innerHTML = '<span style="color:' + c.color + ';margin:0">' + c.name + '</span><span>' + c.role + '</span>';
+  document.getElementById('dlg-who').innerHTML = '<b style="--who:' + c.color + '">' + c.name + '</b><span>' + c.role + '</span>';
   Dlg.full = text; Dlg.shown = -1; Dlg.t0 = performance.now();
   Dlg.awaitKey = !!(opt && opt.key);
   const more = document.getElementById('dlg-more');
@@ -2810,8 +2883,8 @@ function renderMap() {
   const banner = document.createElement('div');
   banner.className = 'banner';
   banner.textContent = Save.finished
-    ? 'Every score is safe. Replay any level for three stars, or train in the Practice Hall.'
-    : 'Each score is a level. Restore it with at least one star to open the next. Stars come from reading accurately on the first try.';
+    ? 'Every score is safe. Can you get all the stars?'
+    : 'One star opens the next score.';
   map.appendChild(banner);
   let nextShown = false;
   ACTS.forEach((act, a) => {
@@ -2832,10 +2905,9 @@ function renderMap() {
       if (lv.boss) badges.push('<span class="badge boss">boss</span>');
       node.innerHTML =
         '<div class="num" style="background:' + c.color + '">' + (i + 1) + '</div>' +
-        '<div class="info"><div class="t">' + (unlocked ? lv.title : 'Locked score') + '</div>' +
-        '<div class="s">' + c.name + '  ·  ' + lv.place + ', ' + lv.year + '</div>' +
-        '<div class="badges">' + badges.join('') + '</div></div>' +
-        '<div class="stars">' + starsHtml(rec.stars || 0) + '</div>';
+        '<div class="info"><div class="t">' + (unlocked ? lv.title : 'Locked') + '</div>' +
+        '<div class="s">' + c.name + (unlocked ? '  ·  ' + lv.place + ', ' + lv.year : '') + '</div>' +
+        (unlocked ? '<div class="badges">' + badges.join('') + '</div></div><div class="stars">' + starsHtml(rec.stars || 0) + '</div>' : '</div>');
       if (unlocked) node.onclick = () => startLevel(lv);
       sec.appendChild(node);
     });
@@ -2864,7 +2936,7 @@ function renderCodex() {
   }
   const det = document.getElementById('codex-detail');
   if (!Codex.sel) {
-    det.innerHTML = '<h2>The Codex</h2><p class="cx-empty">Every score you restore writes an entry here: who wrote it, when, and what makes it tick. Restore your first score to begin.</p>';
+    det.innerHTML = '<h2>The Codex</h2><p class="cx-empty">Restore a score to read its story here.</p>';
     Codex.view = null;
     return;
   }
@@ -2891,7 +2963,8 @@ function closeSettings() { document.getElementById('modal').classList.add('hidde
 function refreshSettings() {
   const S = Save.settings;
   document.getElementById('set-volume').value = S.volume;
-  buildSeg(document.getElementById('set-labels'), [['auto', 'Story decides'], ['always', 'Always'], ['never', 'Never']], S.labels,
+  buildSeg(document.getElementById('set-theme'), [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], Theme.choice, setTheme);
+  buildSeg(document.getElementById('set-labels'), [['auto', 'Auto'], ['always', 'Always'], ['never', 'Never']], S.labels,
     v => { S.labels = v; writeSave(); refreshSettings(); });
   buildSeg(document.getElementById('set-keycaps'), [[true, 'Show'], [false, 'Hide']], S.keycaps,
     v => { S.keycaps = v; writeSave(); refreshSettings(); });
@@ -2899,7 +2972,7 @@ function refreshSettings() {
     v => { S.layout = v; writeSave(); refreshSettings(); });
   buildSeg(document.getElementById('set-ear'), [[false, 'Off'], [true, 'Microphone']], S.mic,
     v => { S.mic = v; Ear.status = ''; writeSave(); if (v) startEar(); else stopEar(); refreshSettings(); });
-  document.getElementById('ear-status').textContent = Ear.status || (S.mic ? 'Put the phone or computer near the piano.' : '');
+  document.getElementById('ear-status').textContent = Ear.status || (S.mic ? 'Put this device near the piano.' : '');
   document.getElementById('midi-status').textContent = Midi.status;
 }
 
@@ -2911,8 +2984,8 @@ const TitleNotes = [];
 function renderTitle(now) {
   const cv = document.getElementById('title-bg');
   const { ctx, w, h } = fitCanvas(cv);
-  ctx.fillStyle = '#0d0f14'; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(79,195,247,0.07)'; ctx.lineWidth = 1;
+  ctx.fillStyle = tint('#0d0f14', '#f6f4ef'); ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = tint('rgba(79,195,247,0.07)', 'rgba(4,101,165,0.12)'); ctx.lineWidth = 1;
   for (let s = 0; s < 3; s++) {
     const top = h * (0.18 + s * 0.3);
     for (let i = 0; i < 5; i++) {
@@ -2933,7 +3006,7 @@ function renderTitle(now) {
     n.y -= n.v;
     if (n.y < -40) { n.y = h + 40; n.x = Math.random() * w; }
     const fade = clamp(n.y / h, 0, 1);
-    ctx.fillStyle = 'rgba(232,234,237,' + (n.a * fade) + ')';
+    ctx.fillStyle = 'rgba(' + tint('232,234,237,', '28,31,37,') + (n.a * fade) + ')';
     ctx.font = n.s + 'px "DejaVu Sans", sans-serif';
     ctx.fillText(n.ch, n.x + Math.sin(now / 1200 + n.ph) * 12, n.y);
   }
@@ -3130,7 +3203,7 @@ function init() {
   on('set-close', closeSettings);
   on('set-midi', connectMidi);
   on('set-reset', () => {
-    if (!confirm('Erase all stars, XP and note statistics?')) return;
+    if (!confirm('Erase all progress in the quest?')) return;
     const settings = Save.settings;
     Save = freshSave(); Save.settings = settings; writeSave();
     closeSettings(); show('scr-title');
@@ -3153,11 +3226,12 @@ function init() {
   document.getElementById('row-midi').classList.toggle('hidden', TOUCH && !navigator.requestMIDIAccess);
   document.getElementById('row-keycaps').classList.toggle('hidden', TOUCH);
   document.getElementById('row-layout').classList.toggle('hidden', TOUCH);
-  if (TOUCH) document.getElementById('title-foot').textContent = 'Play on the screen, or on a real piano: the microphone can listen. Turn it on in Settings.';
+  if (TOUCH) document.getElementById('title-foot').textContent = 'Have a piano? Turn on the microphone in the settings.';
 
   if (Save.settings.midi && navigator.requestMIDIAccess) {
     navigator.permissions && navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connectMidi(); }).catch(() => {});
   }
+  wireTheme();
   show('scr-title');
   requestAnimationFrame(frame);
 }

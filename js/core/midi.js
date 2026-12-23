@@ -1,6 +1,9 @@
 /* Standard MIDI files: reading and writing. */
 
 import { finish, near } from './song.js';
+import { clamp } from './theory.js';
+
+const MAX_BEATS = 24000, MAX_NOTES = 60000, MAX_BARS = 4000;           // beyond that a file is damaged, or no song
 
 const text = (b, p, n) => { try { return new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(p, p + n)); } catch { return new TextDecoder('latin1').decode(b.subarray(p, p + n)); } };
 
@@ -23,7 +26,7 @@ export function readMidi(buffer) {
     if (id !== 'MTrk') { p = end; ti--; continue; }
     const track = { name: '', notes: [], lyrics: [], programs: {} }, open = new Map();
     let tick = 0, status = 0;
-    const vlq = () => { let v = 0, c; do { c = b[p++]; v = (v << 7) | (c & 0x7f); } while (c & 0x80 && p < end); return v; };
+    const vlq = () => { let v = 0; for (let i = 0; i < 4 && p < end; i++) { const c = b[p++]; v = (v << 7) | (c & 0x7f); if (!(c & 0x80)) break; } return v; };
     while (p < end) {
       tick += vlq();
       const beat = tick / division;
@@ -32,17 +35,20 @@ export function readMidi(buffer) {
         const type = b[p++], n = vlq(), at = p;
         p += n;
         status = 0;
-        if (type === 0x2f) break;
+        if (type === 0x2f || p > end) break;
         if (type === 0x03) { const s = text(b, at, n).replace(/\0/g, '').trim(); if (!track.name) track.name = s; if (ti === 0 && !title) title = s; }
         else if ((type === 0x05 || type === 0x01) && n) track.lyrics.push({ beat, text: text(b, at, n), lyric: type === 0x05 });
-        else if (type === 0x51 && n === 3) tempos.push({ beat, bpm: 6e7 / ((b[at] << 16) | (b[at + 1] << 8) | b[at + 2]) });
-        else if (type === 0x58 && n >= 2 && b[at]) times.push({ beat, num: b[at], den: 2 ** b[at + 1] });
-        else if (type === 0x59 && n >= 2) keys.push({ beat, sf: dv.getInt8(at), minor: b[at + 1] === 1 });
+        else if (type === 0x51 && n === 3) { const us = (b[at] << 16) | (b[at + 1] << 8) | b[at + 2]; if (us) tempos.push({ beat, bpm: clamp(6e7 / us, 5, 999) }); }
+        else if (type === 0x58 && n >= 2 && b[at] && b[at] <= 64 && b[at + 1] <= 6) times.push({ beat, num: b[at], den: 2 ** b[at + 1] });
+        else if (type === 0x59 && n >= 2) { const sf = b[at] << 24 >> 24; if (Math.abs(sf) <= 7) keys.push({ beat, sf, minor: b[at + 1] === 1 }); }
         continue;
       }
       if (status === 0xf0 || status === 0xf7) { p += vlq(); status = 0; continue; }
       if (status < 0x80) { p++; continue; }                      // stray data byte
+      if (status > 0xf0) { status = 0; continue; }
       const kind = status & 0xf0, ch = status & 15, d1 = b[p++], d2 = kind === 0xc0 || kind === 0xd0 ? 0 : b[p++];
+      if (p > end) break;
+      if (d1 > 127 || d2 > 127) continue;                        // damaged
       if (kind === 0xc0) { if (!(ch in track.programs)) track.programs[ch] = d1; }
       else if (kind === 0x90 && d2 > 0) {
         const key = ch * 128 + d1;
@@ -84,7 +90,12 @@ export function songFromMidi(buffer, name = 'MIDI file') {
     }
   });
   if (!parts.some(p => p.role !== 'drums' && p.notes.length)) throw new Error('This MIDI file contains no notes.');
-  const tempos = tidy(m.tempos), times = tidy(m.times), keys = tidy(m.keys);
+  const all = parts.flatMap(p => p.notes), last = all.reduce((a, n) => Math.max(a, n.beat + n.dur), 0);
+  if (all.length > MAX_NOTES) throw new Error('This MIDI file has too many notes for this app.');
+  if (last > MAX_BEATS) throw new Error('This MIDI file is damaged, or far too long.');
+  const tempos = tidy(m.tempos), keys = tidy(m.keys);
+  let times = tidy(m.times);
+  if (times.reduce((a, t, i) => a + Math.max(0, (times[i + 1]?.beat ?? last) - t.beat) * t.den / t.num / 4, 0) > MAX_BARS) times = [];
   if (!tempos.length || tempos[0].beat > 0.01) tempos.unshift({ beat: 0, bpm: tempos[0]?.bpm ?? 120 });
   if (!times.length || times[0].beat > 0.01) times.unshift({ beat: 0, num: 4, den: 4 });
   // A short first bar written as its own time signature is a pickup.

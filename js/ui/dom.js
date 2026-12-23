@@ -20,7 +20,10 @@ function add(el, kids) { for (const k of kids) { if (Array.isArray(k)) add(el, k
 export const clear = el => { el.textContent = ''; return el; };
 
 const P = {
-  today: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>',
+  today: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.800v4M16 2.800v4M9 15.200l2.200 2.200 3.900-4.200"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>', moon: '<path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/>',
+  note: '<ellipse cx="8.500" cy="17.500" rx="3.300" ry="2.600"/><path d="M11.800 17.500V4.500c1.200 2.700 4.700 2.700 4.700 6.500"/>', steps: '<ellipse cx="6.500" cy="17.500" rx="2.900" ry="2.300"/><ellipse cx="17.500" cy="7.500" rx="2.900" ry="2.300"/><path d="M9.800 14.500l4.400-4M11 10.500h3.200v3.200"/>', chord: '<ellipse cx="9" cy="18" rx="3" ry="2.200"/><ellipse cx="9" cy="13" rx="3" ry="2.200"/><ellipse cx="9" cy="8" rx="3" ry="2.200"/><path d="M12 18V3.500"/>',
+  medal: '<circle cx="12" cy="14.500" r="6"/><path d="M8.700 9.500L5.500 3h5L12 6.500 13.500 3h5l-3.200 6.500M12 12v5"/>', shield: '<path d="M12 3l7.500 2.700v5.600c0 4.700-3.100 7.900-7.500 9.700-4.400-1.800-7.500-5-7.500-9.700V5.700z"/>',
   play: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9 19.5v-6M15 19.5v-6"/><path d="M7.4 4.5h3.2v9H7.4zM13.4 4.5h3.2v9h-3.2z" fill="currentColor" stroke="none"/>',
   listen: '<path d="M7 10a5.2 5.2 0 1 1 10.3.9c-.4 2-2 2.900-2.700 4.400-.7 1.500-.4 3.200-1.900 4.300-1.600 1.100-3.700.4-4.300-1.300"/><path d="M9.800 10.300a2.300 2.300 0 0 1 4.500-.3c.1 1.300-1.300 1.700-1.900 2.700"/><path d="M4 6.500a9 9 0 0 0 0 7"/>',
   sing: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M8.500 21h7"/>',
@@ -48,8 +51,9 @@ export const iconButton = (ico, label, onclick, cls = '') => h('button', { type:
 /** A row of choices where one is active. */
 export function segmented(options, value, onchange, label) {
   const el = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label });
-  const draw = v => { clear(el); for (const [id, text] of options) el.append(h('button', { type: 'button', role: 'radio', 'aria-checked': String(id === v), class: id === v ? 'on' : '', onclick: () => { if (id !== v) { draw(id); onchange(id); } } }, text)); };
-  draw(value); el.set = draw;
+  const all = options.map(([id, text]) => [id, h('button', { type: 'button', role: 'radio', onclick: () => { if (id !== value) { draw(id); onchange(id); } } }, text)]);
+  const draw = v => { value = v; for (const [id, b] of all) { b.setAttribute('aria-checked', String(id === v)); b.classList.toggle('on', id === v); } };
+  draw(value); put(el, all.map(x => x[1])); el.set = draw;
   return el;
 }
 export function toggle(label, value, onchange, hint) {
@@ -57,21 +61,30 @@ export function toggle(label, value, onchange, hint) {
   return h('label', { class: 'toggle' }, h('span', null, label, hint && h('small', null, hint)), input, h('i'));
 }
 
+/** Fill `el` anew without losing the place: neither the scroll position nor the focus. */
+export function refill(el, ...kids) {
+  const list = () => [...el.querySelectorAll('button, input, summary, a')], box = el.closest('.modal'), y = box?.scrollTop, at = list().indexOf(document.activeElement);
+  put(clear(el), ...kids);
+  if (box) box.scrollTop = y;
+  if (at >= 0) list()[at]?.focus({ preventScroll: true });
+  return el;
+}
+
 let toastTimer;
 export function toast(text, ms = 2600) {
   document.querySelector('.toast')?.remove();
-  const el = h('div', { class: 'toast', role: 'status' }, text);
+  const el = h('div', { class: 'toast', role: 'status', onclick: () => el.remove() }, text);
   document.body.append(el);
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), ms);
 }
 
-/** Bottom sheet. Returns { el, close }. `onclose` runs however it is dismissed. */
-export function modal(content, { onclose, cls = '', dismiss = true } = {}) {
-  const box = h('div', { class: 'modal ' + cls, role: 'dialog', 'aria-modal': 'true', tabindex: '-1' }, content), back = h('div', { class: 'scrim' }, box), was = document.activeElement;
+/** Bottom sheet, with a title row if there is a `title`. Returns { el, close }. `onclose` runs however it is dismissed. */
+export function modal(content, { onclose, title = null, extra = null, tone = null } = {}) {
+  const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, 'data-tone': tone, tabindex: '-1' }, title && h('header', { class: 'modal-head' }, h('h2', null, title), extra, iconButton('close', 'Close', () => close())), content), back = h('div', { class: 'scrim' }, box), was = document.activeElement;
   let open = true;
   const close = () => { if (!open) return; open = false; back.classList.add('out'); setTimeout(() => back.remove(), 180); document.removeEventListener('keydown', key); was?.focus?.({ preventScroll: true }); onclose?.(); };
-  const key = e => { if (e.key === 'Escape' && dismiss) close(); };
-  back.addEventListener('click', e => { if (e.target === back && dismiss) close(); });
+  const key = e => { if (e.key === 'Escape') close(); };
+  back.addEventListener('click', e => { if (e.target === back) close(); });
   document.addEventListener('keydown', key);
   document.body.append(back); box.focus({ preventScroll: true });
   return { el: box, close };
@@ -79,7 +92,7 @@ export function modal(content, { onclose, cls = '', dismiss = true } = {}) {
 export function ask(title, text, yes = 'Yes', no = 'Cancel') {
   return new Promise(done => {
     let answer = false;
-    const m = modal(h('div', { class: 'ask' }, h('h3', null, title), h('p', null, text), h('div', { class: 'row end' }, button(no, () => m.close(), { cls: 'quiet' }), button(yes, () => { answer = true; m.close(); }, { cls: 'primary' }))), { onclose: () => done(answer) });
+    const m = modal(h('div', { class: 'ask' }, h('h2', null, title), text && h('p', null, text), h('div', { class: 'row' }, button(no, () => m.close(), { cls: 'grow' }), button(yes, () => { answer = true; m.close(); }, { cls: 'primary grow' }))), { onclose: () => done(answer) });
   });
 }
 
@@ -96,7 +109,7 @@ export function ring(part, { size = 96, width = 9, color = 'var(--accent)', cent
   t.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${width}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="${c * p} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"${p ? '' : ' opacity="0"'}/></svg>`;
   return h('div', { class: 'ring', style: { width: size + 'px', height: size + 'px' } }, t.content.firstChild, h('div', { class: 'ring-text' }, h('b', null, center), sub && h('small', null, sub)));
 }
-/** Canvas that keeps its backing store in step with its size. Calls `draw(ctx, w, h)`. */
+/** Canvas that keeps its backing store in step with its size and the theme. Calls `draw(ctx, w, h)`. */
 export function crisp(canvas, draw) {
   let raf = 0;
   const paint = () => {
@@ -108,8 +121,9 @@ export function crisp(canvas, draw) {
     g.setTransform(d, 0, 0, d, 0, 0);
     draw(g, w, hh);
   };
-  const ask = () => { raf ||= requestAnimationFrame(paint); }, watch = new ResizeObserver(ask);
-  watch.observe(canvas);
-  return { draw: ask, now: paint, stop() { cancelAnimationFrame(raf); watch.disconnect(); } };
+  let over = false;
+  const ask = () => { if (!over) raf ||= requestAnimationFrame(paint); }, watch = new ResizeObserver(ask);
+  watch.observe(canvas); addEventListener('theme', ask);
+  return { draw: ask, stop() { over = true; cancelAnimationFrame(raf); watch.disconnect(); removeEventListener('theme', ask); } };
 }
 export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

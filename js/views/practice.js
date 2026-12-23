@@ -1,20 +1,22 @@
 /* The practice stand: sheet music, keys, and a run that plays along, waits for you or keeps time. */
 
-import { h, put, clear, icon, iconButton, segmented, toggle, modal, toast } from '../ui/dom.js';
-import { Sheet, loadMusicFont } from '../ui/sheet.js';
+import { h, put, clear, icon, iconButton, segmented, toggle, modal, toast, refill } from '../ui/dom.js';
+import { themeButton } from '../ui/theme.js';
+import { Sheet } from '../ui/sheet.js';
 import { Keys } from '../ui/keys.js';
 import { showResult } from '../ui/result.js';
-import { engine, transport, input, store, analysisOf, openStage, closeStage, awake } from '../app.js';
+import { engine, transport, input, store, analysisOf, openStage, closeStage, awake, askHeadphones, knowsHeadphones } from '../app.js';
+import { label, inputChoice } from './settings.js';
 import { hasMidi } from '../audio/input.js';
 import { WaitSession, PerformSession, worstBar } from '../core/practice.js';
 import { ladderFor, recordPlay, comment, weakSpot } from '../core/coach.js';
 import { arrange, styleFor, canonVoice, clickTrack, countIn } from '../audio/band.js';
 import { instrumentOf } from '../audio/engine.js';
 import { barAt, beatToSec, secToBeat, keyAt } from '../core/song.js';
-import { midiName, clamp } from '../core/theory.js';
+import { midiName, keyLabel, clamp } from '../core/theory.js';
 
 const HAND = { rh: '#29b6f6', lh: '#ffa726' }, WRONG = '#ef5350', RIGHT = '#66bb6a';
-const HANDS = { rh: 'right hand', lh: 'left hand', both: 'both hands' };
+const HANDS = { rh: 'Right hand', lh: 'Left hand', both: 'Both hands' }, HOW = { listen: 'Listen', wait: 'Waits for you', perform: 'In time' };
 
 export class Practice {
   /** Options: step (a rung of the ladder) or mode, hands, speed; loop [first, last] bar positions; drill: finish after three good rounds; next { label, run }. */
@@ -27,7 +29,7 @@ export class Practice {
     this.loop = o.loop || null; this.state = 'idle'; this.at = 0; this.goodRounds = 0;
     this.#build();
     this.#apply(this.steps.find(s => s.id === o.step) || { mode: o.mode, hands: o.hands, speed: o.speed, band: o.band });
-    loadMusicFont().then(() => { if (this.state !== 'closed') { this.#show(); this.reset(); } });
+    this.#show(); this.reset(); this.begin();
   }
 
   /* --- screen ------------------------------------------------------------------------------ */
@@ -46,18 +48,16 @@ export class Practice {
       h('div', { class: 'paper' }, paper, this.count),
       h('div', { class: 'dock-row' }, iconButton('again', 'From the start', () => this.restart()), this.loopBtn, this.say, this.skipBtn, this.main),
       this.keys.el);
-    openStage(this.stage, () => this.destroy());
+    openStage(this.stage, () => this.destroy(), () => { if (this.running) this.pause(); });
     this.sheet = new Sheet(paper, { zoom: store.settings.zoom || 1, onTap: p => this.#tap(p) });
     input.onNote = (m, e) => this.#hear(m, e);
-    this.hidden = () => { if (document.hidden && this.state === 'run') this.pause(); };
-    document.addEventListener('visibilitychange', this.hidden);
-    this.space = e => { if (e.code === 'Space' && !/^(BUTTON|INPUT)$/.test(e.target.tagName) && !document.querySelector('.scrim')) { e.preventDefault(); this.toggle(); } if (e.key === 'Escape' && !document.querySelector('.scrim')) closeStage(); };
+    this.space = e => { if (e.code === 'Space' && !/^(BUTTON|INPUT)$/.test(e.target.tagName) && !document.querySelector('.scrim')) { e.preventDefault(); this.toggle(); } };
     document.addEventListener('keydown', this.space);
   }
   destroy() {
     this.#halt(); this.#saveUnfinished(); this.state = 'closed';
     input.onNote = null; input.close(); awake(false);
-    document.removeEventListener('visibilitychange', this.hidden); document.removeEventListener('keydown', this.space);
+    document.removeEventListener('keydown', this.space);
     this.sheet.destroy(); this.keys.destroy();
   }
 
@@ -66,6 +66,7 @@ export class Practice {
     o.mode = s.mode || o.mode; o.hands = s.hands || o.hands; o.speed = s.speed || 1;
     o.band = s.band ?? (this.kind === 'piece' && o.mode !== 'listen' && store.settings.band && o.mode === 'perform');
   }
+  get running() { return this.state === 'run' || this.state === 'load'; }
   get roles() { return this.opt.hands === 'both' ? ['rh', 'lh'] : [this.opt.hands]; }
   get mine() { return this.song.parts.filter(p => this.roles.includes(p.role)).flatMap(p => p.notes); }
   /** First and last beat of what is practised now. */
@@ -79,12 +80,13 @@ export class Practice {
   #show() {
     const s = store.settings, easy = this.song.level <= 1;
     this.sheet.opts.names = s.names === 'on' || (s.names === 'auto' && easy && this.kind === 'piece');
-    this.sheet.setSong(this.song, { chords: this.a.chords, dim: this.opt.mode === 'listen' ? [] : ['rh', 'lh'].filter(r => !this.roles.includes(r)) });
+    this.sheet.setSong(this.song, { chords: this.song.plain ? [] : this.a.chords, dim: this.opt.mode === 'listen' ? [] : ['rh', 'lh'].filter(r => !this.roles.includes(r)) });
     this.sheet.setRange(this.loop);
     this.keys.opts.names = s.names === 'on' || easy ? 'all' : 'c'; this.keys.opts.sf = this.song.keys[0].sf;
     // Wide enough for most moments of the piece.
-    const w = m => Math.round(m * 7 / 12), notes = this.mine, spans = [];
-    for (const b of this.song.bars) { const m = notes.filter(n => n.beat < b.beat + b.len && n.beat + n.dur > b.beat).map(n => n.midi); if (m.length) spans.push(w(Math.max(...m)) - w(Math.min(...m)) + 2); }
+    const { bars } = this.song, notes = this.mine, lo = [], hi = [];
+    for (const n of notes) for (let i = barAt(this.song, n.beat); i < bars.length && bars[i].beat < n.beat + n.dur; i++) { const x = Math.round(n.midi * 7 / 12); lo[i] = Math.min(lo[i] ?? x, x); hi[i] = Math.max(hi[i] ?? x, x); }
+    const spans = Object.keys(lo).map(i => hi[i] - lo[i] + 2);
     this.keys.span = spans.sort((x, y) => x - y)[Math.floor(spans.length * 0.9)] || 0;
     if (notes.length) this.keys.range(Math.min(...notes.map(n => n.midi)), Math.max(...notes.map(n => n.midi)));
   }
@@ -92,21 +94,19 @@ export class Practice {
   /** Back to the beginning of the piece or of the loop, ready to start. */
   reset(at = this.range[0]) {
     this.#halt(); this.state = 'idle'; this.at = at; this.run = null;
-    this.sheet.clearMarks(); this.sheet.setBeat(at); this.sheet.follow(at, true); this.keys.lights([]);
-    const kind = input.preferred;
-    this.stage.classList.toggle('compact', kind === 'mic' || this.opt.mode === 'listen');
-    this.#focus(at); this.#paint();
-    const { mode, hands } = this.opt, bar = this.song.bars[barAt(this.song, at)];
-    const how = mode === 'listen' ? 'Listen and follow the notes.' : mode === 'wait' ? `${cap(HANDS[this.two ? hands : 'rh'])}. The music waits for you.` : `${cap(HANDS[this.two ? hands : 'rh'])} at ${Math.round(this.opt.speed * 100)}%. Keep going, whatever happens.`;
-    this.#tell(this.loop ? h('span', null, h('b', null, this.#loopName()), this.drill ? this.#dots() : '. Round and round until it sits.') : at > 0 ? `From bar ${bar.index}.` : how);
+    this.sheet.clearMarks(); this.sheet.setBeat(at); this.sheet.follow(at, true); this.#dark();
+    this.#compact(); this.#focus(at); this.#paint();
+    this.#tell(this.loop ? h('span', null, h('b', null, this.#loopName()), this.drill && this.#dots()) : at > 0 ? `From bar ${this.song.bars[barAt(this.song, at)].index}` : { listen: 'Follow the notes', wait: 'Take your time', perform: 'Keep going, even after a slip' }[this.opt.mode]);
     this.prog.style.width = '0';
   }
+  /** The keys on the screen are only a mirror when they are not the instrument. */
+  #compact() { this.stage.classList.toggle('compact', input.preferred === 'mic' || this.opt.mode === 'listen'); }
   #loopName() { const { bars } = this.song, [a, b] = this.loop.map(i => bars[i].index); return a === b ? `Bar ${a}` : `Bars ${a}–${b}`; }
   #dots() { return h('div', { class: 'dots', 'aria-label': `${this.goodRounds} of 3 good rounds` }, [0, 1, 2].map(i => h('i', { class: i < this.goodRounds ? 'ok' : '' }))); }
   #tell(...x) { put(clear(this.say), ...x); }
   #paint() {
-    const { mode, speed, hands } = this.opt, run = this.state === 'run' || this.state === 'load', title = { listen: 'Listen', wait: 'Waits for you', perform: 'In time' }[mode];
-    this.sub.textContent = [title, mode !== 'listen' && this.two ? HANDS[hands] : null, mode !== 'wait' && speed !== 1 ? Math.round(speed * 100) + '%' : null, mode === 'perform' && this.opt.band && this.style !== 'none' ? 'band' : null].filter(Boolean).join(' · ');
+    const { mode, speed, hands } = this.opt, run = this.running;
+    this.sub.textContent = [mode !== 'listen' && this.two && HANDS[hands], HOW[mode], mode !== 'wait' && speed !== 1 && Math.round(speed * 100) + '%'].filter(Boolean).join(' · ');
     put(clear(this.main), icon(run ? 'pause' : 'start', 26)); this.main.setAttribute('aria-label', run ? 'Stop' : 'Start'); this.main.classList.toggle('run', run);
     this.skipBtn.hidden = !(mode === 'wait' && this.state === 'run'); this.loopBtn.classList.toggle('on', !!this.loop || !!this.picking);
   }
@@ -117,29 +117,34 @@ export class Practice {
 
   /* --- running -------------------------------------------------------------------------------- */
 
-  toggle() { if (this.state === 'run' || this.state === 'load') this.pause(); else this.start(); }
-  restart() { const was = this.state === 'run'; this.#saveUnfinished(); this.goodRounds = 0; this.reset(); if (was) this.start(); }
+  toggle() { if (this.running) this.pause(); else this.start(); }
+  /** Listening and waiting start by themselves. Only for playing in time the hands must be ready first. */
+  begin() { if (this.opt.mode !== 'perform') this.start(); }
+  restart() { const was = this.running; this.#saveUnfinished(); this.goodRounds = 0; this.reset(); if (was) this.start(); }
   pause() {
     const { mode } = this.opt, beat = mode === 'wait' ? this.run?.step?.beat : transport.playing ? transport.beat : this.at;
     this.#halt();
     if (this.state === 'closed') return;
-    this.state = 'paused'; this.keys.lights([]);
+    this.state = 'paused'; this.#dark();
     if (mode !== 'wait' || !this.run || this.run.done) { const b = this.song.bars[barAt(this.song, clamp(beat ?? 0, this.range[0], this.range[1] - 0.01))]; if (mode === 'perform') { this.#saveUnfinished(); this.run = null; } this.at = this.loop ? this.range[0] : mode === 'listen' ? clamp(beat ?? 0, 0, this.song.end - 0.01) : b.beat; }
-    this.#paint(); this.#tell('Paused. Tap play to go on.');
+    this.#paint(); this.#tell('Paused');
   }
   #halt() {
     cancelAnimationFrame(this.raf); this.raf = 0; clearTimeout(this.again); this.queue = [];
     if (this.state === 'run') { transport.stop(); this.#clock(); }
     this.count.textContent = '';
-    if (input.kind === 'mic') input.close();
-    awake(false);
+    input.deaf(); awake(false);
   }
   /** Adds up time that was really spent playing. */
   #clock(start = false) { const now = performance.now() / 1000; if (!start && this.clockAt) this.seconds = (this.seconds || 0) + Math.min(this.opt.mode === 'wait' ? 12 : 1e4, now - this.clockAt); this.clockAt = start || this.state === 'run' ? now : 0; }
 
   async start() {
-    if (this.state === 'load') return;
-    if (!store.settings.asked && this.opt.mode !== 'listen' && !(await this.#askInput())) return;
+    if (this.running) return;
+    const asking = this.opt.mode !== 'listen' && this.#questions();
+    if (asking && (!(await asking) || this.state === 'closed' || this.running)) return;
+    if (this.picking) { this.picking = null; this.sheet.setRange(this.loop); }
+    const [from, to] = this.range;
+    if (this.opt.mode !== 'listen' && !this.mine.some(n => n.beat >= from - 1e-3 && n.beat < to)) return this.#tell('No notes for this hand here');
     const token = this.token = {}, alive = () => this.token === token && this.state === 'load';
     this.state = 'load'; this.#paint();
     try {
@@ -147,13 +152,13 @@ export class Practice {
       awake(true);
       await ready;
       if (this.opt.mode !== 'listen') await input.open(); else await input.open('touch');
-      this.#tell('Loading sounds …');
+      if (alive()) this.#tell('Loading …');
       const names = ['piano', 'mallet', ...this.#backing(true).map(e => e.inst)];
       await engine.load(names);
     } catch (e) { if (alive()) { this.state = 'idle'; this.reset(this.at); this.#tell(e.message); toast(e.message, 6000); } return; }
     if (!alive()) return;
     this.state = 'run'; this.#clock(true); this.#levels();
-    input.mic.onlost = () => { this.pause(); toast('The microphone was switched off by the system.'); };
+    if (input.kind === 'mic') input.mic.onlost = () => { this.pause(); toast('The microphone was switched off.'); };
     this[{ listen: 'runListen', wait: 'runWait', perform: 'runPerform' }[this.opt.mode]]();
     this.#paint();
     this.raf ||= requestAnimationFrame(this.frame);
@@ -211,11 +216,11 @@ export class Practice {
     for (const n of s.notes) this.sheet.mark(n, 'wait');
     this.sheet.setBeat(s.beat); this.since = engine.now; this.shown = false; this.stuck = false;
     input.expect(s.notes.map(n => n.midi));
-    this.#focus(s.beat); this.keys.lights([]);
+    this.#focus(s.beat); this.#dark();
     if (this.#hints()) this.#light();
     const [from, to] = this.range;
     this.prog.style.width = 100 * (s.beat - from) / (to - from) + '%';
-    this.#tell(this.loop && this.drill ? this.#dots() : `Bar ${this.song.bars[barAt(this.song, s.beat)].index} of ${this.song.bars[this.song.bars.length - 1].index}`);
+    this.#tell(this.loop && this.drill ? this.#dots() : !this.run.i ? `Play the blue note${s.notes.length > 1 ? 's' : ''}` : `Bar ${this.song.bars[barAt(this.song, s.beat)].index} / ${this.song.bars[this.song.bars.length - 1].index}`);
   }
   #hints() { const c = store.settings.hints || 'auto'; return c === 'on' || (c === 'auto' && this.kind !== 'sight' && (this.opt.hands !== 'both' || this.song.level <= 1)); }
   #light() {
@@ -269,6 +274,7 @@ export class Practice {
   };
   #focusAll(beat) { const m = this.hands.filter(x => x.n.beat >= beat - 0.1 && x.n.beat < beat + 4).map(x => x.n.midi); if (m.length) this.keys.focus(m); }
   #sync(list) { const id = list.map(x => x[0]).join(); if (id !== this.lit) { this.lit = id; this.keys.lights(list); } }
+  #dark() { this.lit = ''; this.keys.lights([]); }
 
   /* --- what the player does ------------------------------------------------------------------------ */
 
@@ -286,7 +292,7 @@ export class Practice {
         else if (this.shown) this.#light();
       } else if (e.type === 'wrong') {
         this.keys.flash(e.midi, WRONG, 420);
-        if (this.opt.mode === 'wait') { const k = keyAt(this.song, this.run.step?.beat || 0); this.#tell(h('span', null, 'That was ', h('b', null, midiName(e.midi, k.sf, k.minor, false)), '.')); if (store.settings.hints !== 'off') setTimeout(() => { if (this.state === 'run' && this.run?.step) this.#light(); }, 430); }
+        if (this.opt.mode === 'wait') { const { step } = this.run, k = keyAt(this.song, step?.beat || 0); this.#tell(h('span', null, 'That was ', h('b', null, keyLabel(e.midi, k.sf, k.minor, false)))); if (step && store.settings.hints !== 'off') setTimeout(() => { if (this.state === 'run' && this.run?.step === step) this.#light(); }, 430); }
       } else if (e.type === 'step') {
         for (const n of e.step.notes) this.sheet.mark(n, e.step.helped ? 'miss' : e.step.wrong ? 'late' : 'hit');
         this.#follow(e.step.beat, e.next ? e.next.beat : this.range[1], engine.now); this.#pump(engine.now);
@@ -319,7 +325,7 @@ export class Practice {
     const tail = opt.mode === 'wait' ? this.queue : [];
     this.#halt(); this.state = 'idle'; this.run = null;
     if (tail.length) { const t = engine.now; for (const q of tail) engine.play({ ...q.e, when: Math.max(q.t, t), dur: q.dur }); }
-    this.prog.style.width = '100%'; this.keys.lights([]); this.#paint();
+    this.prog.style.width = '100%'; this.#dark(); this.#paint();
     if (this.loop && !listen) return this.#round(r);
     const got = this.#record(r, whole), worst = listen ? null : worstBar(r.bars);
     clearTimeout(this.again);
@@ -333,31 +339,31 @@ export class Practice {
     for (const b of got.badges) toast(`Badge earned: ${b[2]}`);
     if (this.drill && this.goodRounds >= 3) {
       engine.chime('great');
-      return showResult({ score: r.score, title: `${this.#loopName()}: done`, text: 'Three good rounds. Now it sits.', stats: [[r.notes, 'notes']], reward: got,
-        actions: [...(this.next ? [[this.next.label, () => this.next.run()]] : []), ['Play the whole piece', () => { this.loop = null; this.drill = false; this.sheet.setRange(null); this.reset(); }, this.next ? '' : 'primary'], ['Close', () => closeStage(), 'quiet']], onclose: () => { this.goodRounds = 0; this.reset(); } });
+      return showResult({ score: r.score, title: `${this.#loopName()} ${this.loop[0] === this.loop[1] ? 'sits' : 'sit'} now`, text: 'Three good rounds.', reward: got,
+        actions: [...(this.next ? [[this.next.label, () => this.next.run()]] : []), ['Whole piece', () => { this.loop = null; this.drill = false; this.sheet.setRange(null); this.reset(); this.begin(); }, this.next ? '' : 'primary'], ['Close', () => closeStage(), 'quiet']], onclose: () => { this.goodRounds = 0; this.reset(); } });
     }
     let more = '';
-    if (good && o.mode === 'perform' && o.speed < 1) { o.speed = Math.min(1, Math.round(o.speed * 20 + 1) / 20); more = ` Now at ${Math.round(o.speed * 100)}%.`; }
-    this.#tell(h('span', null, h('b', null, r.score + '%'), good ? (r.clean ? ' Clean!' : ' Good.') : ' Once more, slower.', more, this.drill ? this.#dots() : ''));
+    if (good && o.mode === 'perform' && o.speed < 1) { o.speed = Math.min(1, Math.round(o.speed * 20 + 1) / 20); more = ` Now ${Math.round(o.speed * 100)}%`; }
+    this.#tell(h('span', null, h('b', null, r.score + '%'), good ? (r.clean ? ' Clean!' : ' Good!') : ' Once more', more, this.drill && this.#dots()));
     this.again = setTimeout(() => { if (this.state === 'idle' && this.stage.isConnected) { this.at = this.range[0]; this.sheet.clearMarks(); this.start(); } }, 1300);
   }
 
   #result(r, got, whole, worst) {
     const { opt, song } = this, listen = opt.mode === 'listen', i = got.rung ? this.steps.indexOf(got.rung) : -1, nextStep = got.passed && i >= 0 ? this.steps[i + 1] : null;
     const weak = this.kind === 'piece' ? weakSpot(store.state.pieces[song.id]) : null, actions = [];
-    const step = s => () => { this.#apply(s); this.loop = null; this.#show(); this.reset(); };
+    const step = s => () => { this.#apply(s); this.loop = null; this.#show(); this.reset(); this.begin(); };
     if (this.next) actions.push([this.next.label, () => this.next.run()]);
-    if (nextStep) actions.push([`Next step: ${nextStep.title.toLowerCase()}`, step(nextStep)]);
-    if (weak && !listen && r.score < 95) actions.push([`Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, () => { this.loop = [weak.from, weak.to].map(n => song.bars.findIndex(b => b.index === n)); this.drill = true; this.goodRounds = 0; this.opt.mode = 'wait'; this.#show(); this.reset(); }]);
+    if (nextStep) actions.push([this.next ? nextStep.title : `Next: ${nextStep.title}`, step(nextStep)]);
+    if (weak && !listen && r.score < 95) actions.push([`Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, () => { this.loop = [weak.from, weak.to].map(n => song.bars.findIndex(b => b.index === n)); this.drill = true; this.goodRounds = 0; this.opt.mode = 'wait'; this.#show(); this.reset(); this.begin(); }]);
     if (this.kind === 'sight') actions.push(['Another one', () => this.onAnother?.()]);
-    actions.push([listen ? 'Listen again' : 'Play it again', () => this.reset()], ['Close', () => closeStage(), 'quiet']);
+    actions.push(['Again', () => { this.reset(); this.begin(); }], ['Close', () => closeStage()]);
     if (!actions.some(a => a[2] === 'primary')) actions[0][2] = 'primary';
-    const stats = listen ? [] : [[r.notes, 'notes'], [r.wrong || 0, 'wrong notes']];
+    const stats = listen ? [] : [[r.notes, 'notes'], ...(r.wrong ? [[r.wrong, 'wrong']] : [])];
     if (r.steady !== undefined) stats.push([r.steady + '%', 'timing']); else if (r.pace) stats.push([`${Math.round(60 * r.pace)}`, 'your tempo']);
     showResult({
       score: listen ? null : r.score, stats, reward: got, actions,
-      title: listen ? 'That is how it goes' : got.passed && got.ahead ? `${got.rung.title}: passed` : r.score >= 90 ? 'Beautiful' : r.score >= 75 ? 'Well played' : r.score >= 50 ? 'Getting there' : 'A start',
-      text: listen ? 'Now your fingers know what to aim for.' : comment({ score: r.score, previous: got.previous, passed: got.passed, whole, mode: opt.mode, clean: r.clean, worst, timing: r.timing }),
+      title: listen ? 'Now you know it' : got.passed && got.ahead ? `${got.rung.title}: done` : r.score >= 90 ? 'Beautiful' : r.score >= 75 ? 'Well played' : r.score >= 50 ? 'Getting there' : 'A start',
+      text: listen ? null : comment({ score: r.score, previous: got.previous, passed: got.passed, whole, mode: opt.mode, clean: r.clean, worst, timing: r.timing }),
       onclose: () => this.reset(),
     });
   }
@@ -367,56 +373,54 @@ export class Practice {
   #tap({ bar }) {
     if (this.picking) {
       this.picking.push(bar);
-      if (this.picking.length === 1) { this.sheet.setRange([bar, bar]); return this.#tell('Now tap the last bar.'); }
+      if (this.picking.length === 1) { this.sheet.setRange([bar, bar]); return this.#tell('Tap the last bar'); }
       this.loop = [Math.min(...this.picking), Math.max(...this.picking)]; this.picking = null; this.drill = false; this.goodRounds = 0;
       this.sheet.setRange(this.loop); return this.reset();
     }
     if (this.loop) return;
-    const was = this.state === 'run';
+    const was = this.running;
     this.#saveUnfinished(); this.reset(this.song.bars[bar].beat);
     if (was) this.start();
   }
   pickLoop() {
     if (this.loop || this.picking) { this.loop = this.picking = null; this.drill = false; this.sheet.setRange(null); this.#saveUnfinished(); return this.reset(); }
-    this.#saveUnfinished(); this.reset(); this.picking = []; this.#paint(); this.#tell('Tap the first bar to repeat.');
+    this.#saveUnfinished(); this.reset(); this.picking = []; this.#paint(); this.#tell('Tap the first bar');
   }
 
-  /** Asked once: how the notes reach the app. */
+  /** Asked once: what is played on, and whether the microphone also hears the app. Null when both are known: the sound of an iPhone must start inside the tap. */
+  #questions() {
+    const phones = () => input.preferred !== 'mic' || knowsHeadphones() ? true : askHeadphones();
+    return !store.settings.asked ? this.#askInput().then(ok => ok && phones()) : phones() === true ? null : askHeadphones();
+  }
   #askInput() {
     return new Promise(done => {
       let ok = false;
-      const choose = kind => { store.settings.input = kind; store.set('asked', true); ok = true; m.close(); };
-      const row = (ico, title, text, kind) => h('button', { type: 'button', class: 'item', onclick: () => { engine.start(); choose(kind); } }, h('span', { class: 'badge-ico' }, icon(ico)), h('span', { class: 't' }, h('b', null, title), h('small', { style: { 'white-space': 'normal' } }, text)));
-      const m = modal(h('div', { class: 'ask', 'data-tone': 'play' }, h('h2', null, 'What do you play on?'), h('div', { class: 'list' },
-        row('sing', 'A real piano or keyboard', 'The app listens through the microphone. Put the phone on the music stand.', 'mic'),
-        row('play', 'The keys on the screen', 'Works everywhere. Turn the phone sideways for more keys.', 'touch'),
-        hasMidi() && row('upload', 'A MIDI keyboard', 'Connected by cable or Bluetooth. The most exact way.', 'midi')), h('p', { class: 'note' }, 'You can change this at any time with the gear button.')), { onclose: () => { this.stage.classList.toggle('compact', input.preferred === 'mic' || this.opt.mode === 'listen'); done(ok); } });
+      const row = (ico, title, text, kind) => h('button', { type: 'button', class: 'item', onclick: () => { engine.start(); store.settings.input = kind; store.set('asked', true); ok = true; m.close(); } }, h('span', { class: 'badge-ico' }, icon(ico)), h('span', { class: 't' }, h('b', null, title), h('small', null, text)));
+      const m = modal(h('div', { class: 'list' },
+        row('sing', 'Real piano', 'The app listens', 'mic'), row('play', 'Screen', 'Tap the keys', 'touch'), hasMidi() && row('upload', 'MIDI keyboard', 'By cable or Bluetooth', 'midi')),
+      { title: 'What do you play on?', tone: 'play', onclose: () => { this.#compact(); done(ok); } });
     });
   }
 
   options() {
-    if (this.state === 'run') this.pause();
-    const o = this.opt, s = store.settings, bpm = () => `${Math.round(this.a.bpm * o.speed)} bpm (${Math.round(o.speed * 100)}%)`, label = h('b', null, bpm());
-    let changed = false;
-    const change = fn => v => { fn(v); changed = true; draw(); }, box = h('div', { class: 'ask options', 'data-tone': 'play' });
-    const draw = () => {
-      put(clear(box), h('h2', null, 'Practice options'),
-        segmented([['listen', 'Listen'], ['wait', 'Wait for me'], ['perform', 'In time']], o.mode, change(v => { o.mode = v; if (v === 'perform' && this.kind === 'piece') o.band = store.settings.band; }), 'What happens'));
-      if (this.two && o.mode !== 'listen') put(box, segmented([['lh', 'Left'], ['both', 'Both hands'], ['rh', 'Right']], o.hands, change(v => { o.hands = v; }), 'Hands'));
-      put(box, h('div', null, h('div', { class: 'label', style: { 'margin-top': 0 } }, 'Speed', label), h('input', { type: 'range', min: 40, max: 120, step: 5, value: String(o.speed * 100), 'aria-label': 'Speed', oninput: e => { o.speed = e.target.value / 100; label.textContent = bpm(); changed = true; } })));
-      if (o.mode !== 'listen') {
-        put(box, h('div', { class: 'label', style: { margin: 0 } }, 'I play on'), segmented([['mic', 'Real piano'], ['touch', 'Screen'], ...(hasMidi() ? [['midi', 'MIDI']] : [])], input.preferred, change(async v => { store.settings.asked = true; store.set('input', v); if (v === 'midi') try { const n = await input.connectMidi(); toast(n.length ? `Connected: ${n.join(', ')}` : 'No MIDI keyboard found yet. Plug it in, it is picked up by itself.', 4500); } catch (e) { toast(e.message, 5000); store.set('input', 'touch'); draw(); } }), 'Input'));
-        if (input.preferred === 'mic') put(box, toggle('Headphones on', s.headphones, change(v => store.set('headphones', v)), 'Off: the app plays softly, so the microphone hears the piano.'));
-      }
-      put(box, h('div', null,
-        this.style !== 'none' && toggle(this.backed ? 'Other instruments' : 'Band', o.band, change(v => { o.band = v; if (o.mode === 'perform') store.set('band', v); }), o.mode === 'wait' ? 'It follows your pace.' : null),
+    if (this.running) this.pause();
+    const o = this.opt, s = store.settings, speed = () => `${Math.round(o.speed * 100)}%`, say = h('b', null, speed()), box = h('div', { class: 'ask options' }), here = this.loop ? this.range[0] : this.run?.step?.beat ?? this.at;
+    let open = false, look = false, from = null;                       // from: where to begin again, if the run cannot simply go on
+    const change = fn => v => { look = true; fn(v); draw(); }, afresh = (beat, fn = () => {}) => v => { this.#saveUnfinished(); from = beat; fn(v); draw(); };
+    const draw = () => refill(box,
+      segmented([['listen', 'Listen'], ['wait', 'Wait for me'], ['perform', 'In time']], o.mode, afresh(this.range[0], v => { o.mode = v; if (v === 'perform' && this.kind === 'piece') o.band = s.band; }), 'Mode'),
+      this.two && o.mode !== 'listen' && segmented([['lh', 'Left'], ['both', 'Both hands'], ['rh', 'Right']], o.hands, afresh(this.range[0], v => { o.hands = v; }), 'Hands'),
+      h('div', null, h('div', { class: 'label' }, 'Speed', say), h('input', { type: 'range', min: 40, max: 120, step: 5, value: String(o.speed * 100), 'aria-label': 'Speed', oninput: e => { o.speed = e.target.value / 100; say.textContent = speed(); look = true; } })),
+      o.mode !== 'listen' && [label('I play on'), inputChoice(afresh(from ?? here))],
+      h('div', null,
+        o.mode !== 'listen' && input.preferred === 'mic' && toggle('Headphones', s.headphones, change(v => store.set('headphones', v))),
+        this.style !== 'none' && toggle(this.backed ? 'Other instruments' : 'Band', o.band, change(v => { o.band = v; if (o.mode === 'perform') store.set('band', v); })),
         o.mode !== 'wait' && toggle('Metronome', o.metronome, change(v => { o.metronome = v; store.set('metronome', v); }))),
-        h('div', { class: 'label', style: { margin: 0 } }, 'Light up the keys to press'), segmented([['auto', 'When useful'], ['on', 'Always'], ['off', 'Never']], s.hints || 'auto', change(v => store.set('hints', v)), 'Key hints'),
-        h('div', { class: 'label', style: { margin: 0 } }, 'Letters in the notes'), segmented([['auto', 'First pieces'], ['on', 'Always'], ['off', 'Never']], s.names, change(v => store.set('names', v)), 'Note names'),
-        h('div', { class: 'label', style: { margin: 0 } }, 'Size of the notes'), segmented([['0.85', 'S'], ['1', 'M'], ['1.25', 'L'], ['1.5', 'XL']], String(s.zoom || 1), change(v => { store.set('zoom', +v); this.sheet.opts.zoom = +v; }), 'Size'));
-    };
+      h('details', { class: 'more', open, ontoggle: e => { open = e.target.open; } }, h('summary', null, 'More'),
+        label('Light up the keys'), segmented([['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']], s.hints || 'auto', change(v => store.set('hints', v)), 'Light up the keys'),
+        label('Letters in the notes'), segmented([['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']], s.names, change(v => store.set('names', v)), 'Letters in the notes'),
+        label('Size of the notes'), segmented([['0.85', 'S'], ['1', 'M'], ['1.25', 'L'], ['1.5', 'XL']], String(s.zoom || 1), change(v => { store.set('zoom', +v); this.sheet.opts.zoom = +v; }), 'Size of the notes')));
     draw();
-    modal(box, { onclose: () => { if (!changed) return; this.#saveUnfinished(); if (!store.settings.band && o.mode === 'perform') o.band = false; this.#show(); this.reset(); } });
+    modal(box, { title: 'Options', extra: themeButton(), tone: 'play', onclose: () => { if (from === null && !look) return; const marks = [...this.sheet.states]; this.#show(); if (from !== null) return this.reset(from); for (const m of marks) this.sheet.mark(...m); this.sheet.setBeat(here); this.sheet.follow(here, true); this.#paint(); } });
   }
 }
-const cap = s => s[0].toUpperCase() + s.slice(1);

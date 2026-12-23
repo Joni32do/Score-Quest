@@ -3,10 +3,10 @@
 import { h, crisp } from './dom.js';
 import { clamp } from '../core/theory.js';
 import { round } from './sheet.js';
+import { skin } from './theme.js';
 
-export const ROLE = { home: ['#4f9d69', 'Home'], away: ['#4a7fb5', 'Away'], tension: ['#d9803b', 'Tension'], colour: ['#9b6fc3', 'Outside the key'] };
+export const ROLE = { home: ['#368450', 'Home'], away: ['#3d79b2', 'Away'], tension: ['#b45f1d', 'Tension'], colour: ['#9161b8', 'Borrowed'] };
 const SECTION = ['#35506b', '#6b4b35', '#3f6b45', '#5d4070', '#6b6535', '#356b68', '#703f4d', '#4a4a6e'];
-const PART = { rh: '#8fd3ff', lh: '#ffcf8f', other: '#b8c0cc', drums: '#666d78' };
 
 export class Roll {
   constructor(song, a, { onSeek } = {}) {
@@ -25,12 +25,12 @@ export class Roll {
   refresh() { this.ink = null; this.view.draw(); }
 
   #draw(g, w, hh) {
-    const { song, a } = this, k = w / song.end;
-    if (!this.ink || this.ink.w !== w || this.ink.h !== hh) {
+    const { song, a } = this, k = w / song.end, look = skin().roll;
+    if (!this.ink || this.ink.w !== w || this.ink.h !== hh || this.ink.look !== look) {
       const c = document.createElement('canvas'), d = Math.min(3, devicePixelRatio || 1);
       c.width = Math.round(w * d); c.height = Math.round(hh * d);
       const q = c.getContext('2d'); q.scale(d, d);
-      q.fillStyle = '#0f1218'; q.fillRect(0, 0, w, hh);
+      q.fillStyle = look.bg; q.fillRect(0, 0, w, hh);
       const letters = [...new Set(a.sections.map(s => s.letter))];
       q.font = '700 12px system-ui, sans-serif'; q.textBaseline = 'middle';
       for (const s of a.sections) {
@@ -42,16 +42,16 @@ export class Roll {
       const all = song.parts.filter(p => p.role !== 'drums').flatMap(p => p.notes.map(n => n.midi)), lo = Math.min(...all) - 1, hi = Math.max(...all) + 1, row = (y1 - y0) / (hi - lo);
       for (const p of song.parts.slice().reverse()) {
         if (p.role === 'drums') continue;
-        q.fillStyle = PART[p.role]; q.globalAlpha = this.muted.has(p) ? 0.12 : p.role === 'other' ? 0.45 : 0.9;
+        q.fillStyle = look[p.role]; q.globalAlpha = this.muted.has(p) ? 0.12 : p.role === 'other' ? 0.45 : 0.9;
         for (const n of p.notes) q.fillRect(n.beat * k, y1 - (n.midi - lo) * row - row / 2, Math.max(1, n.dur * k - 0.4), Math.max(1.4, row * 0.9));
       }
       q.globalAlpha = 1;
       for (const c2 of a.chords) { q.fillStyle = ROLE[c2.role][0]; q.fillRect(c2.beat * k, hh - 7, Math.max(1, c2.dur * k - 0.5), 7); }
-      this.ink = { c, w, h: hh };
+      this.ink = { c, w, h: hh, look };
     }
     g.drawImage(this.ink.c, 0, 0, w, hh);
     const x = this.beat * k;
-    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, 0, x, hh);
-    g.fillStyle = '#fff'; g.fillRect(x - 1, 0, 2.5, hh);
+    g.fillStyle = look.past; g.fillRect(0, 0, x, hh);
+    g.fillStyle = look.head; g.fillRect(x - 1, 0, 2.5, hh);
   }
 }

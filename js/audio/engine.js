@@ -20,7 +20,7 @@ export class Engine {
     // iOS suspends audio on calls, locks and app switches. Wake up again at the next chance.
     if (typeof document !== 'undefined') {
       const wake = () => { if (this.ctx && this.ctx.state !== 'running' && document.visibilityState === 'visible') this.ctx.resume().catch(() => {}); };
-      document.addEventListener('visibilitychange', wake);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.revive(); });
       for (const e of ['touchend', 'pointerup', 'keydown']) document.addEventListener(e, wake, { passive: true });
     }
   }
@@ -39,7 +39,21 @@ export class Engine {
       ctx.onstatechange = () => this.onstate?.(ctx.state);
     }
     if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+    const at = performance.now(), t = this.ctx.currentTime, was = this.pulse;
+    if (!was || at - was.at > 300) this.pulse = { at, t };
+    if (was && at - was.at > 300 && t === was.t && this.ctx.state === 'running') await this.revive();
     return this;
+  }
+  /** After a break iOS may say "running" while the clock stands still. Then only stopping and starting it brings the sound back (WebKit bug 263627). */
+  async revive() {
+    const { ctx } = this, soon = p => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 800))]);
+    if (!ctx || this.reviving) return;
+    this.reviving = true;
+    if (ctx.state !== 'running') await soon(ctx.resume());
+    const t = ctx.currentTime;
+    await new Promise(r => setTimeout(r, 250));
+    if (ctx.state === 'running' && ctx.currentTime === t) { await soon(ctx.suspend()); await soon(ctx.resume()); }
+    this.reviving = false;
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
   /** Seconds between scheduling a sound and hearing it. */
@@ -170,7 +184,7 @@ export class Transport {
     Object.assign(this, { events: events.slice().sort((a, b) => a.beat - b.beat), toSec, toBeat, from, to, speed, clicks, onEnd, onLoop, loop });
     const ticks = countIn?.beats || 0, gap = ticks ? countIn.unit * Math.max(0.05, toSec(from + 1) - toSec(from)) / speed : 0;
     this.t0 = this.engine.now + lead + ticks * gap;                  // context time of beat `from`
-    this.s0 = toSec(from);
+    this.s0 = toSec(from); this.round = null;
     this.count = ticks ? { ticks, gap, per: countIn.per } : null;
     for (let i = 0; i < ticks; i++) this.engine.click(this.t0 - (ticks - i) * gap, i % countIn.per === 0);
     this.playing = true; this.#seek(from);
@@ -194,6 +208,7 @@ export class Transport {
   get beat() {
     if (!this.playing) return this.last ?? this.from ?? 0;
     const t = this.engine.now - this.engine.latency;
+    if (this.round && t < this.t0) return this.toBeat(this.round.s0 + (t - this.round.t0) * this.speed);        // the last round is still sounding
     return this.toBeat(Math.max(0, this.s0 + (t - this.t0) * this.speed)) + (t < this.t0 && this.s0 === 0 ? (t - this.t0) * this.speed * (this.toBeat(1) - this.toBeat(0)) : 0);
   }
   #pump() {
@@ -218,12 +233,12 @@ export class Transport {
     }
     const end = this.timeOf(this.to);
     if (this.loop ? ahead >= end : engine.now >= end) {
-      if (this.loop) { this.t0 = end; this.s0 = this.toSec(this.from); this.#seek(this.from); this.onLoop?.(); }
+      if (this.loop) { this.round = { t0: this.t0, s0: this.s0 }; this.t0 = end; this.s0 = this.toSec(this.from); this.#seek(this.from); this.onLoop?.(); }
       else { this.stop(false); this.last = this.to; this.onEnd?.(); }
     }
   }
   setSpeed(speed) {
-    if (this.playing) { const t = this.engine.now, s = this.s0 + (t - this.t0) * this.speed; this.t0 = t; this.s0 = s; }
+    if (this.playing) { const t = this.engine.now, s = this.s0 + (t - this.t0) * this.speed; this.t0 = t; this.s0 = s; this.round = null; }
     this.speed = speed;
   }
   stop(hush = true) {

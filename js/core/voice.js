@@ -44,10 +44,8 @@ export const foldError = (midi, target) => mod(midi - target + 6, 12) - 6;
 /** Credit for one frame: full within a fifth of a semitone, nothing beyond a semitone and a bit. */
 export const credit = err => clamp(1 - (Math.abs(err) - 0.22) / 0.9, 0, 1);
 
-export const verdict = cents => {
-  const a = Math.abs(cents);
-  return a <= 20 ? 'perfect' : a <= 50 ? 'good' : a <= 100 ? 'close' : 'off';
-};
+/** The word for a pitch. Without a wanted note (`free`, or no cents at all) nothing can be too high. */
+export const pitchWord = (cents, free = false) => (cents === null ? '' : Math.abs(cents) <= 20 ? '✓' : free ? '' : cents > 0 ? 'too high' : 'too low');
 
 /** Scores a sung line against target notes { t, dur, midi } in seconds. */
 export class SingScorer {

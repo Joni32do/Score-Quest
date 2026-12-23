@@ -27,8 +27,8 @@ export function detectKey(song) {
   const pcs = new Array(12).fill(0), all = pitchedParts(song).flatMap(p => p.notes);
   for (const n of all) pcs[mod(n.midi, 12)] += Math.min(n.dur, 4);
   const fit = keyFit(pcs);
-  const last = Math.max(...all.map(n => n.beat + n.dur));
-  const ending = all.filter(n => n.beat + n.dur > last - 0.6 || n.beat > last - 1.6), opening = all.filter(n => n.beat < all.reduce((m, x) => Math.min(m, x.beat), Infinity) + 3);
+  const last = Math.max(...all.map(n => n.beat + n.dur)), first = Math.min(...all.map(n => n.beat));
+  const ending = all.filter(n => n.beat + n.dur > last - 0.6 || n.beat > last - 1.6), opening = all.filter(n => n.beat < first + 3);
   const low = list => mod(list.reduce((a, b) => (b.midi < a.midi ? b : a)).midi, 12);
   const endBass = low(ending), startBass = low(opening), endSet = new Set(ending.map(n => mod(n.midi, 12)));
   const lastBar = all.filter(n => n.beat >= song.bars[barAt(song, last - 0.3)].beat - 0.01), lastBass = lastBar.length ? low(lastBar) : endBass;
@@ -186,12 +186,14 @@ export function detectChords(song, regions) {
 /** Melody of every bar on a fine grid, for comparing bars. */
 function barPrints(song, melody) {
   const G = 24;
+  let k = 0;                                               // the melody is in order and never overlaps
   return song.bars.map(b => {
     const g = new Int16Array(G).fill(-1);
-    for (const n of melody) {
-      if (n.beat + n.dur <= b.beat || n.beat >= b.beat + b.len) continue;
+    while (k < melody.length && melody[k].beat + melody[k].dur <= b.beat) k++;
+    for (let i = k; i < melody.length && melody[i].beat < b.beat + b.len; i++) {
+      const n = melody[i];
       const a = Math.max(0, Math.round((n.beat - b.beat) / b.len * G)), z = Math.min(G, Math.round((n.beat + n.dur - b.beat) / b.len * G));
-      for (let i = a; i < z; i++) g[i] = n.midi;
+      for (let x = a; x < z; x++) g[x] = n.midi;
     }
     return g;
   });
@@ -329,9 +331,8 @@ export function difficulty(song) {
   const x = 1.04 * Math.sqrt(speed) + 0.36 * Math.sqrt(thick) + 0.34 * Math.sqrt(jump) + 0.6 * apart + 0.084 * span + 0.14 * sf - 2.7;
   return Math.round(clamp(x, 1, 10));
 }
-export const LEVEL_WORDS = ['', 'First steps', 'Easy', 'Easy', 'Comfortable', 'Medium', 'Medium', 'Demanding', 'Hard', 'Hard', 'Concert level'];
 
-const TEMPI = [[50, 'Largo', 'very slow'], [72, 'Adagio', 'slow'], [104, 'Andante', 'walking pace'], [120, 'Moderato', 'medium'], [168, 'Allegro', 'fast'], [999, 'Presto', 'very fast']];
+const TEMPI = [[50, 'Largo', 'very slow'], [72, 'Adagio', 'slow'], [104, 'Andante', 'walking pace'], [120, 'Moderato', 'medium'], [168, 'Allegro', 'fast'], [Infinity, 'Presto', 'very fast']];
 
 /** Everything at once. */
 export function analyse(song) {
@@ -390,18 +391,19 @@ function findMoments(song, a) {
   return out.sort((x, y) => x.beat - y.beat);
 }
 
+/** A word or two for the kind of piece. */
 export function guessStyle(song, a) {
   const b = song.bars[song.pickup ? 1 : 0], bpm = a.bpm, tex = a.texture?.[0], drums = song.parts.some(p => p.role === 'drums');
-  if (a.patterns.some(p => p.name === '12-bar blues')) return 'a 12-bar blues';
-  if (b.num === 3 && b.den === 4 && (tex === 'waltz bass' || (bpm > 120 && !drums))) return 'a waltz';
-  if (b.num === 3 && b.den === 4 && bpm > 80) return 'a piece in three, like a minuet or a waltz';
-  if (tex === 'stride bass' && b.num !== 3) return bpm > 100 ? 'a march or rag' : bpm < 84 ? 'a slow piece over a striding bass' : 'a dance with a striding bass';
-  if (drums) return a.patterns.length ? 'a pop song' : 'a band piece';
-  if (b.den === 8 && b.num % 3 === 0 && bpm < 100) return 'a lullaby or barcarolle, rocking in threes';
-  if (tex === 'broken chords') return 'a lyrical piece over broken chords';
+  if (a.patterns.some(p => p.name === '12-bar blues')) return '12-bar blues';
+  if (b.num === 3 && b.den === 4 && (tex === 'waltz bass' || (bpm > 120 && !drums))) return 'waltz';
+  if (b.num === 3 && b.den === 4 && bpm > 80) return 'minuet or waltz';
+  if (tex === 'stride bass' && b.num !== 3) return bpm > 100 ? 'march or rag' : bpm < 84 ? 'slow piece' : 'dance';
+  if (drums) return a.patterns.length ? 'pop song' : 'band piece';
+  if (b.den === 8 && b.num % 3 === 0 && bpm < 100) return 'lullaby';
+  if (tex === 'broken chords') return 'lyrical piece';
   const onsets = toSteps(song.parts.flatMap(p => (p.role === 'drums' ? [] : p.notes)));
-  if (onsets.length > 8 && onsets.filter(s => s.notes.length >= 4).length / onsets.length > 0.6) return 'a hymn or chorale: every note carries a full chord';
-  return null;
+  if (onsets.length > 8 && onsets.filter(s => s.notes.length >= 4).length / onsets.length > 0.6) return 'hymn';
+  return 'piece';
 }
 
 /** Cards with a heading and one or two plain sentences. */

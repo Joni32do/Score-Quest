@@ -1,7 +1,8 @@
 /* Sing: find your range, warm up, sing songs with live pitch, or sing along with a video. */
 
-import { h, put, clear, icon, iconButton, button, segmented, toggle, modal, toast } from '../ui/dom.js';
-import { app, engine, transport, store, awake, openStage, closeStage, songById, pickMidi, analysisOf, melodyOf } from '../app.js';
+import { h, put, clear, icon, iconButton, button, segmented, toggle, modal, toast, refill } from '../ui/dom.js';
+import { themeButton } from '../ui/theme.js';
+import { app, engine, transport, store, awake, openStage, closeStage, songById, pickMidi, analysisOf, melodyOf, askHeadphones, knowsHeadphones } from '../app.js';
 import { Files } from '../core/store.js';
 import { Lane } from '../ui/lane.js';
 import { Readout } from '../ui/readout.js';
@@ -17,25 +18,34 @@ import { recordSing } from '../core/coach.js';
 import { midiName, keyName, tonicPc, sfOf, chordPcs, mod, clamp } from '../core/theory.js';
 import { videoId } from '../core/links.js';
 import { openVideo, openFree } from './video.js';
+import { tile } from './play.js';
+import { head, label } from './settings.js';
 
 const range = () => store.state.voice, hasRange = () => range().low !== null && range().high !== null;
 
 export function singView(root, { song } = {}) {
-  const v = range(), best = id => (v.best[id] ? h('span', { class: 'pill' }, v.best[id] + '%') : icon('next', 20));
-  const row = (id, title, sub) => h('button', { type: 'button', class: 'item', onclick: () => singSong(id) }, h('span', { class: 'badge-ico' }, icon('sing', 22)), h('span', { class: 't' }, h('b', null, title), h('small', null, sub)), best(id));
-  const own = h('section', { hidden: true }), link = h('input', { class: 'field', type: 'url', inputmode: 'url', placeholder: 'Paste a YouTube or YouTube Music link', 'aria-label': 'YouTube link', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') add(); } });
-  const add = () => { const id = videoId(link.value); if (!id) return toast('That is not a YouTube link. In YouTube Music: Share, Copy link.', 4500); link.value = ''; openVideo(id); };
-  put(root, 
-    h('header', { class: 'head' }, h('div', null, h('h1', null, 'Sing'), h('p', null, 'See your pitch while you sing.'))),
-    h('div', { class: 'card hero' }, h('span', { class: 'badge-ico' + (hasRange() ? ' done' : '') }, icon('sing')), h('div', { class: 'grow' }, h('b', null, hasRange() ? `${midiName(v.low)} to ${midiName(v.high)}` : 'Find your range first'), h('div', null, h('small', null, hasRange() ? `${voiceType(v.low, v.high)}. Songs are moved to fit you.` : 'One low note, one high note. Then every song fits your voice.'))), button(hasRange() ? 'Again' : 'Start', () => findRange(), { cls: hasRange() ? 'quiet' : 'primary' })),
-    h('section', null, h('div', { class: 'sec' }, h('h2', null, 'Warm up')), h('div', { class: 'tiles' }, VOICE_WARMUPS.map(w => h('button', { type: 'button', class: 'tile', onclick: () => singWarmup(w.id) }, h('b', null, w.title), h('small', null, w.about))))),
-    h('section', null, h('div', { class: 'sec' }, h('h2', null, 'Songs')), h('div', { class: 'list' }, LIBRARY.filter(p => p.lyrics).map(p => row(p.id, p.title, p.composer))),
-      h('div', { class: 'row', style: { 'margin-top': '12px' } }, button('Open a karaoke or MIDI file', async () => { const s = await pickMidi(); if (s) singSong(s.id); }, { cls: 'grow', ico: 'upload' }), button('Just sing', () => openFree(), { ico: 'hum' }))),
+  const v = range(), best = x => (x ? h('span', { class: 'pill' }, x + '%') : icon('next', 20));
+  const row = (id, title, sub) => h('button', { type: 'button', class: 'item', onclick: () => singSong(id) }, h('span', { class: 'badge-ico' }, icon('sing', 22)), h('span', { class: 't' }, h('b', null, title), sub && h('small', null, sub)), best(v.best[id]));
+  const own = h('section', { hidden: true }), { videos } = store.state;
+  put(root,
+    head('Sing'),
+    h('button', { type: 'button', class: 'card go', onclick: () => findRange() }, h('span', { class: 'badge-ico' + (hasRange() ? ' done' : '') }, icon('sing')), h('span', { class: 't' }, h('small', null, hasRange() ? 'Your range' : 'Start here'), h('b', null, hasRange() ? `${midiName(v.low)} to ${midiName(v.high)}` : 'Find your range')), hasRange() ? h('span', { class: 'pill' }, voiceType(v.low, v.high)) : icon('next', 20)),
+    h('div', { class: 'tiles' }, tile('hum', 'Just sing', () => openFree()), tile('video', 'YouTube', askVideo), tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) singSong(s.id); })),
+    h('section', null, h('h2', null, 'Warm up'), h('div', { class: 'chips' }, VOICE_WARMUPS.map(w => h('button', { type: 'button', class: 'chip', onclick: () => singWarmup(w.id) }, w.title)))),
+    videos.length > 0 && h('section', null, h('h2', null, 'YouTube'), h('div', { class: 'list' }, videos.map(x => h('button', { type: 'button', class: 'item', onclick: () => openVideo(x.id) }, h('span', { class: 'badge-ico' }, icon('video', 22)), h('span', { class: 't' }, h('b', null, x.title || 'YouTube video')), best(x.best))))),
     own,
-    h('section', null, h('div', { class: 'sec' }, h('h2', null, 'Sing along with YouTube')), h('div', { class: 'card', style: { display: 'grid', gap: '10px' } }, h('div', { class: 'row' }, h('div', { class: 'grow' }, link), button('Open', add, { cls: 'primary' })), h('p', { class: 'note' }, 'Your song plays in the YouTube player and the app rates how well in tune you sing. It cannot use a YouTube Music subscription, because YouTube offers no way in for other apps.')),
-      store.state.videos.length ? h('div', { class: 'list', style: { 'margin-top': '10px' } }, store.state.videos.map(x => h('button', { type: 'button', class: 'item', onclick: () => openVideo(x.id) }, h('span', { class: 'badge-ico' }, icon('video', 22)), h('span', { class: 't' }, h('b', null, x.title || 'YouTube video'), h('small', null, x.guide ? 'With your own guide melody' : 'Rated by intonation')), x.best ? h('span', { class: 'pill' }, x.best + '%') : icon('next', 20)))) : null));
-  Files.all().then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('div', { class: 'sec' }, h('h2', null, 'Your files')), h('div', { class: 'list' }, list.map(f => row(f.id, f.title, 'MIDI file')))); } });
+    h('section', null, h('h2', null, 'Songs'), h('div', { class: 'list' }, LIBRARY.filter(p => p.lyrics).map(p => row(p.id, p.title, p.composer)))));
+  Files.all().then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) singSong(song);
+}
+
+/** The song plays in the player of YouTube, the only way open to other apps. */
+function askVideo() {
+  const link = h('input', { class: 'field', type: 'url', inputmode: 'url', placeholder: 'Paste a link', 'aria-label': 'YouTube link', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') add(); } });
+  const hint = h('p', { 'aria-live': 'polite' }, 'In YouTube or YouTube Music: Share, Copy link.');          // above the field, where no keyboard covers it
+  const add = () => { const id = videoId(link.value); if (id) { m.close(); return openVideo(id); } hint.textContent = 'That is not a YouTube link.'; hint.style.color = 'var(--red)'; link.select(); };
+  const m = modal(h('div', { class: 'ask' }, hint, link, button('Open', add, { cls: 'primary wide' })), { title: 'YouTube', tone: 'sing' });
+  link.focus();
 }
 
 /** Runs `then` once the range is known. */
@@ -51,28 +61,34 @@ export async function singSong(id, next = null) {
 /* --- range ------------------------------------------------------------------------------------ */
 
 function findRange(then = null) {
-  const voice = new VoiceIn(), read = new Readout(), title = h('h2'), text = h('p', { class: 'comment' }), found = h('div', { class: 'chord-now small' }, '–'), main = button('', () => step(), { cls: 'primary wide' }), body = h('div', { class: 'stage-body' }, h('div', { class: 'center' }, title, text, found, read.el, main));
-  const stage = h('div', { class: 'stage', 'data-tone': 'sing', role: 'dialog', 'aria-label': 'Find your range' }, h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, 'Your range')), h('span', { style: { width: '46px' } })), body);
-  let raf = 0, probe = null, low = null, phase = 0;
-  openStage(stage, () => { cancelAnimationFrame(raf); voice.close(); awake(false); });
+  const voice = new VoiceIn(), read = new Readout(), title = h('h2'), text = h('p', { class: 'comment' }), found = h('div', { class: 'chord-now small' }), pic = h('div', null, icon('sing', 52)), main = button('', () => step(), { cls: 'primary wide big' }), body = h('div', { class: 'stage-body' }, h('div', { class: 'center' }, pic, title, text, found, read.el, main));
+  const stage = h('div', { class: 'stage', 'data-tone': 'sing', role: 'dialog', 'aria-label': 'Your range' }, h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, 'Your range')), themeButton()), body);
+  read.el.classList.add('bare');
+  let raf = 0, probe = null, low = null, phase = 0, busy = false;
+  const stop = () => { cancelAnimationFrame(raf); voice.close(); awake(false); }, back = () => { stop(); phase = 0; paint(); };
+  openStage(stage, stop, back);
   const paint = () => {
-    title.textContent = ['Two notes are enough', 'Now sing low', 'Now sing high'][phase];
-    text.textContent = ['Sing a comfortable low note and hold it, then a comfortable high one. Do not force it.', 'Slide down on “ah” to your lowest comfortable note and hold it.', 'Slide up to your highest comfortable note and hold it. No shouting.'][phase];
-    main.lastChild.textContent = ['I am ready', 'That is my lowest', 'That is my highest'][phase]; main.disabled = phase > 0 && probe.best === null; read.el.hidden = !phase; found.textContent = phase && probe.best !== null ? midiName(probe.best) : phase ? '…' : '';
+    title.textContent = ['One low note, one high note', 'Your lowest note', 'Your highest note'][phase];
+    text.textContent = ['Then every song fits your voice.', 'Slide down on “ah” and hold it.', 'Slide up and hold it. No shouting.'][phase];
+    main.lastChild.textContent = ['Start', 'This is my lowest', 'This is my highest'][phase]; main.disabled = phase > 0 && probe.best === null; pic.hidden = phase > 0; read.el.hidden = found.hidden = !phase; found.textContent = phase && probe.best !== null ? midiName(probe.best) : phase ? '…' : '';
   };
   async function step() {
-    if (phase === 0) { try { await voice.open(); } catch (e) { return toast(e.message, 6000); } if (!stage.isConnected) return voice.close(); awake(true); phase = 1; probe = new RangeProbe(-1); loop(); }
-    else if (phase === 1) { low = probe.best; phase = 2; probe = new RangeProbe(1); }
+    if (busy) return;
+    if (phase === 0) {
+      busy = true;
+      try { if (!(await voice.open(() => { back(); toast('The microphone was switched off.'); }))) return; } catch (e) { return toast(e.message, 6000); } finally { busy = false; }
+      awake(true); phase = 1; probe = new RangeProbe(-1); loop();
+    } else if (phase === 1) { low = probe.best; phase = 2; probe = new RangeProbe(1); }
     else {
       const high = probe.best;
-      if (high - low < 7) { toast('These two are very close together. Try a higher one.'); probe = new RangeProbe(1); return paint(); }
+      if (high - low < 7) { toast('Very close together. Try a higher one.'); probe = new RangeProbe(1); return paint(); }
       range().low = low; range().high = high; store.save(); closeStage(!!then);
-      toast(`${midiName(low)} to ${midiName(high)}: ${voiceType(low, high).toLowerCase()}.`, 3500);
+      toast(`${midiName(low)} to ${midiName(high)}: ${voiceType(low, high).toLowerCase()}`, 3500);
       return then?.();
     }
     paint();
   }
-  const loop = () => { raf = requestAnimationFrame(loop); const f = voice.read(); if (!f) return; const was = probe.best; probe.push(f); read.set(f.midi, f.midi === null ? 0 : 100 * (f.midi - Math.round(f.midi)), { target: false }); if (probe.best !== was) paint(); };
+  const loop = () => { raf = requestAnimationFrame(loop); const was = probe.best; for (const f of voice.read()) { probe.push(f); read.set(f.midi, null); } if (probe.best !== was) paint(); };
   paint();
 }
 
@@ -88,18 +104,17 @@ export class Singer {
     this.#build(); this.reset();
   }
   get shift() { return this.fit.key + 12 * this.fit.octave; }
-  get guide() { return store.settings.guide ?? store.settings.headphones; }
+  get guide() { return store.settings.guide ?? !!store.settings.headphones; }
+  get running() { return this.state === 'run' || this.state === 'load'; }
 
   #build() {
     this.lane = new Lane(() => this.time()); this.read = new Readout(); this.prog = h('i'); this.say = h('div', { class: 'say', 'aria-live': 'polite' }); this.sub = h('small'); this.count = h('div', { class: 'countdown', 'aria-hidden': 'true' });
-    this.main = h('button', { type: 'button', class: 'main-btn', onclick: () => (this.state === 'run' || this.state === 'load' ? this.stopHere() : this.start()) });
+    this.main = h('button', { type: 'button', class: 'main-btn', onclick: () => (this.running ? this.stopHere() : this.start()) });
     this.stage = h('div', { class: 'stage sing-stage', 'data-tone': 'sing', role: 'dialog', 'aria-label': this.song.title },
       h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, this.song.title), this.sub), iconButton('gear', 'Options', () => this.options())),
       h('div', { class: 'progress' }, this.prog), this.read.el, h('div', { class: 'lane-wrap' }, this.lane.canvas, this.count),
-      h('div', { class: 'dock-row' }, iconButton('again', 'From the start', () => { const was = this.state === 'run'; this.only = null; this.reset(); if (was) this.start(); }), this.say, this.main));
-    openStage(this.stage, () => { this.halt(); this.state = 'closed'; this.lane.destroy(); document.removeEventListener('visibilitychange', this.hidden); });
-    this.hidden = () => { if (document.hidden && this.state === 'run') this.stopHere(); };
-    document.addEventListener('visibilitychange', this.hidden);
+      h('div', { class: 'dock-row' }, iconButton('again', 'From the start', () => { const was = this.running; this.only = null; this.reset(); if (was) this.start(); }), this.say, this.main));
+    openStage(this.stage, () => { this.halt(); this.state = 'closed'; this.lane.destroy(); }, () => { if (this.running) this.stopHere(); });
   }
   /** The part to sing now: everything or one phrase, with a short run-up. */
   get span() {
@@ -116,15 +131,17 @@ export class Singer {
     this.key = { sf: this.warm ? 0 : sfOf(mod(tonicPc(k.sf, minor) + this.fit.key, 12), minor), minor };
     this.lane.reset(); this.lane.setTargets(this.targets, this.key); this.still = sec(from); this.scorer = new SingScorer(this.targets); this.state = 'idle'; this.live = null; this.prog.style.width = '0'; this.count.textContent = '';
     this.read.set(null); this.lane.draw(); this.#paint();
-    put(clear(this.say), this.only !== null ? 'Only this phrase.' : this.warm ? song.about : store.settings.headphones ? 'Put on your headphones and sing along.' : 'Without headphones the app plays softly.');
+    put(clear(this.say), this.only !== null ? 'Only this phrase' : this.warm ? song.about : knowsHeadphones() ? this.#phones() : 'Tap play and sing');
   }
+  /** People put headphones on and off, and the app cannot see it. */
+  #phones() { const on = store.settings.headphones; return h('button', { type: 'button', class: 'chip small' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': 'Headphones', onclick: () => { store.set('headphones', !on); this.reset(); } }, icon('phones', 18), on ? 'On' : 'Off'); }
   #paint() {
-    const run = this.state === 'run' || this.state === 'load';
+    const run = this.running;
     put(clear(this.main), icon(run ? 'pause' : 'start', 26)); this.main.setAttribute('aria-label', run ? 'Stop' : 'Start'); this.main.classList.toggle('run', run);
     this.sub.textContent = this.warm ? 'Warm-up' : [keyName(this.key.sf, this.key.minor), this.speed !== 1 ? Math.round(this.speed * 100) + '%' : null].filter(Boolean).join(' · ');
   }
   /** Seconds on the clock of the targets, for a moment of the audio clock. */
-  time(t = engine.now) { return this.state === 'run' && transport.playing ? transport.s0 / this.speed + (t - engine.latency - transport.t0) : this.still; }
+  time(t = engine.now) { return this.state === 'run' ? transport.s0 / this.speed + (t - engine.latency - transport.t0) : this.still; }
 
   events() {
     const { song, a, notes } = this, out = [], key = this.fit.key;
@@ -142,11 +159,15 @@ export class Singer {
   }
 
   async start() {
+    if (!knowsHeadphones() && !(await askHeadphones())) return;
+    if (this.running || this.state === 'closed') return;
     const token = this.token = {}, { song } = this;
     this.reset(); this.state = 'load'; this.#paint();
     try {
-      const ready = engine.start(); awake(true); await ready; await this.voice.open();
-      put(clear(this.say), 'Loading sounds …');
+      const ready = engine.start(); awake(true); await ready;
+      await this.voice.open(() => { if (this.running) this.stopHere(); toast('The microphone was switched off.'); });
+      if (this.token !== token || this.state !== 'load') return;
+      put(clear(this.say), 'Loading …');
       const ev = this.ev = this.events(); await engine.load(['piano', 'mallet', ...ev.map(e => e.inst)]);
     } catch (e) { if (this.token === token && this.state === 'load') { this.reset(); toast(e.message, 6000); } return; }
     if (this.token !== token || this.state !== 'load') return;
@@ -159,16 +180,16 @@ export class Singer {
   frame = () => {
     if (this.state !== 'run') return;
     this.raf = requestAnimationFrame(this.frame);
-    const f = this.voice.read(), n = transport.counting, t = this.time();
-    this.still = t;
+    const n = transport.counting;
+    this.still = this.time();
     if (this.count.textContent !== (n ? String(n) : '')) this.count.textContent = n || '';
-    if (f) {
+    for (const f of this.voice.read()) {
       const x = { ...f, t: this.time(f.t) }, live = this.scorer.push(x), e = this.errs;
       if (live && live.index !== e.i) { this.#settle(); e.i = live.index; e.list = []; }
       if (live && live.cents !== null) e.list.push(live.cents);
       const near = live && f.midi !== null ? live.target.midi + live.cents / 100 : f.midi;
       this.lane.add(x.t - this.scorer.lag, near, live?.cents ?? null);
-      this.read.set(near, live ? live.cents ?? 0 : f.midi === null ? 0 : 100 * (f.midi - Math.round(f.midi)), { ...this.key, target: !!live });
+      this.read.set(near, live ? live.cents ?? 0 : null, this.key);
       if (++this.seen % 90 === 0) this.scorer.findLag();
     }
     const [from, to] = this.span; this.prog.style.width = clamp(100 * (transport.beat - from) / (to - from), 0, 100) + '%';
@@ -190,29 +211,29 @@ export class Singer {
     this.halt(); this.state = 'idle'; this.#paint(); this.read.set(null);
     if (until < Infinity) this.scorer.targets = this.targets.filter(n => n.t + n.dur < until);
     const r = this.scorer.result(i => this.scorer.targets[i].phrase), whole = this.only === null && until === Infinity;
-    if (r.sung < 0.15) { this.reset(); put(clear(this.say), 'I could not hear you. Come closer to the microphone.'); return; }
+    if (r.sung < 0.15) { this.reset(); put(clear(this.say), 'I could not hear you'); return; }
     const got = recordSing(store.state, { id: this.song.id, kind: this.song.kind || 'song', score: r.score, notes: r.notes.length, seconds: secs, whole }); store.save();
     const weak = r.phrases.filter(p => p.score < 85).sort((a, b) => a.score - b.score)[0], words = p => this.targets.filter(t => t.phrase === p.id).slice(0, 5).map(t => (t.syl || '').trim()).join(' ').replace(/- /g, '').replace(/-$/, '…');
     const practise = p => () => { this.only = p.id; this.reset(); this.start(); };
     const list = r.phrases.length > 1 ? h('div', { class: 'phrases' }, r.phrases.map((p, i) => h('div', { class: 'phrase', title: words(p) || `Phrase ${i + 1}` }, h('i', { style: { height: Math.max(6, p.score * 0.44) + 'px', background: p.score >= 80 ? 'var(--green)' : p.score >= 55 ? 'var(--amber)' : 'var(--red)' } }), h('small', null, i + 1)))) : null;
-    const say = Math.abs(r.bias) > 18 ? `You sing about ${Math.abs(r.bias)} cents too ${r.bias > 0 ? 'high' : 'low'} on average. ${r.bias > 0 ? 'Relax and let the note settle.' : 'Think the note a little brighter and keep the breath moving.'}` : got.improved ? `${r.score - got.previous} points better than before.` : r.score >= 85 ? 'Right in the middle of the notes.' : weak ? `The weakest spot is phrase ${r.phrases.indexOf(weak) + 1}${words(weak) && !this.warm ? `, “${words(weak)}”` : ''}.` : 'Good pitch. Hold the long notes to the end.';
+    const say = Math.abs(r.bias) > 18 ? (r.bias > 0 ? 'A bit too high. Relax and let the note settle.' : 'A bit too low. Keep the breath moving.') : got.improved ? `${r.score - got.previous} points better than before.` : r.score >= 85 ? 'Right on the notes.' : weak && words(weak) && !this.warm ? `Try “${words(weak)}” again.` : null;
     const actions = [];
     if (this.next) actions.push([this.next.label, () => this.next.run()]);
     if (weak && this.only === null && r.phrases.length > 1) actions.push([`Repeat phrase ${r.phrases.indexOf(weak) + 1}`, practise(weak)]);
-    if (this.only !== null) actions.push(['The whole song', () => { this.only = null; this.reset(); }]);
-    actions.push(['Sing it again', () => { this.reset(); this.start(); }], ['Close', () => closeStage(), 'quiet']); if (!this.next && actions[0][2] !== 'quiet') actions[0][2] = 'primary';
-    showResult({ score: r.score, tone: 'sing', title: r.score >= 90 ? 'Beautifully in tune' : Math.abs(r.bias) > 28 ? `A shade too ${r.bias > 0 ? 'high' : 'low'}` : r.score >= 75 ? 'Well sung' : r.score >= 50 ? 'Getting closer' : 'A start', text: say, extra: list, stats: [[r.notes.filter(n => n.score > 0.75).length + ' of ' + r.notes.length, 'notes in tune'], ['±' + r.spread, 'cents steady']], reward: got, actions, onclose: () => this.reset() });
+    if (this.only !== null) actions.push(['Whole song', () => { this.only = null; this.reset(); }]);
+    actions.push(['Again', () => { this.reset(); this.start(); }], ['Close', () => closeStage()]);
+    showResult({ score: r.score, tone: 'sing', title: r.score >= 90 ? 'Beautifully in tune' : r.score >= 75 ? 'Well sung' : r.score >= 50 ? 'Getting closer' : 'A start', text: say, extra: list, stats: [[r.notes.filter(n => n.score > 0.75).length + ' / ' + r.notes.length, 'in tune']], reward: got, actions, onclose: () => this.reset() });
   }
 
   options() {
-    if (this.state !== 'idle') this.reset();
-    const s = store.settings, box = h('div', { class: 'ask options', 'data-tone': 'sing' });
-    const draw = () => put(clear(box), h('h2', null, 'Singing options'),
-      this.warm ? '' : h('div', null, h('div', { class: 'label', style: { margin: 0 } }, 'Key', h('b', null, `${keyName(this.key.sf, this.key.minor)}${this.fit.key ? ` (${this.fit.key > 0 ? '+' : ''}${this.fit.key})` : ', as written'}`)), h('div', { class: 'row', style: { 'margin-top': '8px' } }, button('Lower', () => { this.fit.key--; this.reset(); draw(); }, { cls: 'grow' }), button('Higher', () => { this.fit.key++; this.reset(); draw(); }, { cls: 'grow' }), button('Fit to me', () => { this.fit = fitToRange(this.notes, range().low, range().high); this.reset(); draw(); }, { cls: 'grow' }))),
-      h('div', { class: 'label', style: { margin: 0 } }, 'Speed'), segmented([[0.7, '70%'], [0.85, '85%'], [1, '100%']], this.speed, v => { this.speed = v; this.reset(); }, 'Speed'),
-      h('div', null, toggle('Play the melody softly', this.guide, v => { store.set('guide', v); }, 'A guide to hold on to.'), toggle('Metronome', s.metronome, v => store.set('metronome', v)), toggle('I use headphones', s.headphones, v => { store.set('headphones', v); this.reset(); }, 'Strongly recommended. Otherwise the microphone also hears the band.')),
-      h('div', { class: 'row' }, button('Measure my range again', () => { m.close(); closeStage(true); findRange(() => new Singer(this.warm ? voiceWarmup(this.song.id.slice(6), range().low, range().high) : this.song, { next: this.next })); }, { cls: 'quiet' })));
+    this.reset();
+    const s = store.settings, box = h('div', { class: 'ask options' }), key = n => () => { this.fit.key = clamp(this.fit.key + n, -12, 12); this.reset(); draw(); };
+    const draw = () => refill(box,
+      !this.warm && [label('Key', `${keyName(this.key.sf, this.key.minor)}${this.fit.key ? ` (${this.fit.key > 0 ? '+' : ''}${this.fit.key})` : ''}`), h('div', { class: 'row' }, button('Lower', key(-1), { cls: 'grow' }), button('Fit to me', () => { this.fit = fitToRange(this.notes, range().low, range().high); this.reset(); draw(); }, { cls: 'grow' }), button('Higher', key(1), { cls: 'grow' }))],
+      label('Speed'), segmented([[0.7, '70%'], [0.85, '85%'], [1, '100%']], this.speed, v => { this.speed = v; this.reset(); }, 'Speed'),
+      h('div', null, toggle('Headphones', s.headphones, v => { store.set('headphones', v); this.reset(); draw(); }), toggle('Play the melody', this.guide, v => store.set('guide', v)), toggle('Metronome', s.metronome, v => store.set('metronome', v))),
+      button('Measure my range', () => { m.close(); closeStage(true); findRange(() => new Singer(this.warm ? voiceWarmup(this.song.id.slice(6), range().low, range().high) : this.song, { next: this.next })); }, { cls: 'quiet' }));
     draw();
-    const m = modal(box);
+    const m = modal(box, { title: 'Options', extra: themeButton(), tone: 'sing' });
   }
 }

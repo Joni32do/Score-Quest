@@ -12,12 +12,12 @@ export function rankOf(xp) {
 
 /** The way through a piece, from first hearing to playing with the band. */
 export const LADDER = [
-  { id: 'listen', title: 'Listen once', text: 'Follow the notes while it plays.', mode: 'listen', hands: 'both', pass: 0 },
-  { id: 'rh', title: 'Right hand', text: 'At your own pace. The app waits for you.', mode: 'wait', hands: 'rh', pass: 85 },
-  { id: 'lh', title: 'Left hand', text: 'At your own pace. The app plays the melody.', mode: 'wait', hands: 'lh', pass: 85 },
-  { id: 'both', title: 'Both hands', text: 'Slowly together. The app waits for you.', mode: 'wait', hands: 'both', pass: 80 },
-  { id: 'time', title: 'In time, slowly', text: 'Keep going at 70% speed, even when a note slips.', mode: 'perform', hands: 'both', speed: 0.7, pass: 75 },
-  { id: 'band', title: 'With the band', text: 'Full speed with the band behind you.', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
+  { id: 'listen', title: 'Listen', mode: 'listen', hands: 'both', pass: 0 },
+  { id: 'rh', title: 'Right hand', mode: 'wait', hands: 'rh', pass: 85 },
+  { id: 'lh', title: 'Left hand', mode: 'wait', hands: 'lh', pass: 85 },
+  { id: 'both', title: 'Both hands', mode: 'wait', hands: 'both', pass: 80 },
+  { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'both', speed: 0.7, pass: 75 },
+  { id: 'band', title: 'With the band', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
 ];
 export const ladderFor = song => LADDER.filter(s => s.hands === 'both' || song.parts.some(p => p.role === s.hands)).filter(s => song.parts.some(p => p.role === 'lh') || !['lh', 'both'].includes(s.id));
 
@@ -39,15 +39,15 @@ export function streak(state, now = Date.now()) {
   }
   return n;
 }
-/** Call once when the app opens: spends a freeze on yesterday if that keeps the streak alive. */
+/** Call at the start of a day: spends freezes on the days missed just now, if there are enough to keep the streak alive. Returns how many. */
 export function settle(state, now = Date.now()) {
-  const y = back(now, 1), before = state.days[back(now, 2)];
-  if (!active(state.days[y]) && !state.days[y]?.frozen && (active(before) || before?.frozen) && streakUpTo(state, now, 2) >= 2 && state.freezes > 0) {
-    state.freezes--;
-    state.days[y] = { min: 0, xp: 0, done: 0, ...state.days[y], frozen: 1 };
-    return true;
-  }
-  return false;
+  const missed = i => { const d = state.days[back(now, i)]; return !active(d) && !d?.frozen; };
+  let gap = 0;
+  while (gap <= state.freezes && missed(gap + 1)) gap++;
+  if (!gap || gap > state.freezes || streakUpTo(state, now, gap + 1) < 2) return 0;
+  for (let i = 1; i <= gap; i++) { const y = back(now, i); state.days[y] = { min: 0, xp: 0, done: 0, ...state.days[y], frozen: 1 }; }
+  state.freezes -= gap;
+  return gap;
 }
 function streakUpTo(state, now, from) {
   let n = 0;
@@ -62,21 +62,26 @@ export function week(state, now = Date.now()) {
 
 /** [id, icon name or text, title, how to earn it] */
 export const BADGES = [
-  ['first', '♪', 'First notes', 'Finish your first exercise.'],
-  ['days3', '𝄐', 'Three in a row', 'Practise three days running.'],
-  ['days7', '7', 'A full week', 'Practise seven days running.'],
-  ['days30', '30', 'A habit', 'Practise thirty days running.'],
-  ['clean', 'check', 'Clean sheet', 'Play 16 notes or more without a mistake.'],
-  ['hands', 'play', 'Two hands', 'Play a piece with both hands.'],
-  ['band', 'drum', 'Band member', 'Pass a piece at full speed with the band.'],
-  ['pieces5', '5', 'Small repertoire', 'Bring five pieces to the last step.'],
-  ['tune', 'sing', 'In tune', 'Sing a song with a score of 85 or more.'],
-  ['ears', 'listen', 'Good ears', 'Answer 25 listening questions correctly.'],
-  ['detective', 'hum', 'Tune detective', 'Name five tunes in a row.'],
-  ['import', 'upload', 'Own music', 'Open your own MIDI file.'],
-  ['reader', 'book', 'Sight-reader', 'Read ten fresh pieces with 80 or more.'],
+  ['first', '♪', 'First notes', 'Finish an exercise'],
+  ['days3', '𝄐', 'Three in a row', '3 days in a row'],
+  ['days7', '7', 'A full week', '7 days in a row'],
+  ['days30', '30', 'A habit', '30 days in a row'],
+  ['clean', 'check', 'Clean sheet', '16 notes, no mistake'],
+  ['hands', 'play', 'Two hands', 'Play with both hands'],
+  ['band', 'drum', 'Band member', 'Full speed with the band'],
+  ['pieces5', '5', 'Small repertoire', 'Finish 5 pieces'],
+  ['tune', 'sing', 'In tune', 'Sing a song at 85%'],
+  ['ears', 'listen', 'Good ears', '25 right answers'],
+  ['detective', 'hum', 'Tune detective', 'Name 5 tunes in a row'],
+  ['import', 'upload', 'Own music', 'Open a MIDI file'],
+  ['reader', 'book', 'Sight-reader', 'Read 10 new pieces at 80%'],
 ];
 
+/** Best result of a step of the ladder, or null. Older saves kept one number for both steps in time. */
+export function bestOf(piece, step) {
+  const b = piece?.best || {}, old = step.id === 'band' && !(piece?.stage >= (piece?.steps || LADDER.length)) ? null : b[step.mode + ':' + step.hands] ?? (step.hands === 'rh' ? b[step.mode + ':both'] : null);
+  return b[step.id] ?? (step.mode === 'listen' ? null : old ?? null);
+}
 const pieceOf = (state, id) => state.pieces[id] ||= { stage: 0, best: {}, bars: {}, plays: 0, last: 0 };
 
 function award(state, id, list) { if (!state.badges[id]) { state.badges[id] = Date.now(); list.push(BADGES.find(b => b[0] === id)); } }
@@ -87,7 +92,7 @@ export function log(state, { kind, seconds = 0, xp = 0, done = 0 }, now = Date.n
   d.min += minutes; d.xp += xp; d.done += done; d[kind] = (d[kind] || 0) + 1;
   state.xp += xp;
   const badges = [], n = streak(state, now);
-  if (done || xp) award(state, 'first', badges);
+  if (done) award(state, 'first', badges);
   if (n >= 3) award(state, 'days3', badges);
   if (n >= 7) award(state, 'days7', badges);
   if (n >= 30) award(state, 'days30', badges);
@@ -97,7 +102,8 @@ export function log(state, { kind, seconds = 0, xp = 0, done = 0 }, now = Date.n
 
 /** Store a run at the piano. `r`: { id, stage, hands, mode, speed, score, notes, clean, seconds, bars: [{ i, n, miss }], whole, kind } */
 export function recordPlay(state, r, now = Date.now()) {
-  const p = pieceOf(state, r.id), badges = [], key = r.mode + ':' + r.hands, previous = p.best[key] ?? null;
+  const p = pieceOf(state, r.id), badges = [], step = r.stage && r.steps?.find(s => s.id === r.stage), key = r.stage || [r.mode, r.hands, r.speed].filter(Boolean).join(':');
+  const previous = (step ? bestOf(p, step) : p.best[key]) ?? null;
   for (const b of r.bars) {
     const old = p.bars[b.i], rate = b.n ? b.miss / b.n : 0;
     p.bars[b.i] = { e: old ? old.e * 0.5 + rate * 0.5 : rate, k: (old?.k || 0) + 1, t: now };
@@ -139,14 +145,15 @@ export function recordSing(state, r, now = Date.now()) {
   return { xp, improved, previous, badges: [...badges, ...day.badges], goalReached: day.goalReached, streak: day.streak };
 }
 
-export function recordEar(state, right, { run = 0, seconds = 8, game = '' } = {}, now = Date.now()) {
+/** One answer in a listening game. `last`: it completes a round, which counts as an exercise. */
+export function recordEar(state, right, { run = 0, seconds = 8, game = '', last = false } = {}, now = Date.now()) {
   const badges = [];
   state.ear.played++; if (right) state.ear.right++;
   state.ear.best = Math.max(state.ear.best, run);
   if (state.ear.right >= 25) award(state, 'ears', badges);
   if (game === 'tune' && run >= 5) award(state, 'detective', badges);
-  const day = log(state, { kind: 'listen', seconds, xp: right ? 6 : 1, done: 0 }, now);
-  if (run >= 0 && right) tick(state, 'ear', null, now, 0.2);
+  const day = log(state, { kind: 'listen', seconds, xp: right ? 6 : 1, done: last ? 1 : 0 }, now);
+  if (last || right) tick(state, 'ear', null, now, last ? 1 : 0.2);
   return { badges: [...badges, ...day.badges], goalReached: day.goalReached };
 }
 export function recordBadge(state, id) { const list = []; award(state, id, list); return list; }
@@ -170,7 +177,7 @@ export function weakSpot(piece, max = 2) {
 
 /**
  * `library`: [{ id, title, level, sf, minor }]. Returns the plan, made once a day and stored in the state.
- * Each item: { kind, title, why, min, go: { view, ... }, done }
+ * Each item: { kind, title, sub, min, go: { view, ... }, done }
  */
 export function todaysPlan(state, library, now = Date.now()) {
   const key = dayKey(now);
@@ -181,17 +188,17 @@ export function todaysPlan(state, library, now = Date.now()) {
   const fresh = library.filter(p => !state.pieces[p.id]).sort((a, b) => Math.abs(a.level - skill - 0.8) - Math.abs(b.level - skill - 0.8));
   const piece = open[0] || fresh[0] || library[0];
   const items = [];
-  items.push({ kind: 'warmup', title: 'Warm-up', why: `Two minutes that make everything after it easier${piece.sf || piece.minor ? ', in the key of your piece' : ''}.`, min: 2, go: { view: 'play', exercise: ['five', 'scale', 'five', 'arpeggio', 'five', 'cadence'][n % 6], sf: piece.sf || 0, minor: !!piece.minor, variant: n } });
+  items.push({ kind: 'warmup', title: 'Warm-up', min: 2, go: { view: 'play', exercise: ['five', 'scale', 'five', 'arpeggio', 'five', 'cadence'][n % 6], sf: piece.sf || 0, minor: !!piece.minor, variant: n } });
   for (const p of open.slice(0, 3)) {
     const weak = weakSpot(state.pieces[p.id]);
-    if (weak) { items.push({ kind: 'repair', title: `Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, why: `${p.title}: about ${Math.round(weak.e * 100)}% of the notes slipped here. Slowly, in a loop.`, min: 3, id: p.id, go: { view: 'play', id: p.id, loop: [weak.from, weak.to] } }); break; }
+    if (weak) { items.push({ kind: 'repair', title: `Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, sub: p.title, min: 3, id: p.id, go: { view: 'play', id: p.id, loop: [weak.from, weak.to] } }); break; }
   }
   const st = state.pieces[piece.id]?.stage || 0, step = LADDER[Math.min(st, LADDER.length - 1)];
-  items.push({ kind: 'piece', title: piece.title, why: state.pieces[piece.id] ? `Next step: ${step.title.toLowerCase()}.` : `New piece at your level. First step: ${step.title.toLowerCase()}.`, min: 4, id: piece.id, go: { view: 'play', id: piece.id } });
+  items.push({ kind: 'piece', title: piece.title, sub: step.title, min: 4, id: piece.id, go: { view: 'play', id: piece.id } });
   const extra = [
-    { kind: 'sight', title: 'Read something new', why: 'Four to eight bars you have never seen. This is how reading gets fast.', min: 2, go: { view: 'play', exercise: 'sight' } },
-    { kind: 'ear', title: 'Train your ear', why: 'Five short questions about what you hear.', min: 2, go: { view: 'listen', game: ['tune', 'interval', 'chord'][n % 3] } },
-    { kind: 'sing', title: state.voice.low ? 'Sing' : 'Find your voice', why: state.voice.low ? 'Two minutes with live pitch. Singers play more musically.' : 'Measure your range, then sing something that fits it.', min: 3, go: { view: 'sing', warmup: ['five', 'hold', 'arp', 'thirds'][n % 4] } },
+    { kind: 'sight', title: 'Sight-reading', min: 2, go: { view: 'play', exercise: 'sight' } },
+    { kind: 'ear', title: 'Ear training', min: 2, go: { view: 'listen', game: ['tune', 'interval', 'chord'][n % 3] } },
+    { kind: 'sing', title: 'Singing', min: 3, go: { view: 'sing', warmup: ['five', 'hold', 'arp', 'thirds'][n % 4] } },
   ];
   items.push(extra[n % 3], extra[(n + 1) % 3]);
   return (state.plan = { date: key, items });
@@ -203,13 +210,12 @@ function tick(state, kind, id, now, part = 1) {
   if (it) it.done = Math.min(1, (it.done || 0) + part + 1e-9);
 }
 
-/** One honest sentence about a run. */
+/** One honest, short sentence about a run. */
 export function comment({ score, previous, passed, whole, mode, clean, worst, timing }) {
   if (clean) return 'Not a single wrong note.';
-  if (previous !== null && previous !== undefined && score >= previous + 5) return `${score - previous} points better than your best so far.`;
-  if (whole && passed) return worst ? `Passed. Bar ${worst} is the one to polish.` : 'Passed.';
-  if (mode === 'perform' && timing !== null && Math.abs(timing) > 60) return timing < 0 ? 'You are ahead of the beat. Breathe and let it come to you.' : 'You are behind the beat. Look one bar ahead.';
-  if (worst) return `Most slips are in bar ${worst}. Loop it slowly, then come back.`;
-  if (score < 50) return 'Hard one. Take it slower or one hand at a time.';
-  return 'Good work. Once more and it will stick.';
+  if (previous !== null && previous !== undefined && score >= previous + 5) return `${score - previous} points better than before.`;
+  if (mode === 'perform' && timing !== null && Math.abs(timing) > 60) return timing < 0 ? 'You rush a little.' : 'You drag a little.';
+  if (worst) return `${whole && passed ? 'Still to polish' : 'Most slips'}: bar ${worst}.`;
+  if (score < 50) return 'Try it slower, or one hand at a time.';
+  return passed ? '' : 'Once more and it will stick.';
 }

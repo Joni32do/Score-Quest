@@ -3,10 +3,10 @@
 import { finish, parseChords } from '../core/song.js';
 import { tonicPc, keyName, scalePcs, mod, chordPcs, chordName } from '../core/theory.js';
 
-function build({ id, title, about, time = [4, 4], sf = 0, minor = false, bpm = 80, rh = [], lh = [], chords = null, level = 1, style = 'none', kind }) {
+function build({ id, title, about, time = [4, 4], sf = 0, minor = false, bpm = 80, rh = [], lh = [], chords = null, level = 1, style = 'none', kind, plain = false }) {
   const part = (role, name, notes) => ({ role, name, program: 0, notes: notes.map(([beat, dur, midi]) => ({ beat, dur, midi, vel: role === 'rh' ? 84 : 72 })) });
   const song = finish({
-    id, title, composer: 'Warm-up', source: 'exercise', kind, level, style, about,
+    id, title, composer: 'Warm-up', source: 'exercise', kind, level, style, about, plain,      // plain: finger work, chord names would only confuse
     tempos: [{ beat: 0, bpm }], times: [{ beat: 0, num: time[0], den: time[1] }], keys: [{ beat: 0, sf, minor }],
     parts: [part('rh', 'Right hand', rh), part('lh', 'Left hand', lh)], chords: null,
   });
@@ -30,7 +30,7 @@ const FIVE = [
 export function fiveFinger(sf = 0, minor = false, variant = 0, bpm = 80) {
   const [name, steps] = FIVE[mod(variant, FIVE.length)], r = tonicNear(sf, minor, 60), l = r - 12;
   const line = t => steps.map((s, i) => [i * 0.5, i === steps.length - 1 ? 4 : 0.5, scaleNote(t, sf, minor, s)]);
-  return build({ id: `five-${variant}-${sf}${minor ? 'm' : ''}`, title: name, about: `One finger per key, both hands together, in ${keyName(sf, minor)}. Even and relaxed.`, sf, minor, bpm, rh: line(r), lh: line(l), level: 2, kind: 'warmup' });
+  return build({ id: `five-${variant}-${sf}${minor ? 'm' : ''}`, title: name, about: `One finger per key, both hands together, in ${keyName(sf, minor)}. Even and relaxed.`, sf, minor, bpm, rh: line(r), lh: line(l), level: 2, kind: 'warmup', plain: true });
 }
 
 export function scale(sf = 0, minor = false, octaves = 1, bpm = 76) {
@@ -40,7 +40,7 @@ export function scale(sf = 0, minor = false, octaves = 1, bpm = 76) {
     if (minor && mod(s, 7) === 6) m++;                      // harmonic minor
     return [i * 0.5, i === steps.length - 1 ? (octaves % 2 ? 1 : 4) : 0.5, m];
   });
-  return build({ id: `scale-${sf}${minor ? 'm' : ''}-${octaves}`, title: `${keyName(sf, minor)} scale`, about: 'Tuck the thumb under after the third finger going up in the right hand.', sf, minor, bpm, rh: line(r), lh: line(l), level: 3, kind: 'warmup' });
+  return build({ id: `scale-${sf}${minor ? 'm' : ''}-${octaves}`, title: `${keyName(sf, minor)} scale`, about: 'Tuck the thumb under after the third finger going up in the right hand.', sf, minor, bpm, rh: line(r), lh: line(l), level: 3, kind: 'warmup', plain: true });
 }
 
 export function arpeggio(sf = 0, minor = false, bpm = 72) {
@@ -119,10 +119,10 @@ export function sightReading(level = 1, seed = Date.now()) {
 
 /** Vocal warm-ups as lists of [scale step or semitone, beats], sung on rising keys. */
 export const VOICE_WARMUPS = [
-  { id: 'five', title: 'Five steps', about: 'Up and down five notes on "noo". Light and easy.', syl: 'noo', line: [[0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 1.5]], rest: 0.5, bpm: 96 },
-  { id: 'arp', title: 'Broken chord', about: 'Jump to the third, the fifth and the octave on "mee". Think the top note before you sing it.', syl: 'mee', line: [[0, 0.5], [4, 0.5], [7, 0.5], [12, 1], [7, 0.5], [4, 0.5], [0, 1.5]], rest: 1, bpm: 92 },
-  { id: 'hold', title: 'Long notes', about: 'One steady note on "ah". Keep the line flat and the breath quiet.', syl: 'ah', line: [[0, 4], [2, 4], [4, 4]], rest: 2, bpm: 76 },
-  { id: 'thirds', title: 'Thirds', about: 'Do mi re fa mi so. Small jumps, clean landings.', syl: 'la', line: [[0, 0.5], [4, 0.5], [2, 0.5], [5, 0.5], [4, 0.5], [7, 0.5], [5, 0.5], [2, 0.5], [0, 2]], rest: 0, bpm: 88 },
+  { id: 'five', title: 'Five steps', about: 'On “noo”, light and easy', syl: 'noo', line: [[0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 1.5]], rest: 0.5, bpm: 96 },
+  { id: 'arp', title: 'Broken chord', about: 'On “mee”, up to the octave', syl: 'mee', line: [[0, 0.5], [4, 0.5], [7, 0.5], [12, 1], [7, 0.5], [4, 0.5], [0, 1.5]], rest: 1, bpm: 92 },
+  { id: 'hold', title: 'Long notes', about: 'On “ah”, keep the line flat', syl: 'ah', line: [[0, 4], [2, 4], [4, 4]], rest: 2, bpm: 76 },
+  { id: 'thirds', title: 'Thirds', about: 'On “la”, small clean jumps', syl: 'la', line: [[0, 0.5], [4, 0.5], [2, 0.5], [5, 0.5], [4, 0.5], [7, 0.5], [5, 0.5], [2, 0.5], [0, 2]], rest: 0, bpm: 88 },
 ];
 
 /** A warm-up as a song, for a voice from `low` to `high`. */

@@ -1,21 +1,19 @@
 /* The microphone as a voice: a steady stream of { t, midi, level }. */
 
 import { VoiceTracker } from '../core/voice.js';
-import { engine, mic, store } from '../app.js';
+import { mic, store } from '../app.js';
 
 export class VoiceIn {
-  async open() {
-    await mic.start({ headphones: store.settings.headphones });
-    this.tracker = new VoiceTracker(mic.sampleRate); this.last = -1;
-    return this;
+  /** `lost` is called when the system takes the microphone away. False if the exercise was closed in the meantime. */
+  async open(lost) {
+    this.using = true;
+    await mic.start({ headphones: !!store.settings.headphones });
+    if (!this.using || !mic.open) return false;
+    this.tracker = new VoiceTracker(mic.sampleRate); mic.onlost = lost;
+    return true;
   }
-  /** The newest frame or null. Call on every animation frame; it answers at most 70 times per second. */
-  read() {
-    if (!mic.open || engine.now - this.last < 0.0135) return null;
-    const f = mic.read();
-    if (!f) return null;
-    this.last = f.t;
-    return this.tracker.push(f.x.subarray(f.x.length - this.tracker.need), f.t);
-  }
-  close() { if (mic.open) mic.stop(); }
+  /** The new frames, oldest first: usually one, none if nothing new has arrived. Call on every animation frame. */
+  read() { return this.using && mic.open ? mic.looks(this.tracker.need).map(f => this.tracker.push(f.x, f.t)) : []; }
+  /** Also stops a microphone that is still being opened. */
+  close() { if (this.using) { this.using = false; mic.stop(); } }
 }

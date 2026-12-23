@@ -32,6 +32,11 @@ test('the offline copy lists every file, and only files that exist', () => {
   assert.equal(new Set(listed).size, listed.length);
 });
 
+test('an update never mixes old and new files', () => {
+  assert.ok(!read('index.html').includes('modulepreload'), 'Safari keeps preloaded modules across a reload');
+  assert.ok(read('sw.js').includes("'cache-control': 'no-cache'"));
+});
+
 test('it can be installed from a sub-folder such as github.io/Score-Quest/', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   for (const p of [m.start_url, m.scope, m.id, ...m.icons.map(i => i.src)]) assert.ok(!p.startsWith('/') && !p.includes('://'), p);
@@ -60,8 +65,35 @@ test('modules only import what is there', () => {
 
 test('the reading game compiles', () => {
   const scripts = [...read('quest/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 1);
-  assert.doesNotThrow(() => new Script(scripts[0][1]));
+  assert.equal(scripts.length, 2);
+  for (const [, code] of scripts) assert.doesNotThrow(() => new Script(code));
+});
+
+/* --- light and dark ------------------------------------------------------------------------ */
+
+const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const colours = (css, sel) => Object.fromEntries([...css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {'))).matchAll(/--([\w-]+):\s*(#[0-9a-f]{6}|rgba?\([^)]*\))/gi)].map(x => [x[1], x[2]]));
+
+test('text is readable in both modes', () => {
+  for (const [page, inks, papers, buttons] of [
+    ['css/app.css', ['text', 'soft', 'muted', 'blue', 'amber', 'green', 'violet', 'red'], ['bg', 'panel', 'panel2'], [['on-blue', 'blue'], ['on-amber', 'amber'], ['on-green', 'green'], ['on-violet', 'violet'], ['on-toast', 'toast'], ['text', 'yes'], ['text', 'no']]],
+    ['quest/index.html', ['text', 'soft', 'muted', 'accent', 'good', 'warn', 'bad'], ['bg', 'panel', 'panel2'], [['on-accent', 'accent']]],
+  ]) {
+    const dark = colours(read(page), ':root'), light = colours(read(page), ':root[data-theme=light]');
+    assert.ok(Object.keys(dark).length > 10); assert.deepEqual(Object.keys(dark).filter(k => !light[k]), [], `${page}: no light colour`);
+    for (const [mode, c] of Object.entries({ dark, light })) {
+      for (const [ink, paper] of [...inks.flatMap(i => papers.map(p => [i, p])), ...buttons]) assert.ok(contrast(c[ink], c[paper]) >= 4.5, `${page}, ${mode}: ${ink} on ${paper} has only ${contrast(c[ink], c[paper]).toFixed(2)}`);
+    }
+  }
+});
+
+test('the mode is known before the first picture', () => {
+  for (const [page, style] of [['index.html', 'rel="stylesheet"'], ['quest/index.html', '<style>']]) {
+    const html = read(page), at = html.indexOf('dataset.theme =');
+    assert.ok(at > 0 && at < html.indexOf(style) && html.includes("'scoreQuest.theme'"), page);
+  }
+  assert.ok(read('js/ui/theme.js').includes("'scoreQuest.theme'"));
 });
 
 test('YouTube links in all their forms', () => {

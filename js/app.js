@@ -11,7 +11,7 @@ import { skyline, attachLyrics } from './core/song.js';
 import { buildIndex, identifySong } from './core/identify.js';
 import { LIBRARY, getPiece } from './data/library.js';
 import { THEMES } from './data/themes.js';
-import { h, toast, confetti } from './ui/dom.js';
+import { h, icon, button, modal, toast, confetti } from './ui/dom.js';
 
 export const store = new Store();
 export const engine = new Engine();
@@ -56,10 +56,10 @@ export async function songById(id) {
 export async function importFile(file) {
   if (file.size > 4e6) throw new Error('This file is too large for a MIDI file.');
   const data = await file.arrayBuffer(), head = new TextDecoder('latin1').decode(new Uint8Array(data, 0, Math.min(12, data.byteLength)));
-  if (!head.startsWith('MThd') && !/^RIFF....RMID/s.test(head)) throw new Error(/\.(mp3|m4a|wav|aac|flac|ogg)$/i.test(file.name) ? 'That is an audio recording. Only MIDI files (.mid) contain the notes the app needs.' : 'That is not a MIDI file. Look for a name that ends in .mid.');
+  if (!head.startsWith('MThd') && !/^RIFF....RMID/s.test(head)) throw new Error(/\.(mp3|m4a|wav|aac|flac|ogg)$/i.test(file.name) ? 'That is a recording. The app needs a MIDI file (.mid).' : 'That is not a MIDI file (.mid).');
   const song = songFromMidi(data, file.name), level = analysisOf(song).level, known = recognise(song);
   if (song.unnamed && known?.sure > 0.75) song.title = known.title;           // better than a file name
-  await Files.put({ id: song.id, title: song.title, kind: 'midi', data, added: Date.now(), level });
+  if (!(await Files.put({ id: song.id, title: song.title, kind: 'midi', data, added: Date.now(), level }))) toast('The file could not be saved. Close and reopen the app to keep it.', 5000);
   opened.set(song.id, song);
   const won = recordBadge(store.state, 'import');
   store.save(); announce({ badges: won });
@@ -88,10 +88,10 @@ export function recognise(song) {
 /* --- screens ----------------------------------------------------------------------------- */
 
 let stage = null;
-/** Show a full screen over the tabs. `close` runs once when it goes away. */
-export function openStage(el, close) {
+/** Show a full screen over the tabs. `close` runs once when it goes away, `hide` whenever the app leaves the screen, so that no microphone stays on. */
+export function openStage(el, close, hide) {
   closeStage(true);
-  stage = { el, close, was: document.activeElement };
+  stage = { el, close, hide, was: document.activeElement };
   document.querySelector('#app').inert = true;
   document.body.append(el);
   el.tabIndex = -1; el.focus({ preventScroll: true });
@@ -100,10 +100,24 @@ export function closeStage(silent = false) {
   if (!stage) return;
   const s = stage;
   stage = null;
-  s.close?.(); s.el.remove(); document.querySelector('#app').inert = false;
+  try { s.close?.(); } finally { s.el.remove(); document.querySelector('#app').inert = false; }
   if (!silent) { s.was?.focus?.({ preventScroll: true }); app.refresh(); }
 }
 export const stageOpen = () => !!stage;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stage?.hide?.(); else if (wanted) awake(true); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.scrim')) closeStage(); });
+}
+
+/** Asked once, because without headphones the microphone hears the app as well. Resolves to false if the question was dismissed. */
+export const knowsHeadphones = () => store.settings.headphones !== null;
+export function askHeadphones() {
+  if (knowsHeadphones()) return Promise.resolve(true);
+  return new Promise(done => {
+    const pick = v => () => { engine.start(); store.set('headphones', v); m.close(); };
+    const m = modal(h('div', { class: 'ask center' }, icon('phones', 52), h('div', { class: 'row' }, button('No', pick(false), { cls: 'grow' }), button('Yes', pick(true), { cls: 'primary grow' }))), { title: 'Are you wearing headphones?', onclose: () => done(knowsHeadphones()) });
+  });
+}
 
 /** Keep the screen on while practising. */
 let lock = null, wanted = false;
@@ -112,7 +126,6 @@ export async function awake(on) {
   if (on && (!lock || lock.released)) { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } }
   if (!wanted && lock) { lock.release().catch(() => {}); lock = null; }
 }
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (wanted && document.visibilityState === 'visible') awake(true); });
 
 /** Good news after an exercise that has no result page of its own. */
 export function announce(r) {

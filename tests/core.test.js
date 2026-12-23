@@ -11,6 +11,13 @@ import { buildIndex, identifySong, identifyHum } from '../js/core/identify.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
 const libraryIndex = () => buildIndex([...THEMES, ...LIBRARY.map(d => [d.title, d.composer, skyline(getPiece(d.id).parts[0].notes).slice(0, 30), 'library', d.id])]);
 
+test('a key that was pressed or sung has the name a beginner knows', () => {
+  for (let sf = -7; sf <= 7; sf++) for (const minor of [false, true]) for (let m = 48; m < 60; m++)
+    assert.equal(T.keyLabel(m, sf, minor), T.isBlack(m) ? T.midiName(m, sf, minor) : 'CCDDEFFGGAAB'[m % 12] + '3');
+  assert.equal(T.midiName(65, 3), 'E♯4'); assert.equal(T.keyLabel(65, 3), 'F4');                  // written in A major, and pressed
+  assert.equal(T.keyLabel(66, 3), 'F♯4'); assert.equal(T.keyLabel(66, -5, false, false), 'G♭');
+});
+
 test('notes are spelled the way musicians write them', () => {
   assert.equal(T.midiName(70, -1), 'B♭4');
   assert.equal(T.midiName(70, 2, true), 'A♯4');

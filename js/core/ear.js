@@ -247,4 +247,3 @@ export class PianoEar {
     }
   }
 }
-export const EAR_RANGE = [LO, HI];

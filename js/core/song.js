@@ -5,7 +5,7 @@
             bars:[{beat,len,num,den,index}], end }
    role: 'rh' | 'lh' | 'other' | 'drums' */
 
-import { LETTERS, pitch, parseChord, spell } from './theory.js';
+import { pitch, parseChord, spell } from './theory.js';
 
 const EPS = 1e-4;
 export const near = (a, b, e = EPS) => Math.abs(a - b) < e;
@@ -146,9 +146,10 @@ export function activeAt(list, beat) {
 }
 export const keyAt = (song, beat) => activeAt(song.keys, beat);
 export function barAt(song, beat) {
-  let i = 0;
-  while (i + 1 < song.bars.length && song.bars[i + 1].beat <= beat + EPS) i++;
-  return i;
+  const { bars } = song;
+  let lo = 0, hi = bars.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].beat <= beat + EPS) lo = m; else hi = m - 1; }
+  return lo;
 }
 
 /** Seconds from the start for a beat at normal speed, and back. */
@@ -206,4 +207,3 @@ export function spelled(n, key, next) {
   const d = next ? next.midi - n.midi : 0;
   return spell(n.midi, key.sf, key.minor, d === 1 ? 1 : d === -1 ? -1 : 0);
 }
-export const letterIndex = l => LETTERS.indexOf(l);

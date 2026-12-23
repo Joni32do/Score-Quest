@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VoiceTracker, SingScorer, segmentNotes, freeIntonation, fitToRange, foldError, voiceType } from '../js/core/voice.js';
+import { VoiceTracker, SingScorer, segmentNotes, freeIntonation, fitToRange, foldError, voiceType, pitchWord } from '../js/core/voice.js';
 import { fiveFinger, scale, arpeggio, cadence, sightReading, voiceWarmup, VOICE_WARMUPS } from '../js/data/exercises.js';
 import { Store } from '../js/core/store.js';
 import * as C from '../js/core/coach.js';
@@ -63,6 +63,12 @@ test('singing in tune scores high, out of tune low, any octave counts', () => {
   assert.ok(Math.abs(good.lag - 0.15) <= 0.09, `lag ${good.lag}`);
 });
 
+test('“too high” and “too low” are said only when a note is wanted', () => {
+  assert.deepEqual([5, -20, 35, -80].map(c => pitchWord(c)), ['✓', '✓', 'too high', 'too low']);
+  assert.deepEqual([5, 35, -80, null].map(c => pitchWord(c, true)), ['✓', '', '', '']);          // singing freely
+  assert.equal(pitchWord(null), '');                                                              // looking for the lowest note, or a rest
+});
+
 test('silence and noise are not a voice', () => {
   const s = new SingScorer(melody);
   for (const f of track(sing(() => null, 7, { noise: 0.02 }))) s.push(f);
@@ -114,7 +120,7 @@ test('streaks, freezes and the daily goal', () => {
   assert.equal(C.streak(state, noon + 6 * DAY), 7);
   assert.equal(state.freezes, 2);
   assert.equal(C.streak(state, noon + 7 * DAY), 7, 'today is still open');
-  assert.equal(C.settle(state, noon + 8 * DAY), true, 'one missed day is bridged');
+  assert.equal(C.settle(state, noon + 8 * DAY), 1, 'one missed day is bridged');
   assert.equal(C.streak(state, noon + 8 * DAY), 7);
   assert.equal(C.streak(state, noon + 12 * DAY), 0);
   assert.ok(state.badges.days7);

@@ -1,0 +1,121 @@
+/* What all screens share: sound, microphone, storage, songs, and the way from one screen to the next. */
+
+import { Engine, Transport } from './audio/engine.js';
+import { Mic } from './audio/mic.js';
+import { Input } from './audio/input.js';
+import { Store, Files } from './core/store.js';
+import { recordBadge } from './core/coach.js';
+import { analyse } from './core/analysis.js';
+import { songFromMidi, melodyPart } from './core/midi.js';
+import { skyline, attachLyrics } from './core/song.js';
+import { buildIndex, identifySong } from './core/identify.js';
+import { LIBRARY, getPiece } from './data/library.js';
+import { THEMES } from './data/themes.js';
+import { h, toast, confetti } from './ui/dom.js';
+
+export const store = new Store();
+export const engine = new Engine();
+export const transport = new Transport(engine);
+export const mic = new Mic(engine);
+export const input = new Input(engine, mic, store);
+/** Filled in by main.js: go(view, params), refresh(). */
+export const app = { go: () => {}, refresh: () => {} };
+
+/* --- songs ------------------------------------------------------------------------------ */
+
+const analyses = new WeakMap(), opened = new Map();
+export function analysisOf(song) {
+  let a = analyses.get(song);
+  if (!a) {
+    a = analyse(song); analyses.set(song, a);
+    song.keys ||= [{ beat: 0, sf: a.key.sf, minor: a.key.minor }];      // files without a key signature
+    song.level ||= a.level;
+  }
+  return a;
+}
+/** The line to sing or to recognise. Karaoke text is laid under it. */
+export function melodyOf(song) {
+  if (!song.melody) {
+    song.melody = skyline((song.source === 'midi' ? melodyPart(song) : song.parts.find(p => p.role === 'rh') || song.parts[0]).notes);
+    if (song.lyrics) attachLyrics(song.melody, song.lyrics);
+  }
+  return song.melody;
+}
+/** Library piece or imported file. */
+export async function songById(id) {
+  if (opened.has(id)) return opened.get(id);
+  let song = getPiece(id);
+  if (!song) {
+    const f = await Files.get(id);
+    if (!f) return null;
+    song = songFromMidi(f.data, f.title); song.id = id; song.title = f.title;
+  }
+  opened.set(id, song);
+  return song;
+}
+export async function importFile(file) {
+  if (file.size > 4e6) throw new Error('This file is too large for a MIDI file.');
+  const data = await file.arrayBuffer(), head = new TextDecoder('latin1').decode(new Uint8Array(data, 0, Math.min(12, data.byteLength)));
+  if (!head.startsWith('MThd') && !/^RIFF....RMID/s.test(head)) throw new Error(/\.(mp3|m4a|wav|aac|flac|ogg)$/i.test(file.name) ? 'That is an audio recording. Only MIDI files (.mid) contain the notes the app needs.' : 'That is not a MIDI file. Look for a name that ends in .mid.');
+  const song = songFromMidi(data, file.name), level = analysisOf(song).level, known = recognise(song);
+  if (song.unnamed && known?.sure > 0.75) song.title = known.title;           // better than a file name
+  await Files.put({ id: song.id, title: song.title, kind: 'midi', data, added: Date.now(), level });
+  opened.set(song.id, song);
+  const won = recordBadge(store.state, 'import');
+  store.save(); announce({ badges: won });
+  return song;
+}
+export async function renameFile(id, title) { const f = await Files.get(id); if (!f) return; await Files.put({ ...f, title }); if (opened.has(id)) opened.get(id).title = title; if (store.state.pieces[id]) store.state.pieces[id].title = title; for (const i of store.state.plan?.items || []) if (i.id === id && i.kind === 'piece') i.title = title; store.save(); }
+export async function removeFile(id) { await Files.remove(id); opened.delete(id); delete store.state.pieces[id]; delete store.state.voice.best[id]; if (store.state.plan?.items.some(i => i.id === id)) store.state.plan = null; store.save(); }
+/** Opens the file picker. iPhones know no file type for MIDI, so every file can be picked and is checked afterwards. */
+export function pickMidi() {
+  return new Promise(done => {
+    const el = h('input', { type: 'file', style: { display: 'none' }, onchange: async () => { const f = el.files[0]; el.remove(); if (!f) return done(null); try { done(await importFile(f)); } catch (e) { toast(e.message, 5000); done(null); } }, oncancel: () => { el.remove(); done(null); } });
+    document.body.append(el); el.click();
+  });
+}
+/** What the coach may choose from. */
+export const catalogue = () => LIBRARY.map(d => { const k = Array.isArray(d.key) ? d.key[0] : d.key; return { id: d.id, title: d.title, level: d.level, sf: k.sf, minor: !!k.minor }; });
+
+let index = null;
+export const tuneIndex = () => (index ||= buildIndex([...THEMES, ...LIBRARY.map(d => [d.title, d.composer, skyline(getPiece(d.id).parts[0].notes).slice(0, 30), 'library', d.id])]));
+/** "This is …" for an imported song, or null. */
+export function recognise(song) {
+  if (song.found === undefined) { const [m] = identifySong(tuneIndex(), song, 1); song.found = m && m.sure > 0.4 ? m : null; }
+  return song.found;
+}
+
+/* --- screens ----------------------------------------------------------------------------- */
+
+let stage = null;
+/** Show a full screen over the tabs. `close` runs once when it goes away. */
+export function openStage(el, close) {
+  closeStage(true);
+  stage = { el, close, was: document.activeElement };
+  document.querySelector('#app').inert = true;
+  document.body.append(el);
+  el.tabIndex = -1; el.focus({ preventScroll: true });
+}
+export function closeStage(silent = false) {
+  if (!stage) return;
+  const s = stage;
+  stage = null;
+  s.close?.(); s.el.remove(); document.querySelector('#app').inert = false;
+  if (!silent) { s.was?.focus?.({ preventScroll: true }); app.refresh(); }
+}
+export const stageOpen = () => !!stage;
+
+/** Keep the screen on while practising. */
+let lock = null, wanted = false;
+export async function awake(on) {
+  wanted = on;
+  if (on && (!lock || lock.released)) { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } }
+  if (!wanted && lock) { lock.release().catch(() => {}); lock = null; }
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (wanted && document.visibilityState === 'visible') awake(true); });
+
+/** Good news after an exercise that has no result page of its own. */
+export function announce(r) {
+  const b = r.badges?.[0];
+  if (b) { toast(`Badge earned: ${b[2]}`, 3600); confetti(); if (engine.ctx) engine.chime('level'); } else if (r.goalReached) { toast('Daily goal reached.', 3200); confetti(); }
+}

@@ -93,7 +93,7 @@ export const LIBRARY = [
     lh: 'c3:0.5 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 | b2 f3 g3 b2 f3 g3 | c3 e3 g3 c3 e3 g3 | c3 f3 a3 c3 f3 a3 | c3 e3 g3 c3 e3 g3 | c3 f3 a3 c3 f3 a3 | c3 e3 g3 c3 e3 g3 | ' +
         'b2 f3 g3 b2 f3 g3 | c3 e3 g3 c3 e3 g3 | g2 c3 e3 g2 b2 f3 | c3:3',
     chords: 'C | C | G7 | C | F | C | F | C | G7 | C | C G7 | C',
-    lyrics: 'Stil- _ le Nacht, hei-li-ge Nacht! Al-les schläft, ein-sam wacht nur das trau- _ te, hoch-hei-li-ge Paar. Hol-der Kna-be im lok-ki-gen Haar, schlaf in himm-li-scher Ruh, _ schlaf _ in himm-li-scher Ruh.',
+    lyrics: 'Stil- _ le Nacht, hei-li-ge Nacht! Al-les schläft, ein-sam wacht nur das trau- _ te, hoch-hei-li-ge Paar. Hol-der Kna-be im lo-cki-gen Haar, schlaf in himm-li-scher Ruh, _ schlaf _ in himm-li-scher Ruh.',
   },
   {
     id: 'tannenbaum', title: 'O Tannenbaum', composer: 'German folk song', level: 3, group: 'christmas', time: [3, 4], key: { sf: -1 }, bpm: 104, style: 'waltz', sing: true,

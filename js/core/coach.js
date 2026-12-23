@@ -19,6 +19,13 @@ export const LADDER = [
   { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'both', speed: 0.7, pass: 75 },
   { id: 'band', title: 'With the band', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
 ];
+/** The same for a song with chords on the guitar. */
+export const GUITAR_LADDER = [
+  { id: 'listen', title: 'Listen', mode: 'listen', hands: 'guitar', pass: 0 },
+  { id: 'wait', title: 'Chord by chord', mode: 'wait', hands: 'guitar', pass: 75 },
+  { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'guitar', speed: 0.7, pass: 70 },
+  { id: 'band', title: 'With the band', mode: 'perform', hands: 'guitar', speed: 1, band: true, pass: 80 },
+];
 export const ladderFor = song => LADDER.filter(s => s.hands === 'both' || song.parts.some(p => p.role === s.hands)).filter(s => song.parts.some(p => p.role === 'lh') || !['lh', 'both'].includes(s.id));
 
 /* --- calendar ---------------------------------------------------------------------- */
@@ -79,8 +86,9 @@ export const BADGES = [
 
 /** Best result of a step of the ladder, or null. Older saves kept one number for both steps in time. */
 export function bestOf(piece, step) {
+  if (step.mode === 'listen') return null;
   const b = piece?.best || {}, old = step.id === 'band' && !(piece?.stage >= (piece?.steps || LADDER.length)) ? null : b[step.mode + ':' + step.hands] ?? (step.hands === 'rh' ? b[step.mode + ':both'] : null);
-  return b[step.id] ?? (step.mode === 'listen' ? null : old ?? null);
+  return b[step.id] ?? old ?? null;
 }
 const pieceOf = (state, id) => state.pieces[id] ||= { stage: 0, best: {}, bars: {}, plays: 0, last: 0 };
 
@@ -100,7 +108,7 @@ export function log(state, { kind, seconds = 0, xp = 0, done = 0 }, now = Date.n
   return { badges, goalReached: before < state.goal && d.min >= state.goal, streak: n };
 }
 
-/** Store a run at the piano. `r`: { id, stage, hands, mode, speed, score, notes, clean, seconds, bars: [{ i, n, miss }], whole, kind } */
+/** Store a run at the piano or on the guitar. `r`: { id, stage, hands, mode, speed, score, notes, clean, seconds, bars: [{ i, n, miss }], whole, kind }. `score` null: nobody has judged it. */
 export function recordPlay(state, r, now = Date.now()) {
   const p = pieceOf(state, r.id), badges = [], step = r.stage && r.steps?.find(s => s.id === r.stage), key = r.stage || [r.mode, r.hands, r.speed].filter(Boolean).join(':');
   const previous = (step ? bestOf(p, step) : p.best[key]) ?? null;
@@ -112,12 +120,12 @@ export function recordPlay(state, r, now = Date.now()) {
   let passed = false, ahead = false;
   if (r.whole && r.stage) {
     const steps = r.steps, at = steps.findIndex(s => s.id === r.stage);
-    passed = r.score >= steps[at].pass;
+    passed = r.score === null || r.score >= steps[at].pass;
     if (passed && at + 1 > p.stage) { p.stage = at + 1; ahead = true; }
     p.steps = steps.length;
   }
-  const improved = r.whole && previous !== null && r.score > previous;
-  if (r.whole) p.best[key] = Math.max(previous ?? 0, r.score);
+  const improved = r.whole && previous !== null && r.score > previous, judged = r.score !== null;
+  if (r.whole && judged) p.best[key] = Math.max(previous ?? 0, r.score);
   let xp = Math.round(Math.min(120, r.notes * 0.8) * (r.score / 100) ** 1.5);
   if (passed) xp += r.mode === 'listen' ? (ahead ? 10 : 2) : 20;
   if (improved) xp += 10;
@@ -133,6 +141,13 @@ export function recordPlay(state, r, now = Date.now()) {
   const day = log(state, { kind: 'play', seconds: r.seconds, xp, done: 1 }, now);
   tick(state, r.kind === 'sight' ? 'sight' : r.kind === 'warmup' ? 'warmup' : r.whole ? 'piece' : r.loop ? 'repair' : null, r.id, now);
   return { xp, passed, ahead, improved, previous, badges: [...badges, ...day.badges], goalReached: day.goalReached, streak: day.streak };
+}
+
+/** A minute of changing between two chords: `n` changes. */
+export function recordChanges(state, { pair, n, seconds = 60 }, now = Date.now()) {
+  const id = [...pair].sort().join(' '), previous = state.changes[id] ?? null;
+  state.changes[id] = Math.max(previous ?? 0, n);
+  return { previous, ...log(state, { kind: 'play', seconds, xp: Math.min(40, n), done: n > 3 ? 1 : 0 }, now), xp: Math.min(40, n) };
 }
 
 export function recordSing(state, r, now = Date.now()) {

@@ -77,7 +77,7 @@ const colours = (css, sel) => Object.fromEntries([...css.slice(css.indexOf(sel +
 
 test('text is readable in both modes', () => {
   for (const [page, inks, papers, buttons] of [
-    ['css/app.css', ['text', 'soft', 'muted', 'blue', 'amber', 'green', 'violet', 'red'], ['bg', 'panel', 'panel2'], [['on-blue', 'blue'], ['on-amber', 'amber'], ['on-green', 'green'], ['on-violet', 'violet'], ['on-toast', 'toast'], ['text', 'yes'], ['text', 'no']]],
+    ['css/app.css', ['text', 'soft', 'muted', 'blue', 'amber', 'green', 'violet', 'red'], ['bg', 'panel', 'panel2'], [['on-blue', 'blue'], ['on-amber', 'amber'], ['on-green', 'green'], ['on-violet', 'violet'], ['on-toast', 'toast'], ['on-finger', 'finger'], ['text', 'yes'], ['text', 'no']]],
     ['quest/index.html', ['text', 'soft', 'muted', 'accent', 'good', 'warn', 'bad'], ['bg', 'panel', 'panel2'], [['on-accent', 'accent']]],
   ]) {
     const dark = colours(read(page), ':root'), light = colours(read(page), ':root[data-theme=light]');

@@ -7,7 +7,9 @@ import { Store, Files, Songs } from './core/store.js';
 import { recordBadge } from './core/coach.js';
 import { analyse } from './core/analysis.js';
 import { songFromMidi, melodyPart } from './core/midi.js';
-import { skyline, attachLyrics, fromLibrary } from './core/song.js';
+import { skyline, attachLyrics, fromLibrary, beatToSec } from './core/song.js';
+import { songFromTab } from './core/tab.js';
+import { part, different, levelOf } from './core/guitar.js';
 import { buildIndex, identifySong } from './core/identify.js';
 import { LIBRARY, getPiece } from './data/library.js';
 import { SONGS } from './data/songs.js';
@@ -50,7 +52,7 @@ export async function songById(id) {
   if (!song) {
     const f = await Files.get(id);
     if (!f) return null;
-    song = songFromMidi(f.data, f.title); song.id = id; song.title = f.title;
+    song = f.kind === 'tab' ? songFromTab(f.data) : songFromMidi(f.data, f.title); song.id = id; song.title = f.title;
   }
   opened.set(id, song);
   return song;
@@ -82,8 +84,18 @@ export async function importFile(file) {
   store.save(); announce({ badges: won });
   return song;
 }
-export async function renameFile(id, title) { const f = await Files.get(id); if (!f) return; await Files.put({ ...f, title }); if (opened.has(id)) opened.get(id).title = title; if (store.state.pieces[id]) store.state.pieces[id].title = title; for (const i of store.state.plan?.items || []) if (i.id === id && i.kind === 'piece') i.title = title; store.save(); }
-export async function removeFile(id) { await Files.remove(id); opened.delete(id); delete store.state.pieces[id]; delete store.state.voice.best[id]; if (store.state.plan?.items.some(i => i.id === id)) store.state.plan = null; store.save(); }
+/** Chords and words as text. */
+export async function importTab(text, name = '') {
+  if (text.trim().length < 2) throw new Error('Nothing to open yet.');
+  const song = songFromTab(text, name), id = 'tab-' + Date.now().toString(36);
+  if (!song.chords.length) throw new Error('No chords found. They look like this: G, Am, D7.');
+  const { shapes } = part(song, song.chords);
+  song.id = id; opened.set(id, song);
+  if (!(await Files.put({ id, title: song.title, kind: 'tab', data: text, added: Date.now(), chords: [levelOf(shapes, beatToSec(song, song.end)), different(shapes).map(c => c.name).join(' ')] }))) toast('The tab could not be saved. Close and reopen the app to keep it.', 5000);
+  return song;
+}
+export async function renameFile(id, title) { const f = await Files.get(id); if (!f) return; await Files.put({ ...f, title }); if (opened.has(id)) opened.get(id).title = title; for (const k of [id, 'gtr:' + id]) if (store.state.pieces[k]) store.state.pieces[k].title = title; for (const i of store.state.plan?.items || []) if (i.id === id && i.kind === 'piece') i.title = title; store.save(); }
+export async function removeFile(id) { await Files.remove(id); opened.delete(id); delete store.state.pieces[id]; delete store.state.pieces['gtr:' + id]; delete store.state.guitar[id]; delete store.state.voice.best[id]; if (store.state.plan?.items.some(i => i.id === id)) store.state.plan = null; store.save(); }
 /** Opens the file picker. iPhones know no file type for MIDI, so every file can be picked and is checked afterwards. */
 export function pickMidi() {
   return new Promise(done => {

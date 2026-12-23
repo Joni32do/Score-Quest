@@ -7,11 +7,11 @@ const CODE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'quest/index.html',
   'js/main.js', 'js/app.js', 'js/session.js',
   'js/audio/band.js', 'js/audio/engine.js', 'js/audio/input.js', 'js/audio/mic.js', 'js/audio/voice-in.js',
-  'js/core/analysis.js', 'js/core/chordear.js', 'js/core/coach.js', 'js/core/dsp.js', 'js/core/ear.js', 'js/core/identify.js', 'js/core/links.js', 'js/core/midi.js',
-  'js/core/notation.js', 'js/core/practice.js', 'js/core/song.js', 'js/core/store.js', 'js/core/theory.js', 'js/core/voice.js',
+  'js/core/analysis.js', 'js/core/chart.js', 'js/core/chordear.js', 'js/core/coach.js', 'js/core/dsp.js', 'js/core/ear.js', 'js/core/guitar.js', 'js/core/identify.js', 'js/core/links.js', 'js/core/midi.js',
+  'js/core/notation.js', 'js/core/practice.js', 'js/core/song.js', 'js/core/store.js', 'js/core/tab.js', 'js/core/theory.js', 'js/core/voice.js',
   'js/data/exercises.js', 'js/data/library.js', 'js/data/songs.js', 'js/data/themes.js',
-  'js/ui/dom.js', 'js/ui/keys.js', 'js/ui/lane.js', 'js/ui/readout.js', 'js/ui/result.js', 'js/ui/roll.js', 'js/ui/sheet.js', 'js/ui/shelf.js', 'js/ui/theme.js',
-  'js/views/games.js', 'js/views/listen.js', 'js/views/play.js', 'js/views/practice.js', 'js/views/settings.js', 'js/views/sing.js', 'js/views/today.js', 'js/views/video.js',
+  'js/ui/dom.js', 'js/ui/frets.js', 'js/ui/keys.js', 'js/ui/lane.js', 'js/ui/readout.js', 'js/ui/result.js', 'js/ui/roll.js', 'js/ui/sheet.js', 'js/ui/shelf.js', 'js/ui/theme.js', 'js/ui/words.js',
+  'js/views/games.js', 'js/views/guitar.js', 'js/views/listen.js', 'js/views/play.js', 'js/views/practice.js', 'js/views/settings.js', 'js/views/sing.js', 'js/views/songbook.js', 'js/views/strings.js', 'js/views/today.js', 'js/views/video.js',
 ];
 const MEDIA = [
   'assets/fonts/noto-music-subset.woff2', 'assets/icons/icon-180.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png',

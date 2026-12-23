@@ -14,18 +14,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fromLibrary, skyline } from '../js/core/song.js';
+import { fromLibrary, skyline, beatToSec } from '../js/core/song.js';
 import { readMidi, assignHands } from '../js/core/midi.js';
 import { analyse, difficulty } from '../js/core/analysis.js';
 import { contour } from '../js/core/identify.js';
 import { spell } from '../js/core/theory.js';
+import { part, different, isHard, levelOf } from '../js/core/guitar.js';
+import { LIBRARY, getPiece } from '../js/data/library.js';
 import { THEMES } from '../js/data/themes.js';
 
 /* --- what is built ----------------------------------------------------------------------------
    Songs: group, file, title, composer or origin, beats (quarters) per minute, band, extras. The notes behind them
    are the years in which the composer and the writers of the words died.
    Extras: words = corrections of misprints; route = the order of the bars if it is not the printed one;
-   last = how many notes the last bar keeps, where an upbeat to the next verse follows in print. */
+   last = how many notes the last bar keeps, where an upbeat to the next verse follows in print;
+   key = the key signature where the source has a wrong one. */
 
 const SONGS = [
   ['christmas', 'DECK THE HALLS', 'Deck the Halls', 'Welsh carol', 138, 'march', { words: [['ap-par-rel', 'ap-par-el']] }],
@@ -48,10 +51,10 @@ const SONGS = [
   ['folk', 'LOCH LOMOND', 'Loch Lomond', 'Scottish folk song', 88, 'folk'],
   ['folk', 'MY BONNIE LIES OVER THE OCEAN', 'My Bonnie Lies over the Ocean', 'Scottish folk song', 138, 'waltz'],
   ['folk', 'RED RIVER VALLEY', 'Red River Valley', 'North American folk song', 112, 'folk'],
-  ['folk', 'OH MY DARLING CLEMENTINE', 'Oh My Darling, Clementine', 'American folk song', 126, 'waltz', { words: [['daught-ter', 'daugh-ter']] }],
+  ['folk', 'OH MY DARLING CLEMENTINE', 'Oh My Darling, Clementine', 'American folk song', 126, 'waltz', { words: [['daught-ter', 'daugh-ter'], ['for-ty-nin-er', 'for-ty‑-nin-er']] }],
   ['folk', 'LA CUCARACHA', 'La Cucaracha', 'Mexican folk song', 138, 'waltz', { words: [["de'a-trás", 'de‿a-trás'], ["cuan-do'en tr'en", 'cuan-do‿en-tra‿en']] }],
   ['folk', 'SANTA LUCIA', 'Santa Lucia', 'Teodoro Cottrau', 84, 'lullaby', { route: '1-8 1-8 9-16 9-14 17-18', words: [["mar-e luc-cic-a l'as-tro d'ar-gen-to.", "ma-re luc-ci-ca l'a-stro d'ar-gen-to,"], ['Pla-cid-aè', 'pla-ci-da‿è'], ['pros-per-oil ven-to', 'pro-spe-ro‿è‿il ven-to.'], ["Ven-i-teall'-a", "Ve-ni-te‿all'-a"], ['mi _ a;', 'mi- _ a,']] }],      // 1879
-  ['folk', 'WALTZING MATILDA', 'Waltzing Matilda', 'Christina Macpherson', 150, 'lullaby'],      // 1936; Banjo Paterson 1941
+  ['folk', 'WALTZING MATILDA', 'Waltzing Matilda', 'Christina Macpherson', 150, 'lullaby', { key: { sf: -1 } }],      // 1936; Banjo Paterson 1941
   ['folk', 'ALOHA OE', 'Aloha ʻOe', 'Queen Liliʻuokalani', 84, 'folk', { words: [["'oe", 'ʻoe'], ['o-na-no na', 'o-na-o-na'], ['i-ka li-po A fond', 'i ka li-po. One fond'], ["em-brace, A ho'i a'e au Un-til", 'em-brace, a hoʻi aʻe au, un-til']] }],      // 1917
   ['folk', 'DOWN BY THE RIVERSIDE', 'Down by the Riverside', 'Spiritual', 160, 'swing', { words: [['riv-er, side', 'riv-er-side'], ['sleep-y head Down', 'sword and shield down'], ['stud-dy', 'stud-y']] }],
   ['folk', 'SWING LOW, SWEET CHARIOT', 'Swing Low, Sweet Chariot', 'Spiritual', 84, 'folk', { route: '1-16 1-8', last: 1, words: [['Com-ing', 'com-ing']] }],
@@ -70,7 +73,7 @@ const SONGS = [
   ['oldies', 'LET ME CALL YOU SWEETHEART', 'Let Me Call You Sweetheart', 'Leo Friedman', 104, 'waltz'],      // 1927; Beth Slater Whitson 1930
   ['oldies', 'DAISY BELL', 'Daisy Bell', 'Harry Dacre', 156, 'waltz'],      // 1922
   ['oldies', 'CAROLINA IN THE MORNING', 'Carolina in the Morning', 'Walter Donaldson', 138, 'swing', { words: [['Strol-ling', 'Stroll-ing'], ['Car-o-lin-a', 'Car-o-li-na']] }],      // 1947; Gus Kahn 1941
-  ['oldies', 'LOOK FOR THE SILVER LINING', 'Look for the Silver Lining', 'Jerome Kern', 116, 'swing', { words: [['ap-pears _ the _', 'ap-pears in the blue.']] }],      // 1945; Buddy DeSylva 1950
+  ['oldies', 'LOOK FOR THE SILVER LINING', 'Look for the Silver Lining', 'Jerome Kern', 116, 'swing', { words: [['ap-pears _ the _', 'ap-pears in the blue.']], key: { sf: -3 } }],      // 1945; Buddy DeSylva 1950
   ['oldies', 'AIN_T WE GOT FUN', 'Ain’t We Got Fun', 'Richard A. Whiting', 168, 'swing'],      // 1938; Raymond B. Egan 1952, Gus Kahn 1941
   ['oldies', 'GIVE MY REGARDS TO BROADWAY', 'Give My Regards to Broadway', 'George M. Cohan', 160, 'march', { words: [['Whisp-er', 'Whis-per']] }],      // 1942
   ['oldies', 'AVALON', 'Avalon', 'Vincent Rose', 168, 'swing', { words: [['tra-el', 'trav-el']] }],      // 1944; Al Jolson 1950, Buddy DeSylva 1950
@@ -247,7 +250,7 @@ function buildSong(file, extras) {
   });
   let words = syllables.map(s => s ?? '\u0000').join('').replace(/ *\u0000/g, ' _ ').replace(/\s+/g, ' ').trim();
   for (const [a, b] of extras.words || []) { if (!words.includes(a)) throw new Error(`"${a}" is not in the words`); words = words.replaceAll(a, b); }
-  return { time, key: keysOf(keys), rh: line(rh), lh: line(lh), chords: chords.join(' | '), ...(verses.size ? { lyrics: words } : {}) };
+  return { time, key: extras.key || keysOf(keys), rh: line(rh), lh: line(lh), chords: chords.join(' | '), ...(verses.size ? { lyrics: words } : {}) };
 }
 
 const PITCH = { 'c#': 1, 'd#': 3, eb: 3, e: 4, fb: 4, 'g#': 8, ab: 8, 'a#': 10, b: 11 };
@@ -337,10 +340,16 @@ function buildPiece(file, key, upbeat, extras) {
 const [xmlDir, midiDir] = process.argv.slice(2), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (!xmlDir || !midiDir) { console.error('node tools/build_songs.mjs <folder with the MusicXML files> <folder with the MIDI files>'); process.exit(1); }
 const idOf = title => title.normalize('NFD').replace(/[\u0300-\u036f’ʻ']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const made = [];
+const made = [], strummed = {};
+/** The chords and the level for the guitar. Piano pieces of the list and songs with several barre chords are left out. */
+function guitar(id, song) {
+  const { shapes } = part(song, analyse(song).chords, skyline((song.parts.find(p => p.role === 'rh') || song.parts[0]).notes)), all = different(shapes);
+  if (all.length <= 10 && all.filter(isHard).length < 2) strummed[id] = [levelOf(shapes, beatToSec(song, song.end)), all.map(c => c.name).join(' ')];
+}
+for (const { id } of LIBRARY) guitar(id, getPiece(id));
 function keep(group, title, composer, data) {
   const id = idOf(title), song = fromLibrary({ ...data, id, title, composer });
-  analyse(song);
+  analyse(song); if (group !== 'classical') guitar(id, song);
   const key = [].concat(data.key)[0], raw = difficulty(song), level = group === 'classical' ? raw : Math.max(2, raw - 1);      // the held chords in the left hand are easier than they look on paper
   // How it begins, so that the app can find it by humming. Not needed if js/data/themes.js has the tune, and no use if it
   // hardly moves: the repeated chords of the Ballade are found in every other piece.
@@ -365,5 +374,9 @@ fs.writeFileSync(path.join(root, 'js/data/songs.js'), `/* Songs that are loaded 
 export const SONGS = [
 ${made.map(m => '  { ' + Object.entries(m.entry).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v.replaceAll("'", "\\'")}'` : v}`).join(', ') + ' }').join(',\n')},
 ];
+/** What is fit for the guitar, also of the built-in pieces: how hard it is, and its chords as js/core/guitar.js finds them. */
+export const GUITAR = {
+${Object.entries(strummed).map(([id, [level, names]]) => `  '${id}': [${level}, '${names}']`).join(',\n')},
+};
 `);
 console.log(`${made.length} songs, ${Math.round(made.reduce((a, m) => a + JSON.stringify(m.data).length, 0) / 1000)} kB`);

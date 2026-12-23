@@ -31,7 +31,7 @@ export function listenView(root, { song } = {}) {
     h('section', null, h('h2', null, 'Ear training'), h('div', { class: 'tiles' }, GAME_LIST.map(g => tile(g.ico, g.title, () => openGame(g.id))))),
     own,
     shelf('listen', 'Explore', ['classical', 'folk', 'oldies', 'kids', 'christmas'], p => row(p.id, p.title, p.composer)));
-  Files.all().then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
+  Files.all('midi').then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) explore(song);
 }
 

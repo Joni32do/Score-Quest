@@ -89,11 +89,13 @@ export function parseChord(text) {
   const root = pc(m[1], m[2]);
   return { root, quality: m[3], bass: m[4] ? pc(m[4], m[5]) : root };
 }
+/** Major chords from outside the key are written with a flat, such as E flat in G major, except on the raised fourth. */
+const chordRoot = ({ root, quality }, sf, minor) => { const { letter, alter } = spellPc(mod(root, 12), sf, minor, /^(?:m(?!aj)|dim)/.test(quality) || mod(root - sf * 7, 12) === 6 ? 0 : -1); return letter.toUpperCase() + accidental(alter); };
 export function chordName(c, sf = 0, minor = false) {
   if (!c) return '';
   const q = c.quality.replace('b5', FL + '5').replace(/^dim$/, '°').replace(/^dim7$/, '°7').replace(/^aug$/, '+');
   const slash = c.bass !== undefined && c.bass !== c.root ? '/' + pcName(c.bass, sf, minor) : '';
-  return pcName(c.root, sf, minor) + q + slash;
+  return chordRoot(c, sf, minor) + q + slash;
 }
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];

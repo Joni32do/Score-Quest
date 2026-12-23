@@ -1,6 +1,6 @@
-/* Play: the library, own files, exercises, and the page of a piece with its ladder. */
+/* Play: piano or guitar. For the piano: the library, own files, exercises, and the page of a piece with its ladder. */
 
-import { h, put, icon, iconButton, button, toast, ask, segmented, modal, refill } from '../ui/dom.js';
+import { h, put, clear, icon, iconButton, button, toast, ask, segmented, modal, refill } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
 import { shelf } from '../ui/shelf.js';
 import { app, store, openSong, pickMidi, openStage, closeStage, analysisOf, removeFile, renameFile, recognise } from '../app.js';
@@ -9,24 +9,30 @@ import { ladderFor, bestOf, weakSpot, LADDER } from '../core/coach.js';
 import { fiveFinger, scale, arpeggio, cadence, sightReading } from '../data/exercises.js';
 import { keyName } from '../core/theory.js';
 import { Practice } from './practice.js';
+import { songbook } from './songbook.js';
 import { head } from './settings.js';
 
-const finished = p => !!p?.steps && p.stage >= p.steps;
-const stepDots = (id, n = LADDER.length) => { const p = store.state.pieces[id]; return p?.stage ? h('span', { class: 'steps', 'aria-label': `${p.stage} of ${p.steps || n} steps` }, [...Array(p.steps || n).keys()].map(i => h('i', { class: i < p.stage ? 'on' : '' }))) : null; };
+export const finished = p => !!p?.steps && p.stage >= p.steps;
+export const stepDots = (id, n = LADDER.length) => { const p = store.state.pieces[id]; return p?.stage ? h('span', { class: 'steps', 'aria-label': `${p.stage} of ${p.steps || n} steps` }, [...Array(p.steps || n).keys()].map(i => h('i', { class: i < p.stage ? 'on' : '' }))) : null; };
 /** A square button with a picture and a word or two. */
 export const tile = (ico, title, onclick) => h('button', { type: 'button', class: 'tile', onclick }, icon(ico, 28), h('b', null, title));
 
-export function playView(root) {
+export function playView(root, { on } = {}) {
+  if (on) store.set('on', on);
+  const box = h('div', { class: 'page' }), draw = () => { clear(box); (store.settings.on === 'guitar' ? songbook : pianoSide)(box); };
+  put(root, head('Play'), segmented([['piano', 'Piano'], ['guitar', 'Guitar']], store.settings.on, v => { store.set('on', v); draw(); }, 'Instrument'), box);
+  draw();
+}
+function pianoSide(root) {
   const { pieces } = store.state, own = h('section', { hidden: true });
   const row = (id, title, sub, mark) => h('button', { type: 'button', class: 'item', onclick: () => openPiece(id) }, h('span', { class: 'badge-ico' + (finished(pieces[id]) ? ' done' : '') }, mark), h('span', { class: 't' }, h('b', null, title), sub && h('small', null, sub)), stepDots(id) || icon('next', 20));
   const [last] = Object.entries(pieces).filter(([, p]) => p.kind === 'piece' && !finished(p)).sort((a, b) => b[1].last - a[1].last);
   put(root,
-    head('Play'),
     last && h('button', { type: 'button', class: 'card go', onclick: async () => { const s = await openSong(last[0]); if (s) goOn(s); } }, h('span', { class: 'main-btn' }, icon('start', 26)), h('span', { class: 't' }, h('small', null, 'Continue'), h('b', null, last[1].title)), stepDots(last[0])),
     h('div', { class: 'tiles' }, tile('book', 'Sight-read', () => sight()), tile('hum', 'Warm-up', chooseWarmup), tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) openPiece(s.id); })),
     own,
     shelf('play', 'Songs', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas'], p => row(p.id, p.title, p.composer, p.level)));
-  Files.all().then(list => { if (!list.length || !root.isConnected) return; own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title, null, f.level || '♪')))); });
+  Files.all('midi').then(list => { if (!list.length || !root.isConnected) return; own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title, null, f.level || '♪')))); });
 }
 /** Straight into the next step of a piece. */
 export function goOn(song, next = null) { const steps = ladderFor(song); new Practice(song, { step: steps[Math.min(store.state.pieces[song.id]?.stage || 0, steps.length - 1)].id, next }); }
@@ -46,10 +52,11 @@ export async function openPiece(id, next = null) {
       weak && button(`Fix bar${weak.to > weak.from ? `s ${weak.from}–${weak.to}` : ' ' + weak.from}`, () => go({ loop: barsAt(song, weak.from, weak.to), drill: true, mode: 'wait' }), { cls: 'wide', ico: 'target' })),
     h('div', { class: 'list ladder' }, steps.map((s, i) => h('button', { type: 'button', class: 'item' + (i === at && !done ? ' cur' : ''), onclick: () => go({ step: s.id }) }, h('span', { class: 'badge-ico' + (i < p.stage ? ' done' : '') }, i < p.stage ? icon('check', 22) : i + 1), h('span', { class: 't' }, h('b', null, s.title)), bestOf(p, s) !== null && h('span', { class: 'pill' }, bestOf(p, s) + '%')))),
     h('div', { class: 'row stack' }, button('Explore', leave('listen'), { cls: 'grow', ico: 'listen' }), button('Sing it', leave('sing'), { cls: 'grow', ico: 'sing' })),
-    song.source === 'midi' && h('div', { class: 'row' }, button('Rename', () => rename(song, () => openPiece(id, next)), { cls: 'quiet' }), button('Delete', async () => { if (await ask(`Delete “${song.title}”?`, 'The file and its results are removed.', 'Delete')) { await removeFile(id); closeStage(); toast('Deleted.'); } }, { cls: 'quiet danger', ico: 'trash' })));
+    song.source === 'midi' && h('div', { class: 'row' }, button('Rename', () => rename(song, () => openPiece(id, next)), { cls: 'quiet' }), button('Delete', () => erase(song), { cls: 'quiet danger', ico: 'trash' })));
   openStage(page);
 }
-function rename(song, then) {
+export async function erase(song) { if (await ask(`Delete “${song.title}”?`, 'The file and its results are removed.', 'Delete')) { await removeFile(song.id); closeStage(); toast('Deleted.'); } }
+export function rename(song, then) {
   const field = h('input', { class: 'field', value: song.title, 'aria-label': 'Title', maxlength: '80', onkeydown: e => { if (e.key === 'Enter') save(); } }), save = async () => { const t = field.value.trim(); if (t) await renameFile(song.id, t); m.close(); then(); };
   const m = modal(h('div', { class: 'ask' }, field, button('Save', save, { cls: 'primary wide' })), { title: 'Rename', tone: 'play' });
   field.focus(); field.select();

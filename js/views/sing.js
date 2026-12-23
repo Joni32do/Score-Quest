@@ -15,6 +15,7 @@ import { beatToSec, secToBeat, barAt } from '../core/song.js';
 import { arrange, styleFor, countIn, clickTrack } from '../audio/band.js';
 import { instrumentOf } from '../audio/engine.js';
 import { recordSing } from '../core/coach.js';
+import { part } from '../core/guitar.js';
 import { midiName, keyName, tonicPc, sfOf, chordPcs, mod, clamp } from '../core/theory.js';
 import { videoId } from '../core/links.js';
 import { openVideo, openFree } from './video.js';
@@ -35,7 +36,7 @@ export function singView(root, { song } = {}) {
     videos.length > 0 && h('section', null, h('h2', null, 'YouTube'), h('div', { class: 'list' }, videos.map(x => h('button', { type: 'button', class: 'item', onclick: () => openVideo(x.id) }, h('span', { class: 'badge-ico' }, icon('video', 22)), h('span', { class: 't' }, h('b', null, x.title || 'YouTube video')), best(x.best))))),
     own,
     shelf('sing', 'Songs', ['folk', 'oldies', 'kids', 'christmas', 'classical'], p => row(p.id, p.title, p.composer), p => p.lyrics || p.sing));
-  Files.all().then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
+  Files.all('midi').then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) singSong(song);
 }
 
@@ -99,7 +100,7 @@ export class Singer {
     this.song = song; this.next = next; this.a = analysisOf(song); this.notes = melodyOf(song); this.warm = song.kind === 'voice';
     this.fit = this.warm ? { key: 0, octave: 0 } : fitToRange(this.notes, range().low, range().high);
     this.phrases = this.warm ? this.notes.map(n => Math.floor((n.beat - 4) / song.phraseBeats)) : phrasesOf(this.notes);
-    this.speed = 1; this.only = null; this.state = 'idle'; this.voice = new VoiceIn();
+    this.speed = 1; this.only = null; this.capo = null; this.state = 'idle'; this.voice = new VoiceIn();
     this.backed = song.parts.some(p => p.role === 'other' || p.role === 'drums'); this.style = styleFor(song, this.a);
     this.#build(); this.reset();
   }
@@ -123,22 +124,30 @@ export class Singer {
     const list = notes.filter((_, i) => this.phrases[i] === this.only), first = list[0], last = list[list.length - 1], b = barAt(song, first.beat), bar = song.bars[b];
     return [this.warm ? first.beat - 4 : first.beat - bar.beat < bar.len / 2 && b ? song.bars[b - 1].beat : bar.beat, Math.min(song.end, last.beat + last.dur + 0.5)];
   }
+  /** For somebody who plays the guitar to it: the chords in the key that is sung. A capo makes them easy. Null without a guitar. */
+  #strummed() {
+    const { song, notes, fit, capo } = this;
+    if (this.warm || !store.settings.strum) return null;
+    const p = part(song, this.a.chords, notes, { key: fit.key, capo, all: store.state.guitar[song.id]?.all });
+    return p.shapes.length ? p : null;
+  }
   reset() {
     this.halt();
     const { song, speed } = this, [from, to] = this.span, sec = b => beatToSec(song, b) / speed;
     this.targets = this.notes.map((n, i) => ({ t: sec(n.beat), dur: sec(n.beat + n.dur) - sec(n.beat), midi: n.midi + this.shift, syl: n.syl, phrase: this.phrases[i], beat: n.beat })).filter(n => n.beat >= from - 0.01 && n.beat < to && (this.only === null || n.phrase === this.only));
     const k = song.keys[0], minor = k.minor;
     this.key = { sf: this.warm ? 0 : sfOf(mod(tonicPc(k.sf, minor) + this.fit.key, 12), minor), minor };
-    this.lane.reset(); this.lane.setTargets(this.targets, this.key); this.still = sec(from); this.scorer = new SingScorer(this.targets); this.state = 'idle'; this.live = null; this.prog.style.width = '0'; this.count.textContent = '';
+    this.guitar = this.#strummed();
+    this.lane.reset(); this.lane.setTargets(this.targets, this.key); this.lane.setChords((this.guitar?.shapes || []).filter(c => c.beat < to && c.beat + c.dur > from).map(c => ({ t: sec(c.beat), end: sec(c.beat + c.dur), name: c.name, hold: c.hold }))); this.still = sec(from); this.scorer = new SingScorer(this.targets); this.state = 'idle'; this.live = null; this.prog.style.width = '0'; this.count.textContent = '';
     this.read.set(null); this.lane.draw(); this.#paint();
-    put(clear(this.say), this.only !== null ? 'Only this phrase' : this.warm ? song.about : knowsHeadphones() ? this.#phones() : 'Tap play and sing');
+    put(clear(this.say), this.only !== null ? 'Only this phrase' : this.warm ? song.about : knowsHeadphones() ? [this.#chip('phones', 'Headphones', 'headphones'), this.a.chords.length > 0 && this.#chip('guitar', 'Guitar', 'strum')] : 'Tap play and sing');
   }
-  /** People put headphones on and off, and the app cannot see it. */
-  #phones() { const on = store.settings.headphones; return h('button', { type: 'button', class: 'chip small' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': 'Headphones', onclick: () => { store.set('headphones', !on); this.reset(); } }, icon('phones', 18), on ? 'On' : 'Off'); }
+  /** People put headphones on and off or take a guitar, and the app cannot see it. */
+  #chip(ico, name, setting) { const on = !!store.settings[setting]; return h('button', { type: 'button', class: 'chip small' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': name, onclick: () => { store.set(setting, !on); this.reset(); } }, icon(ico, 18), on ? 'On' : 'Off'); }
   #paint() {
     const run = this.running;
     put(clear(this.main), icon(run ? 'pause' : 'start', 26)); this.main.setAttribute('aria-label', run ? 'Stop' : 'Start'); this.main.classList.toggle('run', run);
-    this.sub.textContent = this.warm ? 'Warm-up' : [keyName(this.key.sf, this.key.minor), this.speed !== 1 ? Math.round(this.speed * 100) + '%' : null].filter(Boolean).join(' · ');
+    this.sub.textContent = this.warm ? 'Warm-up' : [keyName(this.key.sf, this.key.minor), this.guitar?.capo && `Capo ${this.guitar.capo}`, this.speed !== 1 ? Math.round(this.speed * 100) + '%' : null].filter(Boolean).join(' · ');
   }
   /** Seconds on the clock of the targets, for a moment of the audio clock. */
   time(t = engine.now) { return this.state === 'run' ? transport.s0 / this.speed + (t - engine.latency - transport.t0) : this.still; }
@@ -154,6 +163,7 @@ export class Singer {
     else if (this.style !== 'none') out.push(...arrange(song, a.chords, this.style));
     else for (const p of song.parts) if (p.role === 'lh') for (const n of p.notes) out.push({ inst: 'piano', beat: n.beat, dur: n.dur, midi: n.midi, vel: n.vel, bus: 'band' });
     for (const e of out) if (key && e.inst !== 'drums') e.midi += key;
+    if (this.guitar) out.splice(0, out.length, ...out.filter(e => e.inst !== 'guitar'));        // that is the singer's part now
     if (this.guide) for (const n of notes) out.push({ inst: 'piano', beat: n.beat, dur: n.dur, midi: n.midi + this.shift, vel: 62, bus: 'guide' });
     return out;
   }
@@ -183,7 +193,7 @@ export class Singer {
     const n = transport.counting;
     this.still = this.time();
     if (this.count.textContent !== (n ? String(n) : '')) this.count.textContent = n || '';
-    for (const f of this.voice.read()) {
+    for (const f of this.voice.read(this.guitar ? t => this.scorer.wanted(this.time(t)) : undefined)) {
       const x = { ...f, t: this.time(f.t) }, live = this.scorer.push(x), e = this.errs;
       if (live && live.index !== e.i) { this.#settle(); e.i = live.index; e.list = []; }
       if (live && live.cents !== null) e.list.push(live.cents);
@@ -211,7 +221,7 @@ export class Singer {
     this.halt(); this.state = 'idle'; this.#paint(); this.read.set(null);
     if (until < Infinity) this.scorer.targets = this.targets.filter(n => n.t + n.dur < until);
     const r = this.scorer.result(i => this.scorer.targets[i].phrase), whole = this.only === null && until === Infinity;
-    if (r.sung < 0.15) { this.reset(); put(clear(this.say), 'I could not hear you'); return; }
+    if (r.sung < 0.15) { this.reset(); put(clear(this.say), this.guitar ? 'Sing closer to the phone' : 'I could not hear you'); return; }
     const got = recordSing(store.state, { id: this.song.id, kind: this.song.kind || 'song', score: r.score, notes: r.notes.length, seconds: secs, whole }); store.save();
     const weak = r.phrases.filter(p => p.score < 85).sort((a, b) => a.score - b.score)[0], words = p => this.targets.filter(t => t.phrase === p.id).slice(0, 5).map(t => (t.syl || '').trim()).join(' ').replace(/- /g, '').replace(/-$/, '…');
     const practise = p => () => { this.only = p.id; this.reset(); this.start(); };
@@ -227,11 +237,12 @@ export class Singer {
 
   options() {
     this.reset();
-    const s = store.settings, box = h('div', { class: 'ask options' }), key = n => () => { this.fit.key = clamp(this.fit.key + n, -12, 12); this.reset(); draw(); };
+    const s = store.settings, box = h('div', { class: 'ask options' }), key = n => () => { this.fit.key = clamp(this.fit.key + n, -12, 12); this.capo = null; this.reset(); draw(); };
     const draw = () => refill(box,
-      !this.warm && [label('Key', `${keyName(this.key.sf, this.key.minor)}${this.fit.key ? ` (${this.fit.key > 0 ? '+' : ''}${this.fit.key})` : ''}`), h('div', { class: 'row' }, button('Lower', key(-1), { cls: 'grow' }), button('Fit to me', () => { this.fit = fitToRange(this.notes, range().low, range().high); this.reset(); draw(); }, { cls: 'grow' }), button('Higher', key(1), { cls: 'grow' }))],
+      !this.warm && [label('Key', `${keyName(this.key.sf, this.key.minor)}${this.fit.key ? ` (${this.fit.key > 0 ? '+' : ''}${this.fit.key})` : ''}`), h('div', { class: 'row' }, button('Lower', key(-1), { cls: 'grow' }), button('Fit to me', () => { this.fit = fitToRange(this.notes, range().low, range().high); this.capo = null; this.reset(); draw(); }, { cls: 'grow' }), button('Higher', key(1), { cls: 'grow' }))],
       label('Speed'), segmented([[0.7, '70%'], [0.85, '85%'], [1, '100%']], this.speed, v => { this.speed = v; this.reset(); }, 'Speed'),
-      h('div', null, toggle('Headphones', s.headphones, v => { store.set('headphones', v); this.reset(); draw(); }), toggle('Play the melody', this.guide, v => store.set('guide', v)), toggle('Metronome', s.metronome, v => store.set('metronome', v))),
+      h('div', null, toggle('Headphones', s.headphones, v => { store.set('headphones', v); this.reset(); draw(); }), toggle('Play the melody', this.guide, v => store.set('guide', v)), toggle('Metronome', s.metronome, v => store.set('metronome', v)), !this.warm && this.a.chords.length > 0 && toggle('Guitar', s.strum, v => { store.set('strum', v); this.reset(); draw(); })),
+      this.guitar && [label('Capo'), segmented([0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'No']), this.guitar.capo, v => { this.capo = v; this.reset(); }, 'Capo')],
       button('Measure my range', () => { m.close(); closeStage(true); findRange(() => new Singer(this.warm ? voiceWarmup(this.song.id.slice(6), range().low, range().high) : this.song, { next: this.next })); }, { cls: 'quiet' }));
     draw();
     const m = modal(box, { title: 'Options', extra: themeButton(), tone: 'sing' });

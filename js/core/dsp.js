@@ -98,7 +98,7 @@ export class PitchDetector {
     const n = fft.n, h = n / 2;
     for (let k = 0; k <= h; k++) { const p = fft.re[k] * fft.re[k] + fft.im[k] * fft.im[k]; buf[k] = p; if (k && k < h) buf[n - k] = p; }
     fft.forward(buf);
-    const maxLag = Math.min(size - 2, Math.ceil(sampleRate / this.minFreq));
+    const maxLag = this.maxLag = Math.min(size - 2, Math.ceil(sampleRate / this.minFreq));
     const minLag = Math.max(2, Math.floor(sampleRate / this.maxFreq));
     let m = 2 * energy;
     for (let t = 0; t <= maxLag; t++) {
@@ -123,5 +123,16 @@ export class PitchDetector {
     const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1], den = a - 2 * b + c;
     const shift = Math.abs(den) > 1e-12 ? 0.5 * (a - c) / den : 0;
     return { freq: sampleRate / (p + shift), clarity: Math.min(1, b - 0.25 * (a - c) * shift), rms: level };
+  }
+
+  /** In the samples of the last `detect`: the clearest pitch within 2.6 half steps of a key, or of the one an octave below. Null if there is none. */
+  near(midi, least = 0.36) {
+    const { nsdf, sampleRate, maxLag } = this, wide = 2.6;
+    let best = null;
+    for (const [shift, price] of [[0, 0], [-12, 0.08]]) for (let c = -wide; c <= wide; c += 0.05) {
+      const lag = sampleRate / (440 * 2 ** ((midi + shift + c - 69) / 12)), i = Math.floor(lag), v = nsdf[i] + (nsdf[i + 1] - nsdf[i]) * (lag - i) - price;
+      if (i < maxLag && (!best || v > best.v)) best = { v, c, midi: midi + shift + c };
+    }
+    return best && best.v > least && Math.abs(best.c) < wide - 0.15 ? { midi: best.midi, clarity: best.v } : null;          // at the edge it is the slope of something else
   }
 }

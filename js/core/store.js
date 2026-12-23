@@ -4,8 +4,8 @@ const KEY = 'scoreQuest.app.v1', QUEST_KEY = 'scoreQuest.v1';
 
 const DEFAULTS = () => ({
   v: 2, xp: 0, goal: 10, days: {}, freezes: 1, badges: {}, plan: null, pieces: {}, warmups: 0,
-  voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [], shelf: {},
-  settings: { input: 'auto', headphones: null, names: 'auto', band: true, metronome: false, volume: 0.9 },       // headphones: null means nobody asked yet
+  voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [], shelf: {}, guitar: {}, changes: {},
+  settings: { input: 'auto', headphones: null, names: 'auto', band: true, metronome: false, volume: 0.9, hear: true, on: 'piano', strum: false },       // headphones: null means nobody asked yet
 });
 
 /** The browser may refuse its storage altogether. */
@@ -73,11 +73,12 @@ async function run(mode, fn) {
   try { return await once(mode, fn); } catch { const old = dbp; dbp = null; old?.then(d => d.close()).catch(() => {}); return once(mode, fn); }
 }
 export const Files = {
-  /** { id, title, kind, data: ArrayBuffer | object, added } */
+  /** { id, title, kind: 'midi' | 'tab', data: ArrayBuffer | text, added } */
   /** False if the file will be gone after closing the app. */
   async put(f) { try { await run('readwrite', s => s.put(f)); return true; } catch { memory.set(f.id, f); return false; } },
   async get(id) { try { return (await run('readonly', s => s.get(id))) || memory.get(id); } catch { return memory.get(id); } },
-  async all() { try { return [...(await run('readonly', s => s.getAll())), ...memory.values()].sort((a, b) => b.added - a.added); } catch { return [...memory.values()]; } },
+  /** Those of one kind, the newest first. */
+  async all(kind) { let saved = []; try { saved = await run('readonly', s => s.getAll()); } catch { /* only what is in memory */ } return [...saved, ...memory.values()].filter(f => f.kind === kind).sort((a, b) => b.added - a.added); },
   async remove(id) { memory.delete(id); try { await run('readwrite', s => s.delete(id)); } catch { /* gone anyway */ } },
 };
 

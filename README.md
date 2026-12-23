@@ -4,9 +4,10 @@ A music tutor that runs in the browser and installs on an iPhone. Plain HTML, CS
 
 - **Today**: a session of about ten minutes, a streak, badges.
 - **Play**: sheet music that waits for you, then plays along with a band. Six steps per piece. Input: screen keys, a real piano through the microphone, or a MIDI keyboard (not on iPhone).
+- **Guitar**: the other half of Play. Every chord with its fingers, songs that wait until they hear the right one, a tuner, and a minute of changing between two chords. Your own chords and tabs open as text and stay on the device.
 - **Songs**: 99 free ones, from first steps to Clair de Lune: classical, folk, oldies, for kids, for Christmas.
 - **Listen**: open a MIDI file and see its key, chords, form and, for about 150 known tunes, its name. Hum to find a tune, name chords live, train your ear.
-- **Sing**: find your range, then sing with live pitch feedback and a score. Also along with a YouTube video.
+- **Sing**: find your range, then sing with live pitch feedback and a score. Also along with a YouTube video, or with your own guitar: the chords come by above the notes, with a capo where it makes them easy.
 - **Quest**: the original note-reading game, in `quest/`.
 
 Light and dark: the sun or moon at the top right. Until it is tapped, the app follows the device.
@@ -33,6 +34,9 @@ New files belong in the list in `sw.js`; a test checks that. `sw.js` keeps whole
 
 - Safari has no Web MIDI, so on an iPhone a piano is heard through the microphone.
 - YouTube Music has no public interface for apps. Songs play in the official YouTube player, the app cannot read their audio, and it rates only your voice.
+- The guitar was tried with six computed guitar sounds, not yet with real ones. Of 960 changes between common chords 955 were heard from a single strum. A guitar more than about 20 cents out of tune is heard less well. C and C7 are hard to tell apart.
+- If you sing and play, strings that sound the wanted note count for your voice as well. A phone close to the mouth helps.
+- Tab sites such as Ultimate Guitar and Songsterr do not allow apps to load their tabs. Only what you paste or open yourself gets in.
 - Progress stays on the device. Settings can save a backup.
 
 ## Credits

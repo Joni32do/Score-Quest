@@ -12,8 +12,8 @@ export class VoiceIn {
     this.tracker = new VoiceTracker(mic.sampleRate); mic.onlost = lost;
     return true;
   }
-  /** The new frames, oldest first: usually one, none if nothing new has arrived. Call on every animation frame. */
-  read() { return this.using && mic.open ? mic.looks(this.tracker.need).map(f => this.tracker.push(f.x, f.t)) : []; }
+  /** The new frames, oldest first: usually one, none if nothing new has arrived. Call on every animation frame. `want(t)`: the note to listen for, see VoiceTracker. */
+  read(want = () => null) { return this.using && mic.open ? mic.looks(this.tracker.need).map(f => this.tracker.push(f.x, f.t, want(f.t))) : []; }
   /** Also stops a microphone that is still being opened. */
   close() { if (this.using) { this.using = false; mic.stop(); } }
 }

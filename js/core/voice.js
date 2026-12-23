@@ -16,14 +16,24 @@ export class VoiceTracker {
   }
   reset() { this.floor = 0.004; this.last = []; this.on = false; }
 
-  /** `x`: the newest samples (at least `need`). Returns { t, midi, clarity, level }; midi is null without a clear voice, level is the loudness of the last 20 ms. */
-  push(x, t) {
+  /**
+   * `x`: the newest samples (at least `need`). Returns { t, midi, clarity, level }; midi is null without a clear voice, level is the loudness of the last 20 ms.
+   * `want`: the note that should be sung, if a guitar sounds as well. Then the loudest pitch may be a string, so only the surroundings of that note count.
+   */
+  push(x, t, want = null) {
     const { size, halvings } = this;
     let y;
     if (halvings === 2) y = halve(halve(x, new Float64Array(2 * size + 4)), this.b);
     else if (halvings === 1) y = halve(x, this.b);
     else y = x.subarray(x.length - size);
     const { freq, clarity, rms } = this.det.detect(y), level = loudness(y, y.length - Math.round(this.rate * 0.02));
+    if (want !== null) {
+      const found = rms > 0.003 ? this.det.near(want) : null;
+      if (!found) { this.last.length = 0; return { t, midi: null, clarity: 0, level }; }
+      this.last.push(found.midi);
+      if (this.last.length > 5) this.last.shift();
+      return { t, midi: [...this.last].sort((a, b) => a - b)[this.last.length >> 1], clarity: found.clarity, level };
+    }
     // The noise floor sinks quickly and rises slowly.
     this.floor = rms < this.floor ? this.floor * 0.7 + rms * 0.3 : Math.min(0.02, this.floor * 1.0015 + 1e-7);
     const open = Math.max(0.003, this.floor * (this.on ? 1.8 : 2.6));
@@ -54,6 +64,15 @@ export class SingScorer {
     this.frames = [];
     this.lag = 0.12;
     this.cursor = 0;
+  }
+
+  /** The note that should be sounding in the microphone at `t`, as a key. */
+  wanted(t) {
+    const at = t - this.lag, { targets } = this;
+    let i = Math.min(this.cursor, targets.length - 1);
+    while (i > 0 && targets[i].t > at) i--;
+    while (i + 1 < targets.length && targets[i + 1].t <= at) i++;
+    return targets[i]?.midi ?? null;
   }
 
   /** Add a tracker frame. Returns the live state: { target, cents } or null between notes. */

@@ -6,11 +6,11 @@ import { LIBRARY } from '../data/library.js';
 import { SONGS } from '../data/songs.js';
 
 const GROUPS = { first: 'First steps', classical: 'Classical', folk: 'Folk', oldies: 'Oldies', kids: 'Kids', christmas: 'Christmas' };
-const ALL = [...LIBRARY, ...SONGS].sort((a, b) => a.level - b.level), belongs = (p, g) => (g === 'first' ? p.level < 3 : p.group === g);
+const ALL = [...LIBRARY, ...SONGS];
 
-/** `groups` in the order of the buttons: the first one is open until another is tapped. `fits` leaves out songs that are no use on this screen. */
-export function shelf(screen, title, groups, row, fits = () => true) {
-  const songs = ALL.filter(fits), shown = groups.filter(g => songs.some(p => belongs(p, g))), { shelf: last } = store.state;
+/** `groups` in the order of the buttons: the first one is open until another is tapped. `fits` leaves out songs that are no use on this screen, `level` tells how hard they are there. */
+export function shelf(screen, title, groups, row, fits = () => true, level = p => p.level) {
+  const songs = ALL.filter(fits).sort((a, b) => level(a) - level(b)), belongs = (p, g) => (g === 'first' ? level(p) < 3 : p.group === g), shown = groups.filter(g => songs.some(p => belongs(p, g))), { shelf: last } = store.state;
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': title }), list = h('div', { class: 'list' });
   const draw = () => {
     const at = shown.includes(last[screen]) ? last[screen] : shown[0];

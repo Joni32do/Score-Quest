@@ -73,6 +73,7 @@ export class Guitar {
     this.style = style !== 'none' ? style : first.num === 3 ? 'waltz' : 'folk';
     const sung = notes.filter(n => n.syl).length > 7, busy = this.shapes.length / song.bars.length;
     this.words.set(song.lines || (sung ? wordLines(notes, this.shapes) : barRows(song, this.shapes, busy > 1.4 ? 2 : 4)), this.shapes);
+    if (song.lang) this.words.el.lang = song.lang;
   }
   /** Stand still at a beat, ready to start from there. */
   reset(at = this.at) {
@@ -140,6 +141,7 @@ export class Guitar {
     try {
       const ready = engine.start();                                          // must begin inside the tap
       awake(true); await ready;
+      if (!alive()) return;                                                  // closed already: no microphone any more
       if (hears) await mic.start({ headphones: !!s.headphones });
       if (!alive()) return;
       this.#tell('Loading …'); this.ev = this.events(); await engine.load(['mallet', 'guitar', ...this.ev.map(e => e.inst)]);

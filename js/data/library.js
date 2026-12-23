@@ -31,7 +31,7 @@ export const LIBRARY = [
     lyrics: 'Frè-re Jac-ques, Frè-re Jac-ques, dor-mez vous? dor-mez vous? Son-nez les ma-ti-nes, son-nez les ma-ti-nes, din, din, don, din, din, don.',
   },
   {
-    id: 'ode', title: 'Ode to Joy', composer: 'Ludwig van Beethoven', level: 2, group: 'classical', time: [4, 4], key: { sf: 0 }, bpm: 108, style: 'march', sing: true,
+    id: 'ode', title: 'Ode to Joy', composer: 'Ludwig van Beethoven', level: 2, group: 'classical', time: [4, 4], key: { sf: 0 }, bpm: 108, style: 'march', sing: true, lang: 'de',
     about: 'From the finale of the Ninth Symphony, 1824. Almost every step goes to the next key.',
     rh: 'e4:1 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | e4:1.5 d4:0.5 d4:2 | e4:1 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | d4:1.5 c4:0.5 c4:2 | ' +
         'd4:1 d4 e4 c4 | d4 e4:0.5 f4 e4:1 c4 | d4 e4:0.5 f4 e4:1 d4 | c4 d4 g3:2 | e4:1 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | d4:1.5 c4:0.5 c4:2',
@@ -86,7 +86,7 @@ export const LIBRARY = [
     lyrics: 'A-ma-zing _ grace, how sweet the sound that saved a _ wretch like me. I once _ was _ lost, but now _ am _ found, was blind, but _ now I see.',
   },
   {
-    id: 'silent', title: 'Silent Night', composer: 'Franz Xaver Gruber', level: 3, group: 'christmas', time: [6, 8], key: { sf: 0 }, bpm: 66, style: 'lullaby', sing: true,
+    id: 'silent', title: 'Silent Night', composer: 'Franz Xaver Gruber', level: 3, group: 'christmas', time: [6, 8], key: { sf: 0 }, bpm: 66, style: 'lullaby', sing: true, lang: 'de',
     about: 'First sung on Christmas Eve 1818 in Oberndorf near Salzburg. The left hand rocks in threes.',
     rh: 'g4:0.75 a4:0.25 g4:0.5 e4:1.5 | g4:0.75 a4:0.25 g4:0.5 e4:1.5 | d5:1 d5:0.5 b4:1.5 | c5:1 c5:0.5 g4:1.5 | a4:1 a4:0.5 c5:0.75 b4:0.25 a4:0.5 | g4:0.75 a4:0.25 g4 g4 e4:1.5 | ' +
         'a4:1 a4:0.5 c5:0.75 b4:0.25 a4:0.5 | g4:0.75 a4:0.25 g4:0.5 e4:1.5 | d5:1 d5:0.5 f5:0.75 d5:0.25 b4:0.5 | c5:1.5 e5 | c5:0.75 g4:0.25 e4:0.5 g4:0.75 f4:0.25 d4:0.5 | c4:3',
@@ -96,7 +96,7 @@ export const LIBRARY = [
     lyrics: 'Stil- _ le Nacht, hei-li-ge Nacht! Al-les schläft, ein-sam wacht nur das trau- _ te, hoch-hei-li-ge Paar. Hol-der Kna-be im lo-cki-gen Haar, schlaf in himm-li-scher Ruh, _ schlaf _ in himm-li-scher Ruh.',
   },
   {
-    id: 'tannenbaum', title: 'O Tannenbaum', composer: 'German folk song', level: 3, group: 'christmas', time: [3, 4], key: { sf: -1 }, bpm: 104, style: 'waltz', sing: true,
+    id: 'tannenbaum', title: 'O Tannenbaum', composer: 'German folk song', level: 3, group: 'christmas', time: [3, 4], key: { sf: -1 }, bpm: 104, style: 'waltz', sing: true, lang: 'de',
     about: 'The outer lines match, the middle one climbs higher: A A B A.',
     rh: 'c4:1 | f4:0.75 f4:0.25 f4:1 g4 | a4:0.75 a4:0.25 a4:1.5 a4:0.5 | g4 a4 bb4:1 e4 | g4 f4 c4 | f4:0.75 f4:0.25 f4:1 g4 | a4:0.75 a4:0.25 a4:1.5 a4:0.5 | g4 a4 bb4:1 e4 | g4 f4 r:0.5 c5 | ' +
         'c5 a4 d5:1.5 c5:0.5 | c5 bb4 bb4:1.5 bb4:0.5 | bb4 g4 c5:1.5 bb4:0.5 | bb4 a4 a4:1 c4 | f4:0.75 f4:0.25 f4:1 g4 | a4:0.75 a4:0.25 a4:1.5 a4:0.5 | g4 a4 bb4:1 e4 | g4 f4',
@@ -117,7 +117,7 @@ export const LIBRARY = [
     lyrics: 'We wish you a mer-ry Christ-mas, we wish you a mer-ry Christ-mas, we wish you a mer-ry Christ-mas and a hap-py New Year! Good ti-dings we bring to you and your kin, good ti-dings for Christ-mas and a hap-py New Year!',
   },
   {
-    id: 'lullaby', title: 'Lullaby (Guten Abend, gut\' Nacht)', composer: 'Johannes Brahms', level: 3, group: 'classical', time: [3, 4], key: { sf: 0 }, bpm: 80, style: 'lullaby', sing: true,
+    id: 'lullaby', title: 'Lullaby (Guten Abend, gut\' Nacht)', composer: 'Johannes Brahms', level: 3, group: 'classical', time: [3, 4], key: { sf: 0 }, bpm: 80, style: 'lullaby', sing: true, lang: 'de',
     about: 'Op. 49 No. 4, written in 1868 for a friend\'s newborn son. Here in C.',
     rh: 'e4:0.5 e4 | g4:2 e4:0.5 e4 | g4:2 e4:0.5 g4 | c5:1 b4:1.5 a4:0.5 | a4:1 g4 d4:0.5 e4 | f4:1 d4 d4:0.5 e4 | f4:2 d4:0.5 f4 | b4 a4 g4:1 b4 | c5:2 c4:0.5 c4 | ' +
         'c5:2 a4:0.5 f4 | g4:2 e4:0.5 c4 | f4:1 g4 a4 | g4:2 c4:0.5 c4 | c5:2 a4:0.5 f4 | g4:2 e4:0.5 c4 | f4:1 e4 d4 | c4:2',

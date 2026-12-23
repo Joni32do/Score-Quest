@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 152,
+ "style": "march",
+ "rh": "g4:2 f4 | e4 r | d4:1 e4 f4 d4 | c4:2 r | e4:1 f4 g4 e4 | d4 e4 f4 d4 | e4 f4 g4 e4 | d4 e4 f4 d4 | g4:2 f4 | e4 r | d4:1 e4 f4 d4 | c4:2 r",
+ "lh": "[c3,g3]:2 [g2,d3] | [c3,g3]:4 | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3] | [g2,d3] | [c3,g3]:2 [g2,d3] | [c3,g3]:4 | [g2,d3] | [c3,g3]",
+ "chords": "C G7 | C | G7 | C | C | G7 | C | G7 | C G7 | C | G7 | C",
+ "lyrics": "Summ, summ, summ! Bien-chen, summ he-rum! Ei, wir tun dir nichts zu Lei-de, flieg nur aus in Wald und Hei-de! Summ, summ, summ! Bien-chen, summ he-rum!"
+}

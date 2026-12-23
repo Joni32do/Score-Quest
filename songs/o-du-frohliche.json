@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 104,
+ "style": "strings",
+ "rh": "g4:2 a4 | g4:1.5 f4:0.5 e4:1 f4 | g4:2 a4 | g4:1.5 f4:0.5 e4:1 f4 | g4:2 g4 | a4 b4:1 c5 | b4:2 a4 | g4:4 | d4:1.5 e4:0.5 d4:1 e4 | f4:1.5 g4:0.5 f4:2 | e4:1.5 f4:0.5 e4:1 f4 | g4:1.5 a4:0.5 g4:2 | c5:1 b4 a4 g4 | c5 a4 g4 f4 | e4:2 d4 | c4:4",
+ "lh": "[c3,g3]:2 [f2,c3] | [c3,g3]:4 | [c3,g3]:2 [f2,c3] | [c3,g3]:4 | [g2,d3] | [d3,a3]:2 [g2,d3]:1 [c3,g3] | [g2,d3]:2 [d3,a3] | [g2,d3]:4 | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3]:2 [f2,c3] | [f2,c3] [c3,g3] | [c3,g3] [g2,d3] | [c3,g3]:4",
+ "chords": "C F | C | C F | C | G | D7:2 G:1 C:1 | G D7 | G | G7 | G7 | C | C | C F | F C | C G7 | C",
+ "lyrics": "O du fröh-li-che, _ o du se-li-ge, _ gna-den-brin-gen-de Weih-nachts-zeit! Welt _ ging ver-lo- _ ren, Christ _ ist ge-bo- _ ren: Freu- _ e, _ freu-e dich, o Chris-ten-heit!"
+}

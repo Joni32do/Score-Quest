@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":-1},
+ "bpm": 138,
+ "style": "waltz",
+ "rh": "a4:1 | c5:2 a4:1 | f4 e4 f4 | g4 g4 e4 | c4 r c5 | d5:2 c5:1 | bb4 a4 g4 | c5:3 | r:1 a4 bb4 | c5:2 a4:1 | f4 e4 f4 | g4:2 e4:1 | c4 r c5 | d5:2 c5:1 | bb4 a4 g4 | f4~:3 | f4:2",
+ "lh": "r:1 | [f2,c3]:3 | [d3,a3] | [g2,d3] | [c3,g3] | [g2,d3] | [c3,g3] | [f2,c3] | [c3,g3] | [f2,c3] | [d3,a3] | [g2,d3] | [c3,g3] | [g2,d3] | [c3,g3] | [f2,c3] | [f2,c3]:2",
+ "chords": "F | Dm7 | Gm7 | C7 | Gm7 | C7 | F | C7 | F | Dm7 | Gm7 | C7 | Gm7 | C7 | F | F:2",
+ "lyrics": "Oh where, oh where has my lit-tle dog gone? Oh where, oh where can he be? With his ears cut short and his tail cut long, Oh where, oh where can he be?"
+}

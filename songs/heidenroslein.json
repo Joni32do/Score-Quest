@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":0},
+ "bpm": 90,
+ "style": "lullaby",
+ "rh": "e4:1 e4:0.5 g4:0.75 f4:0.25 e4:0.5 | d4:1 d4:0.5 d4:1.5 | e4:1 e4:0.5 f4 g4 a4 | a4:1.5 g4:1 r:0.5 | g4:1 f4:0.5 e4:1 e4:0.5 | e4:1 d4:0.5 c4:1.5 | c4:1 c4:0.5 c4 d4 e4 | f4:1 e4:0.5 d4:1 r:0.5 | e4:1 e4:0.5 g4:0.75 f4:0.25 e4:0.5 | e4:1.5 d4:1 r:0.5 | e4:1 g4:0.5 a4:1 a4:0.5 | g4 a4 b4 c5:1.5 | c5:1 a4:0.5 g4:1 e4:0.5 | d4:0.75 e4:0.25 d4:0.5 c4:1.5",
+ "lh": "[c3,g3]:3 | [g2,d3] | [c3,g3]:1.5 [f2,c3] | [f2,c3] [c3,g3] | [c3,g3]:3 | [g2,d3]:1.5 [c3,g3] | [c3,g3]:3 | [g2,d3] | [c3,g3] | [c3,g3]:1.5 [g2,d3] | [c3,g3] [f2,c3] | [g2,d3] [c3,g3] | [f2,c3] [c3,g3] | [g2,d3] [c3,g3]",
+ "chords": "C | G | C F | F C | C | G7 C | C | G7 | C | C G | C F | G7 C | F C | G7 C",
+ "lyrics": "Sah ein Knab _ ein Rös-lein stehn, Rös-lein auf _ der Hei-den, war so jung und mor-gen-schön, lief er schnell, _ es nah zu sehn, sah’s mit vie- _ len Freu-den. Rös-lein, Rös-lein, Rös- _ lein rot, Rös-lein auf der Hei- _ _ den."
+}

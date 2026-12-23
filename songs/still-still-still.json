@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":0},
+ "bpm": 84,
+ "style": "lullaby",
+ "rh": "g4:1 c5 | e4 g4 | c4 c4:0.5 e4 | d4:1 d4:0.5 f4 | b3:1 b3:0.5 d4 | c4:2 | r:1 c4 | d4 d4:0.5 e4 | f4:1 d4 | e4 e4:0.5 f4 | g4:1 e4 | d4 d4:0.5 e4 | f4:1 d4 | e4 e4:0.5 f4 | g4:1 e4 | g4 c5 | e4 g4 | c4 c4:0.5 e4 | d4:1 d4:0.5 f4 | b3:1 b3:0.5 d4 | c4:2",
+ "lh": "[c3,g3]:2 | [c3,g3] | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3]",
+ "chords": "C | C | C | G7 | G7 | C | C | G7 | G7 | C | C | G7 | G7 | C | C | C | C | C | G7 | G7 | C",
+ "lyrics": "Still, _ still, _ still, weil’s _ Kind-lein _ schla-fen _ will. Ma-ri-a _ tut es nie-der- _ sin-gen, ih-re _ keu-sche Brust dar- _ brin-gen. Still, _ still, _ still, weil’s _ Kind-lein _ schla-fen _ will."
+}

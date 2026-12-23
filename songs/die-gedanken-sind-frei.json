@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":0},
+ "bpm": 138,
+ "style": "waltz",
+ "rh": "g4:0.5 g4 | c5:1 c5 e5:0.5 c5 | g4:2 g4:1 | f4 d4 g4 | e4 c4 g4 | c5 c5 e5:0.5 c5 | g4:2 g4:1 | f4 d4 g4 | e4 c4 c5 | b4 d5 d5 | c5 e5 e5 | b4 d5 d5 | c5 e5 c5 | a4 a4 c5:0.5 a4 | g4:2 g4:0.5 e5 | e5 d5 c5:1 b4 | c5:2",
+ "lh": "r:1 | [c3,g3]:3 | [c3,g3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3] | [g2,d3] | [c3,g3] | [g2,d3] | [c3,g3] | [f2,c3] | [c3,g3] | [c3,g3]:1 [g2,d3]:2 | [c3,g3]",
+ "chords": "C | C | G7 | C | C | C | G7 | C | G7 | C | G7 | C | F | C | C:1 G7:2 | C:2",
+ "lyrics": "Die Ge-dan-ken sind _ frei, wer kann sie er-ra-ten? Sie flie-hen vor- _ bei wie nächt-li-che Schat-ten. Kein Mensch kann sie wis-sen, kein Jä-ger er-schie-ßen mit Pul-ver und _ Blei: Die Ge-dan- _ ken sind frei!"
+}

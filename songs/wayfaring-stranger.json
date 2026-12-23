@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":1,"minor":true},
+ "bpm": 84,
+ "style": "folk",
+ "rh": "e4:1 e4 b4 | b4~:4 | b4:1 a4 b4 a4 | g4 e4:3 | r:1 e4 e4 b4 | a4~:4 | a4:1 e4 g4 a4 | b4:4 | r:1 e4 e4 b4 | b4~:4 | b4:1 a4 b4 a4 | g4 e4:3 | r:1 e4 e4 b4 | a4~:4 | a4:1 g4 e4 e4 | e4:4 | r:1 b4 b4 d5 | e5~:4 | e5:1 d5 e5 d5 | b4 g4:3 | r:1 b4 b4 d5 | e5~:4 | e5:1 d5 e5 d5 | b4:4 | r:1 b4 c5 d5 | b4~:4 | b4:1 g4 a4 b4 | g4 e4:3 | r:1 e4 e4 b4 | a4~:4 | a4:1 g4 e4 d4 | e4:4 | r:1",
+ "lh": "r:3 | [e3,b3]:4 | [e3,b3] | [e3,b3] | [e3,b3] | [a2,e3] | [a2,e3] | [b2,f#3] | [b2,f#3] | [e3,b3] | [e3,b3] | [e3,b3] | [e3,b3] | [a2,e3] | [a2,e3] | [e3,b3] | [e3,b3] | [c3,g3] | [c3,g3]:2 [d3,a3] | [g2,d3]:4 | [g2,d3] | [c3,g3] | [c3,g3]:2 [d3,a3] | [e3,b3]:4 | [e3,b3] | [e3,b3] | [e3,b3] | [e3,b3] | [e3,b3] | [a2,e3] | [a2,e3] | [e3,b3] | [e3,b3]:1",
+ "chords": "Em | Em | Em | Em | Am | Am | B7 | B7 | Em | Em | Em | Em | Am | Am | Em | Em | C | C D7 | G | G | C | C D7 | Em | Em | Em | Em | Em | Em | Am | Am | Em | Em:1",
+ "lyrics": "I am a poor way-far-ing stran-ger While jour-n’ying through this world of woe, Yet there's no sick-ness, toil, nor dan-ger In that bright world to which I go. I'm go-ing there to see my fa-ther, I'm go-ing there no more to roam; I'm just a-go-ing o-ver Jor-dan. I'm just a-go-ing o-ver home."
+}

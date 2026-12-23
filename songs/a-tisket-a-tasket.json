@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":2},
+ "bpm": 138,
+ "style": "march",
+ "rh": "a4:1 | a4:2 f#4:1 b4 | a4:2 f#4:1 g4 | a4 a4 f#4 b4 | a4:2 f#4:1 f#4 | g4 g4 e4 e4 | g4 g4 e4 e4 | e4 g4 f#4 e4 | f#4:2 d4:1 a4 | a4:2 f#4:1 b4 | a4:2 f#4:1 g4 | a4 a4 f#4 b4 | a4:2 f#4:1 f#4 | g4 g4 e4 e4 | g4 g4 e4 e4 | e4 g4 f#4 e4 | f#4:2 d4:1",
+ "lh": "r:1 | [d3,a3]:4 | [d3,a3] | [d3,a3] | [d3,a3] | [a2,e3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [a2,e3] | [a2,e3] | [a2,e3] | [d3,a3]:3",
+ "chords": "D | D | D | D | A7 | A7 | A7 | D | D | D | D | D | A7 | A7 | A7 | D:3",
+ "lyrics": "A-tis-ket, a-tas-ket, a green and yel-low bas-ket, I wrote a let-ter to my love, and on the way I dropped it. I dropped it, I dropped it, and on the way, I dropped it. A lit-tle boy, he picked it up and put it in his pock-et."
+}

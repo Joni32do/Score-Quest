@@ -151,6 +151,7 @@ export class Practice {
       const ready = engine.start();                                    // must begin inside the tap
       awake(true);
       await ready;
+      if (!alive()) return;                                            // closed already: no microphone any more
       if (this.opt.mode !== 'listen') await input.open(); else await input.open('touch');
       if (alive()) this.#tell('Loading …');
       const names = ['piano', 'mallet', ...this.#backing(true).map(e => e.inst)];

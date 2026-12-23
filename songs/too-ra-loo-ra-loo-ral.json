@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":0},
+ "bpm": 92,
+ "style": "waltz",
+ "rh": "e4:2 d4:1 | c4:2 d4:1 | e4 g4~:2 | g4:3 | a4:2 g#4:1 | a4:2 b4:1 | c5~:3 | c5 | c5:2 b4:1 | c5:2 a4:1 | g4 e4~:2 | e4:3 | a4:2 d4:1 | d4:2 e4:1 | d4~:3 | d#4 | e4:2 d4:1 | c4:2 d4:1 | e4 g4~:2 | g4:3 | a4:2 g#4:1 | a4:2 b4:1 | c5~:3 | c5 | c5:2 b4:1 | c5:2 a4:1 | g4 e4~:2 | e4:1 g4 g#4 | a4 b4 c5 | d5:2 c5:1 | c5~:3 | c5",
+ "lh": "[c3,g3]:3 | [c3,g3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [f#2,c3] | [f#2,c3] | [c3,g3] | [f2,c3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d#3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [f#2,c3] | [f#2,c3] | [c3,g3] | [f2,c3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,ab3] | [c3,g3] | [c3,g3]",
+ "chords": "C | C | C | C7 | F | F | F#dim7 | F#dim7 | C/G | F | A7 | A7 | D7 | D7 | Gsus4 | Gaug | C | C | C | C7 | F | F | F#dim7 | F#dim7 | C/G | F | A7 | A7 | D7 | Dm7b5/G | C | C",
+ "lyrics": "Too-ra-loo-ra-loo-ral, too-ra-loo-ra-li. Too-ra-loo-ra-loo-ral, hush now, don't you cry. _ Too-ra-loo-ra-loo-ral, too-ra-loo-ra-li. Too-ra-loo-ra-loo-ral, that's an I- _ rish lull-a-by."
+}

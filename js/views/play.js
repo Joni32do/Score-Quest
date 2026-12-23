@@ -31,7 +31,7 @@ function pianoSide(root) {
     last && h('button', { type: 'button', class: 'card go', onclick: async () => { const s = await openSong(last[0]); if (s) goOn(s); } }, h('span', { class: 'main-btn' }, icon('start', 26)), h('span', { class: 't' }, h('small', null, 'Continue'), h('b', null, last[1].title)), stepDots(last[0])),
     h('div', { class: 'tiles' }, tile('book', 'Sight-read', () => sight()), tile('hum', 'Warm-up', chooseWarmup), tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) openPiece(s.id); })),
     own,
-    shelf('play', 'Songs', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas'], p => row(p.id, p.title, p.composer, p.level)));
+    shelf('play', 'Songs', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas', 'german'], p => row(p.id, p.title, p.composer, p.level)));
   Files.all('midi').then(list => { if (!list.length || !root.isConnected) return; own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title, null, f.level || '♪')))); });
 }
 /** Straight into the next step of a piece. */

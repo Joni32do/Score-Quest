@@ -22,7 +22,7 @@ export function songbook(root) {
     last && h('button', { type: 'button', class: 'card go', onclick: async () => { const s = await openSong(last[0].slice(4)); if (s) goOn(s); } }, h('span', { class: 'main-btn' }, icon('start', 26)), h('span', { class: 't' }, h('small', null, 'Continue'), h('b', null, last[1].title)), stepDots(last[0], GUITAR_LADDER.length)),
     h('div', { class: 'tiles' }, tile('tune', 'Tuner', () => openTuner()), tile('swap', 'Changes', () => openChanges()), tile('paste', 'Open tab', openTab)),
     own,
-    shelf('guitar', 'Songs', ['first', 'folk', 'oldies', 'kids', 'christmas', 'classical'], p => row(p.id, p.title, GUITAR[p.id]), p => p.id in GUITAR, p => GUITAR[p.id][0]));
+    shelf('guitar', 'Songs', ['first', 'folk', 'oldies', 'kids', 'christmas', 'german', 'classical'], p => row(p.id, p.title, GUITAR[p.id]), p => p.id in GUITAR, p => GUITAR[p.id][0]));
   Files.all('tab').then(tabs => { if (!tabs.length || !root.isConnected) return; own.hidden = false; put(own, h('h2', null, 'Your tabs'), h('div', { class: 'list' }, tabs.map(f => row(f.id, f.title, f.chords)))); });
 }
 const goOn = (song, next = null) => new Guitar(song, { step: GUITAR_LADDER[Math.min(store.state.pieces[slot(song.id)]?.stage || 0, GUITAR_LADDER.length - 1)].id, next });

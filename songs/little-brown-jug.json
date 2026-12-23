@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":0},
+ "bpm": 92,
+ "style": "folk",
+ "rh": "g4:0.5 | e4 g4 g4 g4 | f4 a4 a4 a4:0.25 a4 | b4 b4 b4:0.5 a4 b4 | c5 d5 e5 r | e4 g4 g4 g4 | f4 a4 a4 a4 | b4 b4 a4 b4 | c5 g4 c5 r | e4 g4 g4:1 | f4:0.5 a4 a4:1 | b4:0.25 b4 b4:0.5 a4 b4 | c5 d5 e5:1 | e4:0.5 g4 g4:1 | f4:0.5 a4 a4:1 | b4:0.25 b4 b4:0.5 a4 b4 | c5 g4 c5:1",
+ "lh": "r:0.5 | [c3,g3]:2 | [f2,c3] | [g2,d3] | [c3,g3] | [c3,g3] | [f2,c3] | [g2,d3] | [c3,g3] | [c3,g3] | [f2,c3] | [g2,d3] | [c3,g3] | [c3,g3] | [f2,c3] | [g2,d3] | [c3,g3]",
+ "chords": "C | F | G7 | C | C | F | G7 | C | C | F | G7 | C | C | F | G7 | C",
+ "lyrics": "My wife and I lived all a-lone, in a lit-tle log hut we called our own; She loved gin, and I loved rum, I tell you what, we'd lots of fun. Ha, ha, ha, you and me, lit-tle brown jug, don't I love thee; Ha, ha, ha, you and me, lit-tle brown jug, don't I love thee."
+}

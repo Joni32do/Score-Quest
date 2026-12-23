@@ -30,7 +30,7 @@ export function listenView(root, { song } = {}) {
     h('div', { class: 'tiles' }, tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) explore(s.id); }), tile('hum', 'Find a tune', humToFind), tile('phones', 'Name chords', liveChords)),
     h('section', null, h('h2', null, 'Ear training'), h('div', { class: 'tiles' }, GAME_LIST.map(g => tile(g.ico, g.title, () => openGame(g.id))))),
     own,
-    shelf('listen', 'Explore', ['classical', 'folk', 'oldies', 'kids', 'christmas'], p => row(p.id, p.title, p.composer)));
+    shelf('listen', 'Explore', ['classical', 'folk', 'oldies', 'kids', 'christmas', 'german'], p => row(p.id, p.title, p.composer)));
   Files.all('midi').then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) explore(song);
 }

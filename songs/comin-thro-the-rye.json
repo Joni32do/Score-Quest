@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":3},
+ "bpm": 84,
+ "style": "folk",
+ "rh": "e4:0.75 e4:0.25 e4 c#5:0.75 | b4 a4:0.25 b4 c#5:0.75 | e4:0.25 e4:0.75 f#4 e4:0.25 | a4:1 r | e4:0.75 e4:0.25 e5:0.75 c#5:0.25 | b4:0.75 a4:0.25 b4 c#5:0.75 | e4:0.25 e4:0.75 f#4 e4:0.25 | a4:1 r | e5:0.75 c#5:0.25 a4:0.75 c#5:0.25 | b4:0.75 a4:0.25 b4 c#5:0.75 | e5 c#5:0.25 a4:0.75 e5:0.25 | f#5:1.5 f#5:0.5 | e5:0.75 c#5:0.25 d5:0.75 b4:0.25 | c#5:0.75 a4:0.25 b4:0.75 c#5:0.25 | e4 e4:0.75 f#4 e4:0.25 | a4:1 r",
+ "lh": "[a2,e3]:2 | [e3,b3] | [a2,e3]:1 [e3,b3] | [a2,e3]:2 | [a2,e3] | [e3,b3] | [a2,e3]:1 [e3,b3] | [a2,e3]:2 | [a2,e3] | [e3,b3]:1 [a2,e3] | [a2,e3]:2 | [d3,a3] | [a2,e3]:1 [e3,b3] | [a2,e3] [e3,b3] | [a2,e3] [e3,b3] | [a2,e3]:2",
+ "chords": "A | E7 | A E7 | A | A | E7 | A E7 | A | A | E7 A | A | D | A E7 | A E7 | A E7 | A",
+ "lyrics": "Gin a bo-dy meet a bo-dy com-in' thro' the rye, Gin a bo-dy kiss a bo-dy, Need a bo-dy cry? Il-ka las-sie has her lad-die, Nane, they say, hae I, Yet a' the lads they smile at me when com-in' thro' the rye."
+}

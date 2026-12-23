@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":1},
+ "bpm": 112,
+ "style": "waltz",
+ "rh": "d4:1 g4 a4 | b4:3 | g4 | b4:1 a4 g4 | a4~:3 | a4 | d4:1 f#4 a4 | c5:3 | a4 | c5:1 b4 a4 | b4~:3 | b4 | d4:1 g4 a4 | b4:3 | g4 | b4:1 a4 g4 | a4~:3 | a4 | d4:1 f#4 a4 | d5:3 | d5 | c5:1 b4 a4 | g4~:3 | g4",
+ "lh": "r:3 | [g2,d3] | [g2,d3] | [g2,d3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [g2,d3] | [g2,d3] | [g2,d3] | [g2,d3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3]",
+ "chords": "- | G | G | G | D7 | D7 | D7 | D7 | D7 | D7 | G | G | G | G | G | G | D7 | D7 | D7 | D7 | D7 | D7 | G | G",
+ "lyrics": "Down in the val-ley, val-ley so low. Hang your head o-ver, hear the wind blow. Hear the wind blow, dear, hear the wind blow. Hang your head o-ver, hear the wind blow."
+}

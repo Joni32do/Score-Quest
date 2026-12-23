@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":-2},
+ "bpm": 100,
+ "style": "lullaby",
+ "rh": "d4:1.5 f4:0.5 d5:1 | c5:2 bb4:1 | d4:1.5 f4:0.5 d5:1 | c5:2 r:1 | f4:1.5 a4:0.5 eb5:1 | d5:2 c5:1 | c5 bb4 g4 | f4:2 r:1 | d4:1.5 f4:0.5 d5:1 | c5:2 bb4:1 | d4:1.5 f4:0.5 bb4:1 | a4:2 g4:1 | f4 bb4 eb5 | d5 bb4:2 | c5:1 g4 a4 | bb4:3",
+ "lh": "[bb2,f3]:3 | [bb2,f3] | [bb2,f3] | [f2,c3] | [f2,c3] | [f2,c3] | [eb3,bb3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [a2,eb3]:2 [e3,bb3]:1 | [bb2,f3]:2 [eb3,bb3]:1 | [bb2,f3]:3 | [f2,c3]:1 [eb3,bb3] [f2,c3] | [bb2,f3]:3",
+ "chords": "Bb | Bb | Bb | F7 | F7 | F7 | Eb | Bb | Bb | Bb | Bb | Am7b5:2 Edim7:1 | Bb/F:2 Eb:1 | Bb/F | F7 Eb F7 | Bb",
+ "lyrics": "Rock-a-bye ba-by, on the tree top, When the wind blows, the cra-dle will rock, When the bough breaks, the cra-dle will fall, and down will come ba-by, cra-dle and all."
+}

@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":1},
+ "bpm": 104,
+ "style": "march",
+ "rh": "g4:1 g4 | a4 a4 | f#4:0.5 f#4 e4 f#4 | g4:1 d4 | g4 g4 | a4 a4 | f#4:0.5 f#4 e4 f#4 | g4:1 r | b4 b4:0.5 d5 | c5:1 c5 | a4:0.5 a4 a4 c5 | b4:1 b4 | g4 g4 | a4 a4 | f#4 e4:0.5 f#4 | g4:1 r",
+ "lh": "[g2,d3]:2 | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [c3,g3] | [d3,a3] | [g2,d3] | [g2,d3] | [d3,a3] | [d3,a3] | [g2,d3]",
+ "chords": "G | D7 | D7 | G | G | D7 | D7 | G | G | C | D7 | G | G | D7 | D7 | G",
+ "lyrics": "Grün, grün, grün sind al-le mei-ne Klei-der, grün, grün, grün ist al-les, was ich hab. Da-rum _ lieb ich al-les, was so grün ist, weil mein Schatz ein Jä-ger _ ist."
+}

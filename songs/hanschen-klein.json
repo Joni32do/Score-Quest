@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 152,
+ "style": "march",
+ "rh": "g4:1 e4 e4:2 | f4:1 d4 d4:2 | c4:1 d4 e4 f4 | g4 g4 g4:2 | g4:1 e4 e4:2 | f4:1 d4 d4:2 | c4:1 e4 g4 g4 | c4:4 | d4:1 d4 d4 d4 | d4 e4 f4:2 | e4:1 e4 e4 e4 | e4 f4 g4:2 | g4:1 e4 e4:2 | f4:1 d4 d4:2 | c4:1 e4 g4 g4 | c4:4",
+ "lh": "[c3,g3]:4 | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3]:2 [g2,d3] | [c3,g3]:4 | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3]:2 [g2,d3] | [c3,g3]:4",
+ "chords": "C | G7 | C | C | C | G7 | C G7 | C | G7 | G7 | C | C | C | G7 | C G7 | C",
+ "lyrics": "Häns-chen klein ging al-lein in die wei-te Welt hin-ein. Stock und Hut steht ihm gut, ist gar wohl-ge-mut. A-ber Mut-ter wei-net sehr, hat ja nun kein Häns-chen mehr! Da be-sinnt sich das Kind, läuft nach Haus ge-schwind."
+}

@@ -35,7 +35,7 @@ export function singView(root, { song } = {}) {
     h('section', null, h('h2', null, 'Warm up'), h('div', { class: 'chips' }, VOICE_WARMUPS.map(w => h('button', { type: 'button', class: 'chip', onclick: () => singWarmup(w.id) }, w.title)))),
     videos.length > 0 && h('section', null, h('h2', null, 'YouTube'), h('div', { class: 'list' }, videos.map(x => h('button', { type: 'button', class: 'item', onclick: () => openVideo(x.id) }, h('span', { class: 'badge-ico' }, icon('video', 22)), h('span', { class: 't' }, h('b', null, x.title || 'YouTube video')), best(x.best))))),
     own,
-    shelf('sing', 'Songs', ['folk', 'oldies', 'kids', 'christmas', 'classical'], p => row(p.id, p.title, p.composer), p => p.lyrics || p.sing));
+    shelf('sing', 'Songs', ['folk', 'oldies', 'kids', 'christmas', 'german', 'classical'], p => row(p.id, p.title, p.composer), p => p.lyrics || p.sing));
   Files.all('midi').then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
   if (song) singSong(song);
 }
@@ -175,6 +175,7 @@ export class Singer {
     this.reset(); this.state = 'load'; this.#paint();
     try {
       const ready = engine.start(); awake(true); await ready;
+      if (this.token !== token || this.state !== 'load') return;          // closed already: no microphone any more
       await this.voice.open(() => { if (this.running) this.stopHere(); toast('The microphone was switched off.'); });
       if (this.token !== token || this.state !== 'load') return;
       put(clear(this.say), 'Loading …');

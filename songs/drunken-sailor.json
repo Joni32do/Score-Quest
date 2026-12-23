@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":0,"minor":true},
+ "bpm": 96,
+ "style": "march",
+ "rh": "e5:0.5 e5:0.25 e5 e5:0.5 e5:0.25 e5 | e5:0.5 a4 c5 e5 | d5 d5:0.25 d5 d5:0.5 d5:0.25 d5 | d5:0.5 g4 b4 d5 | e5 e5:0.25 e5 e5:0.5 e5:0.25 e5 | e5:0.5 f#5 g5 a5 | g5 e5 d5 b4 | a4:1 a4",
+ "lh": "[a2,e3]:2 | [a2,e3] | [g2,d3] | [g2,d3] | [a2,e3] | [a2,e3] | [g2,d3] | [a2,e3]",
+ "chords": "Am | Am | G | G | Am | Am | G | Am",
+ "lyrics": "What shall we do with the drunk-en sail-or, what shall we do with the drunk-en sail-or, what shall we do with the drunk-en sail-or, ear-ly in the morn-ing?"
+}

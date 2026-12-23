@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 176,
+ "style": "swing",
+ "rh": "c4:1 d4:2 f4:1 | a4 g#4 a4 c5 | c4 d4:2 f4:1 | a4:4 | c4:1 d4:2 f4:1 | a4:2 c5 | c5:1 e4~:3 | e4:4 | c4:1 e4:2 g4:1 | bb4 a4 bb4 c5 | c4 e4:2 g4:1 | bb4:4 | c4:1 e4:2 g4:1 | c5:2 d5 | d5:1 a4~:3 | a4 c4:1 | c4 d4:2 f4:1 | a4 g#4 a4 c5 | c4 d4:2 f4:1 | a4:3 c4:1 | c4 d4 f4 a4 | c5:2 eb5 | d5~:4 | d5:3 f4:1 | f4 f4:2 f4:1 | g4:2 f4 | c5:1 c5:2 d5:1 | a4:3 a4:1 | a4 g4 f#4 g4 | bb4:2 a4 | f4~:4 | f4",
+ "lh": "[f2,c3]:4 | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3]:2 [c3,g3] | [c3,g3]:4 | [c3,g3]:2 [c3,g#3] | [f2,c3]:4 | [f2,c3]:2 [c3,g3] | [f2,c3]:4 | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [bb2,f3] | [bb2,f3] | [bb2,f3] | [g2,d3] | [f2,c3] | [d3,a3] | [g2,d3] | [c3,g3] | [f2,c3] | [f2,c3]",
+ "chords": "F | F | F | F | F | F | C7 | C7 | C7 | C7 | C7 | C7 C7 | C7 | C7 Caug | F | F C7 | F | F | F | F | F | F7 | Bb | Bb | Bb | G/B | F/C | D7 | G7 | C7 | F | F",
+ "lyrics": "“Won't you come home, Bill Bail-ey, won't you come home?” She moans the whole day long. _ I'll do the cook-in' hon-ey, I'll pay the rent; I know I've done you wrong. _ Re-mem-ber that rain-y eve-nin' I threw you out with noth-in' but a fine tooth comb? I know I'm to blame, well ain't that a shame, Bill Bail-ey won't you please come home."
+}

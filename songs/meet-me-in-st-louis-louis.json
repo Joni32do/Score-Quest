@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":0},
+ "bpm": 168,
+ "style": "waltz",
+ "rh": "c4:2 d4:1 | e4:2 f4:1 | g4:2 e5:1 | c5 g4:2 | a4 c5:1 | b4:2 a4:1 | g4:3 | r | c4:2 d4:1 | e4:2 f4:1 | g4:2 e5:1 | c5 g4:2 | a4 d5:1 | d5:2 e5:1 | d5~:3 | d5:1 d5 d#5 | e5:2 d5:1 | c5:2 b4:1 | e5 a4~:2 | a4:1 g#4 a4 | d5:2 c5:1 | b4:2 a4:1 | d5 g4:2 | f4:1 e4 d4 | c4:2 d4:1 | e4:2 f4:1 | g4:2 e5:1 | c5 g4:2 | a4 c5:1 | d5:2 g4:1 | c5:3 | r",
+ "lh": "[c3,g3]:3 | [c3,g3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [c3,g3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3]:2 [f2,c3]:1 | [e3,b3]:3 | [e3,b3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [d3,a3] | [g2,d3] | [c3,g3] | [c3,g3]",
+ "chords": "C | C | C | C | F | F | C | G7 | C | C | C | C | D7 | D7 | G7 | G7:2 F7:1 | E7 | E7 | A7 | A7 | D7 | D7 | G7 | G7 | C | C | C | C | D7 | G7 | C | C",
+ "lyrics": "Meet me in St. Lou-is, Lou-is, Meet me at the fair, Don't tell me the lights are shin-ing an-y place but there, We will dance the Hooch-ee Kooch-ee, I will be your toots-ie woots-ie, If you will meet me in St. Lou-is, Lou-is, Meet me at the fair."
+}

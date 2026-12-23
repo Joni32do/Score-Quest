@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":-2,"minor":true},
+ "bpm": 162,
+ "style": "march",
+ "rh": "g4:0.5 | d4 g4 g4 g4:1 a4:0.5 | bb4:1 a4:0.5 bb4:1 g4:0.5 | f4~:1.5 f4:1 d4:0.5 | f4~:1.5 f4:1 g4:0.5 | d4 g4 g4 g4:1 a4:0.5 | bb4:1 a4:0.5 bb4:1 c5:0.5 | d5~:1.5 d5:1 bb4:0.5 | d5~:1.5 d5:1 bb4:0.25 c5 | d5:1 d5:0.5 d5 c5 bb4 | c5:1 c5:0.5 c5:1 a4:0.5 | bb4:1 bb4:0.5 bb4 a4 g4 | a4:1 a4:0.5 a4 bb4 c5 | d5:1.5 c5 | bb4 a4 | d4:0.5 g4 g4 g4:1 f#4:0.5 | g4~:1.5 g4:1",
+ "lh": "r:0.5 | [g2,d3]:3 | [g2,d3] | [bb2,f3] | [bb2,f3] | [g2,d3] | [g2,d3] | [bb2,f3] | [d3,a3] | [bb2,f3] | [f2,c3] | [g2,d3] | [d3,a3] | [bb2,f3]:1.5 [f2,c3] | [g2,d3] [d3,a3] | [g2,d3]:2.5 [d3,a3]:0.5 | [g2,d3]:2.5",
+ "chords": "Gm | Gm | Bb | Bb | Gm | Gm | Bb | D7 | Bb | F | Gm | D7 | Bb F/C | Gm/D D7 | Gm:2.5 D7:0.5 | Gm:2.5",
+ "lyrics": "When John-ny comes march-ing home a-gain, Hur-rah, hur-rah! We'll give him a hear-ty wel-come then, Hur-rah, hur-rah! The _ men will cheer, _ the boys will shout, The la-dies, they _ will all turn out, And we'll all feel gay, When John-ny comes march-ing home."
+}

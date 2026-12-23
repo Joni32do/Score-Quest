@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":-1},
+ "bpm": 84,
+ "style": "march",
+ "rh": "c5:1 a4:0.5 bb4 | c5:0.25 d5 c5 d5 c5:1 | bb4 g4:0.5 c5 | a4:2 | g4:0.5 g4 a4 f4 | a4:1 g4 | bb4:0.5 bb4 c5 g4 | bb4:1 a4 | g4:0.5 g4 a4 b4 | c5:1 g4 | a4:0.5 d5 c5 b4 | d5:1 c5 | c5 a4:0.5 bb4 | c5:0.25 d5 c5 d5 c5:1 | bb4 g4:0.5 c5 | a4:2",
+ "lh": "[f2,c3]:2 | [f2,c3] | [c3,g3] | [f2,c3] | [c3,g3]:1 [f2,c3] | [f2,c3] [c3,g3] | [c3,g3]:2 | [c3,g3]:1 [f2,c3] | [c3,g3] [g2,d3] | [c3,g3]:2 | [d3,a3]:1 [g2,d3] | [g2,d3] [c3,g3] | [f2,c3]:2 | [f2,c3] | [c3,g3] | [f2,c3]",
+ "chords": "F | F | C7 | F | C7 F | F C | C7 | C7 F | C G7 | C | Dm G7 | G7 C | F | F | C7 | F",
+ "lyrics": "Kling, Glöck-chen, klin-ge-lin-ge-ling, kling, Glöck-chen, kling! Lasst mich ein, ihr Kin-der, ist so kalt der Win-ter, öff-net mir die Tü-ren, lasst mich nicht er-frie-ren! Kling, Glöck-chen, klin-ge-lin-ge-ling, kling, Glöck-chen, kling!"
+}

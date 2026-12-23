@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":1},
+ "bpm": 84,
+ "style": "lullaby",
+ "rh": "d4:0.5 d4 d4 | g4:1 b4 a4:0.5 g4 | a4:1 r:0.5 d4 d4 d4 | g4:1 b4 a4:0.5 g4 | a4:1 r:0.5 b4 g4 a4 | b4 d5 c5 b4 a4 g4 | a4 c5 b4 a4 g4 a4 | b4:1 r:0.5 b4 g4 a4 | b4 d5 c5 b4 a4 g4 | a4 c5 b4 a4 g4 f#4 | g4:1.5",
+ "lh": "r:1.5 | [g2,d3]:3 | [d3,a3] | [g2,d3] | [d3,a3]:1.5 [g2,d3] | [g2,d3]:3 | [d3,a3] | [g2,d3] | [g2,d3] | [d3,a3] | [g2,d3]:1.5",
+ "chords": "G | D | G | D G | G | D7 | G | G | D7 | G:1.5",
+ "lyrics": "Kein schö-ner Land in die-ser Zeit als hier das uns-re weit und breit, wo wir uns fin- _ den wohl un-ter Lin- _ den zur A-bend-zeit, wo wir uns fin- _ den wohl un-ter Lin- _ den zur A-bend-zeit."
+}

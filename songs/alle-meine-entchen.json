@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 144,
+ "style": "march",
+ "rh": "c4:1 d4 e4 f4 | g4:2 g4 | a4:1 a4 a4 a4 | g4:4 | a4:1 a4 a4 a4 | g4:4 | f4:1 f4 f4 f4 | e4:2 e4 | d4:1 d4 d4 d4 | c4:4",
+ "lh": "[c3,g3]:4 | [c3,g3] | [f2,c3] | [c3,g3] | [f2,c3] | [c3,g3] | [g2,d3] | [c3,g3] | [g2,d3] | [c3,g3]",
+ "chords": "C | C | F | C | F | C | G7 | C | G7 | C",
+ "lyrics": "Al-le mei-ne Ent-chen schwim-men auf dem See, schwim-men auf dem See, Köpf-chen in das Was-ser, Schwänz-chen in die Höh."
+}

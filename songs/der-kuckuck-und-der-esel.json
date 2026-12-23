@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 156,
+ "style": "march",
+ "rh": "g4:1 | e4 g4 e4 g4 | f4 f4 r f4 | d4 f4 d4 f4 | e4:2 r:1 g4:0.5 f4 | e4:1 e4 e4 e4 | f4 f4 r f4:0.5 e4 | d4:1 d4 d4 d4 | e4 e4 r c4 | c4 d4 e4 f4 | g4:1.5 a4:0.5 g4:1 f4 | e4 e4 d4 d4 | c4:3",
+ "lh": "r:1 | [c3,g3]:4 | [d3,a3] | [g2,d3] | [c3,g3] | [c3,g3] | [d3,a3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3]:2 [g2,d3] | [c3,g3]:3",
+ "chords": "C | Dm | G7 | C | C | Dm | G7 | C | C | C | C G7 | C:3",
+ "lyrics": "Der Ku-ckuck und der E-sel, die hat-ten ei-nen Streit, wer _ wohl am bes-ten sän-ge, wer _ wohl am bes-ten sän-ge zur schö-nen Mai-en-zeit, _ _ zur schö-nen Mai-en-zeit."
+}

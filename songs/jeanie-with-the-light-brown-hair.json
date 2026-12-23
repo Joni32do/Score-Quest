@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 80,
+ "style": "folk",
+ "rh": "d5:1 | c5:1.5 a4:0.5 bb4 a4 g4 f4 | a4:1 c4:0.5 d4 f4:2 | f4:1 g4:0.5 a4 f5:1 d5 | c5:0.75 a4:0.25 g4:0.5 f4 g4:1 r:0.5 d5 | c5:1.5 a4:0.5 bb4 a4 g4 f4 | a4:1 c4:0.5 d4 f4:2 | g4:0.5 b4 c5 d5 e5 f5 a4 d5 | c5:1 b4:0.5 b4 c5:2 | g4:0.5 a4 g4 f4 g4:1 a4:0.75 g4:0.25 | f4:0.5 e4 f4 a4 c5:2 | d5:0.5 c5 d5:0.75 f5:0.25 c5:1 a4:0.75 g4:0.25 | f4:1 d4:0.75 c4:0.25 c4:1 c4:0.5 d5 | c5:1.5 a4:0.5 bb4 a4 g4 f4 | a4:1 c4:0.5 d4 f4:2 | g4:0.5 a4 f5:0.75 d5:0.25 c5:0.5 d5 f4 g4 | a4:1 a4:0.5 g4 f4:2",
+ "lh": "r:1 | [f2,c3]:4 | [f2,c3] | [d3,a3]:2 [bb2,f3] | [f2,c3]:1 [g2,d3] [c3,g3]:2 | [f2,c3]:4 | [f2,c3] | [c3,g3]:2 [d3,a3] | [c3,g3]:1 [g2,d3] [c3,g3]:2 | [c3,g3]:4 | [f2,c3] | [bb2,f3]:2 [f2,c3]:1 [a2,e3] | [d3,a3] [g2,d3] [c3,g3]:2 | [f2,c3]:4 | [f2,c3] | [d3,a3]:1 [bb2,f3] [f2,c3] [bb2,f3] | [f2,c3] [c3,g3] [f2,c3]:2",
+ "chords": "F | F | Dm Bb | F:1 G7:1 C:2 | F | F | C Dm/F | C/G:1 G7:1 C:2 | C7 | F | Bb:2 F:1 A7:1 | Dm:1 G7:1 C:2 | F | F | Dm Bb F/A Bb | F/C:1 C7:1 F:2",
+ "lyrics": "I dream of Jean-ie with the light brown _ hair, Borne like a va-por, on the sum-mer air; I see her trip-ping where the bright streams _ play, hap-py as the dais- _ ies that dance on her way. Man-y were the wild notes her mer-ry voice would pour, Man-y were the blithe birds that war-bled them o'er; oh! I dream of Jean-ie with the light brown _ hair, Float-ing like a va-por on the soft sum-mer air."
+}

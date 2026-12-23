@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 132,
+ "style": "march",
+ "rh": "g4:1 g4 g4:0.5 a4 g4 f4 | e4:1 e4 e4 r | f4 f4 f4:0.5 g4 f4 e4 | d4:1 d4 d4 r | c4 d4 e4 f4 | g4:0.5 a4 g4 a4 g4:1 r | c5 g4 g4:0.5 a4 g4 f4 | e4:1 d4 g4 r | c5 g4 g4:0.5 a4 g4 f4 | e4:1 d4 c4 r",
+ "lh": "[c3,g3]:4 | [c3,g3] | [f2,c3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3]:1 [g2,d3]:3 | [c3,g3]:4 | [c3,g3]:1 [g2,d3] [c3,g3]:2",
+ "chords": "C | C | F | G | C | C | C | C:1 G:3 | C | C:1 G7:1 C:2",
+ "lyrics": "Lasst uns froh _ und _ mun-ter sein und uns recht _ von _ Her-zen freun! Lus-tig, lus-tig, tra-le-ra-le-ra! Bald ist Ni-ko-laus- _ a-bend da, bald ist Ni-ko-laus- _ a-bend da!"
+}

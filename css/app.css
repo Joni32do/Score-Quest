@@ -46,7 +46,7 @@ a { color: var(--accent); }
 .head { display: flex; align-items: center; margin: 0 -10px 14px 0; } .head h1 { flex: 1; min-width: 0; }
 .theme-btn svg { grid-area: 1 / 1; } [data-theme=light] .theme-btn svg:first-child, :root:not([data-theme=light]) .theme-btn svg:last-child { display: none; }
 .page > * + *, .stage-body > * + * { margin-top: 14px; } .page > section, .stage-body > section { margin-top: 26px; }
-section > h2 { margin-bottom: 11px; } .chips + .list { margin-top: 14px; }
+section > h2 { margin-bottom: 11px; } .chips ~ .list { margin-top: 14px; } .chip.look { padding-inline: 12px; line-height: 0; } .finder { display: flex; align-items: center; gap: 6px; } .finder .field { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; } .finder .field::-webkit-search-cancel-button { display: none; } .finding { min-height: 100dvh; scroll-margin-top: calc(var(--top, 0px) + 8px); } .none { padding: 16px; background: var(--panel); color: var(--muted); }
 .by { color: var(--muted); } .stage-body > h1 + .by { margin-top: 4px; } .stack { display: grid; gap: 10px; } .row.stack { display: flex; } .stage-body > .stack, .row + .stack { margin-block: 18px; }
 
 /* --- controls --- */

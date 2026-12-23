@@ -1,0 +1,10 @@
+{
+ "time": [3,8],
+ "key": {"sf":-1},
+ "bpm": 132,
+ "style": "lullaby",
+ "rh": "f4:0.5 f4 f4 | f4:1 a4:0.5 | c5 c5 a4 | f4:1 f4:0.5 | g4 g4 e4 | c4:1 c4:0.5 | a4 a4 g4 | f4:1.5 | f4:0.5 f4 f4 | f4:1 a4:0.5 | c5 c5 a4 | f4:1 f4:0.5 | g4 a4 g4 | c4:1 e4:0.5 | f4:1.5 | f4 | f4:0.5 f4 f4 | f4:1 a4:0.5 | c5:1 a4:0.5 | f4:1.5 | g4:0.5 g4 g4 | g4:1 a4:0.5 | g4:1 e4:0.5 | c4:1.5 | f4:0.5 f4 f4 | f4:1 a4:0.5 | c5:1 a4:0.5 | f4:1 a4:0.5 | g4 a4 g4 | c4 d4 e4 | f4:1.5 | f4",
+ "lh": "[f2,c3]:1.5 | [f2,c3] | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3] | [f2,c3] | [f2,c3] | [c3,g3] | [c3,g3] | [f2,c3] | [f2,c3]",
+ "chords": "F | F | F | F | C7 | C7 | F | F | F | F | F | F | C7 | C7 | F | F | F | F | F | F | C7 | C7 | C7 | C7 | F | F | F | F | C7 | C7 | F | F",
+ "lyrics": "Here we go 'round the mul-ber-ry bush, the mul-ber-ry bush, the mul-ber-ry bush, Here we go 'round the mul-ber-ry bush, all on _ a fros-ty morn-ing. This is the way we sweep the floor, This is the way we sweep the floor, This is the way we sweep the floor, all on _ a fros-ty _ morn-ing."
+}

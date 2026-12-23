@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /* Builds the songs that are loaded on demand: songs/<id>.json, and the list of them in js/data/songs.js.
 
-   Only needed to add or correct songs; the results are committed. Both sources are free:
+   Only needed to add or correct songs; the results are committed. All sources are free:
    - The Public Domain Song Anthology by David Berger and Chuck Israels, CC0. One MusicXML file per song with
      melody, words and chords: https://doi.org/10.18130/V3/C4RD06
+   - Songs written down for this app, most of them German, in songs_own.mjs.
    - The Mutopia Project, MIDI files of piano pieces, only those marked "Public Domain": https://www.mutopiaproject.org
 
        node tools/build_songs.mjs <folder with the MusicXML files> <folder with the MIDI files>
@@ -14,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fromLibrary, skyline, beatToSec } from '../js/core/song.js';
+import { fromLibrary, parseNotes, skyline, beatToSec } from '../js/core/song.js';
 import { readMidi, assignHands } from '../js/core/midi.js';
 import { analyse, difficulty } from '../js/core/analysis.js';
 import { contour } from '../js/core/identify.js';
@@ -22,12 +23,13 @@ import { spell } from '../js/core/theory.js';
 import { part, different, isHard, levelOf } from '../js/core/guitar.js';
 import { LIBRARY, getPiece } from '../js/data/library.js';
 import { THEMES } from '../js/data/themes.js';
+import { GERMAN, ENGLISH } from './songs_own.mjs';
 
 /* --- what is built ----------------------------------------------------------------------------
    Songs: group, file, title, composer or origin, beats (quarters) per minute, band, extras. The notes behind them
    are the years in which the composer and the writers of the words died.
-   Extras: words = corrections of misprints; route = the order of the bars if it is not the printed one;
-   last = how many notes the last bar keeps, where an upbeat to the next verse follows in print;
+   Extras: words and tune = corrections of misprints; text = all the words anew, where there were too many; route = the order of the bars if it is not the printed one;
+   stop = only so many bars; last = how many notes the last bar keeps, where an upbeat to the next verse follows in print;
    key = the key signature where the source has a wrong one. */
 
 const SONGS = [
@@ -61,6 +63,35 @@ const SONGS = [
   ['folk', 'AURA LEE', 'Aura Lee', 'The tune of “Love Me Tender”', 92, 'folk'],      // George R. Poulton 1867; W. W. Fosdick 1862
   ['folk', 'BEAUTIFUL DREAMER', 'Beautiful Dreamer', 'Stephen Foster', 92, 'lullaby', { words: [['Dream-er wake', 'dream-er, wake'], ['Dream-er queen', 'dream-er, queen'], ['Dream-er a-wake', 'dream-er, a-wake'], ['dew-drop are', 'dew-drops are'], ['for Thee', 'for thee'], ['woo Thee', 'woo thee']] }],      // 1864
   ['folk', 'SIMPLE GIFTS', 'Simple Gifts', 'Joseph Brackett', 112, 'folk', { words: [['be, and When', 'be, and when']] }],      // 1882
+  ['folk', 'DOWN IN THE VALLEY', 'Down in the Valley', 'American folk song', 112, 'waltz', { words: [['blow dear', 'blow, dear']] }],
+  ['folk', 'WAYFARING STRANGER', 'Wayfaring Stranger', 'American folk song', 84, 'folk', { words: [["journ'-ying", 'jour-n’ying'], ['fath-er', 'fa-ther']] }],
+  ['folk', 'STREETS OF LAREDO', 'The Streets of Laredo', 'Frank H. Maynard', 116, 'waltz', { words: [['Lar-e-do', 'La-re-do'], ['"Then', '“Then'], ['wrong."', 'wrong.”']] }],      // 1926
+  ['folk', 'SHE_LL BE COMIN_', 'She’ll Be Comin’ ’Round the Mountain', 'American folk song', 104, 'march'],
+  ['folk', 'WHEN JOHNNY COMES MARCHING HOME', 'When Johnny Comes Marching Home', 'Patrick Gilmore', 162, 'march'],      // 1892
+  ['folk', 'MICHAEL, ROW THE BOAT ASHORE', 'Michael, Row the Boat Ashore', 'Spiritual', 108, 'folk'],
+  ['folk', 'ON TOP OF OLD SMOKY', 'On Top of Old Smoky', 'American folk song', 112, 'waltz', { words: [[' ——', '']] }],
+  ['folk', 'JOSHUA FIT THE BATTLE OF JERICHO', 'Joshua Fit the Battle of Jericho', 'Spiritual', 144, 'swing'],
+  ['folk', 'GO DOWN, MOSES', 'Go Down, Moses', 'Spiritual', 76, 'strings', { key: { sf: -2, minor: true }, words: [["'Way", 'way']] }],
+  ['folk', 'SOMETIMES I FEEL LIKE A MOTHERLESS CHILD', 'Sometimes I Feel Like a Motherless Child', 'Spiritual', 60, 'strings'],
+  ['folk', 'NOBODY KNOWS THE TROUBLE I_VE SEEN', 'Nobody Knows the Trouble I’ve Seen', 'Spiritual', 80, 'folk', { words: [['al-most in the', 'al-most to the']] }],
+  ['folk', 'MY LOVE IS LIKE A RED, RED ROSE', 'A Red, Red Rose', 'Scottish, words by Robert Burns', 72, 'folk', { words: [['red, red, rose', 'red, red rose'], ["That's", "that's"]] }],      // 1796
+  ['folk', 'COMIN_ THRO_ THE RYE', 'Comin’ Thro’ the Rye', 'Scottish, words by Robert Burns', 84, 'folk', { words: [["bo-dy Com-in'", "bo-dy com-in'"], ["me When", "me when"]] }],      // 1796
+  ['folk', 'JOHN HENRY', 'John Henry', 'American folk song', 138, 'swing', { words: [["Dad-dy's", "dad-dy's"], ['"This', '“This'], ['of me."', 'of me.”']] }],
+  ['folk', 'BLOW THE MAN DOWN', 'Blow the Man Down', 'Sea shanty', 160, 'waltz'],
+  ['folk', 'BATTLE HYMN OF THE REPUBLIC', 'Battle Hymn of the Republic', 'William Steffe', 104, 'march'],      // 1890; Julia Ward Howe 1910
+  ['folk', 'YANKEE DOODLE', 'Yankee Doodle', 'American folk song', 176, 'march', { words: [['step, And', 'step, and']] }],
+  ['folk', 'LITTLE BROWN JUG', 'Little Brown Jug', 'Joseph Winner', 92, 'folk'],      // 1918
+  ['folk', 'LA PALOMA', 'La Paloma', 'Sebastián Yradier', 66, 'folk', { stop: 51, last: 1, tune: [['f5:7/12 e5:1/12', 'f5:0.5 e5:1/6']], text: 'Cuan-do sa-lí de la‿Ha-ba-na, ¡vál-ga-me Dios! Na-die me‿ha vis-to sa-lir _ si no fui yo. ' +
+    'Y‿u-na lin-da Gua-chi-nan-ga a-llá voy yo, que se vi-no tras de mí, _ que sí, se-ñor. Si‿a tu ven-ta-na lle-ga u-na pa-lo-ma, trá-ta-la con ca-ri-ño, que es mi per-so-na. ' +
+    'Cuén-ta-le tus a-mo-res, bien de mi vi-da, co-ró-na-la de flo-res, que‿es co-sa mí- _ a. ¡Ay, chi-ni-ta que sí! ¡Ay, que da-me tu‿a-mor! ¡Ay, _ que ven-te con-mi-go, chi-ni-ta, a-don-de vi-vo yo! ' +
+    '¡Ay, chi-ni-ta que sí! ¡Ay, que da-me tu‿a-mor! ¡Ay, _ que ven-te con-mi-go, chi-ni-ta, a-don-de vi-vo yo!' }],      // 1865
+  ['folk', 'FUNICULI-FUNICULA', 'Funiculì, Funiculà', 'Luigi Denza', 186, 'march', { text: 'Ais-se-ra, Nan-ni-nè, me ne sa-gliet-te, tu sa-je ad-dó? Ad-dó ’stu co-re ’ngra-to cchiù di-spiet-to far-me nun pò! ' +
+    'Ad-dó llo fuo-co co-ce, ma si fu-je, te las-sa stà! E nun te cor-re ap-pries-so, nun te stru-je su-lo a guar-dà! Jam-mo, jam-mo ’ncop-pa, jam-mo jà, jam-mo, jam-mo ’ncop-pa, jam-mo jà, ' +
+    'fu-ni-cu-lì, fu-ni-cu-là, fu-ni-cu-lì, fu-ni-cu-là, ’ncop-pa jam-mo jà, fu-ni-cu-lì, fu-ni-cu-là!' }],      // 1922; Peppino Turco 1907
+  ['folk', 'COME BACK TO SORRENTO', 'Torna a Surriento', 'Ernesto De Curtis', 92, 'lullaby', { text: 'Vi-de‿’o ma-re quan-t’è bel-lo! Spi-ra tan-tu sen-ti-men-to, com-me tu a chi tie-ne men-te, ca sce-ta-to ’o faje sun-nà. ' +
+    'Guar-da, guà, chi-stu ciar-di-no; sien-te, siè, sti sciu-re‿a-ran-ce: nu pru-fu-mo ac-cus-sì fi-no din-t’o co-re se ne va... E tu di-ce: “I’ par-to, ad-di-o!” T’al-lun-ta-ne da stu co-re, da sta ter-ra de l’am-mo-re... ' +
+    'Tie-ne ’o co-re ’e nun tur-nà? Ma nun me las-sà, nun dar-me stu tur-mien-to! Tor-na a Sur-ri-en- _ to, fam-me cam-pà!' }],      // 1937; Giambattista De Curtis 1926
+  ['folk', 'JEANIE WITH THE LIGHT BROWN HAIR', 'Jeanie with the Light Brown Hair', 'Stephen Foster', 80, 'folk', { words: [["o'er: Oh!", "o'er; oh!"], ['Hap-py', 'hap-py']] }],      // 1864
 
   ['kids', 'OLD MACDONALD HAD A FARM', 'Old MacDonald Had a Farm', 'Nursery rhyme', 160, 'march', { words: [['Ol Mac', 'Old Mac']] }],
   ['kids', 'LONDON BRIDGE IS FALLING DOWN', 'London Bridge Is Falling Down', 'Nursery rhyme', 92, 'march'],
@@ -69,6 +100,12 @@ const SONGS = [
   ['kids', 'THIS OLD MAN', 'This Old Man', 'Nursery rhyme', 152, 'march', { words: [['rol-ling', 'roll-ing']] }],
   ['kids', 'ALOUETTE', 'Alouette', 'French-Canadian folk song', 132, 'march'],
   ['kids', 'POP GOES THE WEASEL', 'Pop Goes the Weasel', 'Nursery rhyme', 156, 'lullaby'],
+  ['kids', 'WHERE OH WHERE HAS MY LITTLE DOG GONE', 'Where, Oh Where Has My Little Dog Gone?', 'Septimus Winner', 138, 'waltz'],      // 1902
+  ['kids', 'HERE WE GO _ROUND THE MULBERRY BUSH', 'Here We Go ’Round the Mulberry Bush', 'Nursery rhyme', 132, 'lullaby'],
+  ['kids', 'TISKET, A TASKET, A', 'A-Tisket, A-Tasket', 'Nursery rhyme', 138, 'march', { words: [['A tisk-et, a task-et', 'A-tis-ket, a-tas-ket'], ['bask-et', 'bas-ket'], ['my mom', 'my love'], ['it, And on', 'it, and on'], ['up, And', 'up and'], ['pock-et', 'pock-et']] }],
+  ['kids', 'OH, DEAR! WHAT CAN THE MATTER BE', 'Oh, Dear! What Can the Matter Be?', 'Nursery rhyme', 156, 'lullaby', { words: [['He pro-mised', 'He prom-ised'], ['me, And then for a smile, Oh, He', 'me, and then for a smile, oh, he'], ['me, He Pro-mised', 'me, he prom-ised']] }],
+  ['kids', 'GO TELL AUNT RHODY', 'Go Tell Aunt Rhody', 'American folk song', 88, 'folk'],
+  ['kids', 'ROCK-A-BYE BABY', 'Rock-a-bye Baby', 'Effie Canning', 100, 'lullaby', { words: [['wil fall', 'will fall'], ['fall, And', 'fall, and']] }],      // 1940
 
   ['oldies', 'LET ME CALL YOU SWEETHEART', 'Let Me Call You Sweetheart', 'Leo Friedman', 104, 'waltz'],      // 1927; Beth Slater Whitson 1930
   ['oldies', 'DAISY BELL', 'Daisy Bell', 'Harry Dacre', 156, 'waltz'],      // 1922
@@ -84,6 +121,10 @@ const SONGS = [
   ['oldies', 'IN THE GOOD OLD SUMMERTIME', 'In the Good Old Summertime', 'George Evans', 144, 'waltz', { words: [['sum-mer time.', 'sum-mer-time.']] }],      // 1915; Ren Shields 1913
   ['oldies', 'INDIANA', 'Back Home Again in Indiana', 'James F. Hanley', 160, 'swing'],      // 1942; Ballard MacDonald 1935
   ['oldies', 'APRIL SHOWERS', 'April Showers', 'Louis Silvers', 108, 'swing', { words: [["list-'ning", "lis-t'ning"]] }],      // 1954; Buddy DeSylva 1950
+  ['oldies', 'BILL BAILEY', 'Bill Bailey, Won’t You Please Come Home', 'Hughie Cannon', 176, 'swing', { words: [['"Won\'t', '“Won\'t'], ['home?"', 'home?”']] }],      // 1912
+  ['oldies', 'SIDEWALKS OF NEW YORK', 'The Sidewalks of New York', 'Charles B. Lawlor', 160, 'waltz', { words: [['town, The tots', 'town, the tots'], ['"Ring', '“Ring'], ['ie,"', 'ie,”'], ['"Lon', '“Lon'], ['down."', 'down.”']] }],      // 1925; James W. Blake 1935
+  ['oldies', 'MEET ME IN ST LOUIS, LOUIS', 'Meet Me in St. Louis, Louis', 'Kerry Mills', 168, 'waltz', { words: [['a-ny', 'an-y']] }],      // 1948; Andrew B. Sterling 1955
+  ['oldies', 'TOO-RA-LOO-RA-LOO-RAL', 'Too-Ra-Loo-Ra-Loo-Ral', 'James Royce Shannon', 92, 'waltz'],      // 1946
 ];
 
 /* Piano pieces: file, title, composer, key signature, upbeat in beats, extras. The MIDI files play first and second
@@ -152,6 +193,9 @@ const KIND = {
   major: '', dominant: '7', minor: 'm', 'minor-seventh': 'm7', diminished: 'dim7', 'diminished-seventh': 'dim7', augmented: 'aug', 'augmented-seventh': 'aug', 'dominant-ninth': '7', 'dominant-13th': '7', 'dominant-11th': '7',
   'major-sixth': '6', 'minor-sixth': 'm', 'major-seventh': 'maj7', 'major-minor': 'm', 'half-diminished': 'm7b5', 'minor-ninth': 'm7', 'minor-11th': 'm7', 'major-ninth': 'maj7', 'suspended-fourth': 'sus4', 'suspended-second': 'sus2',
 };
+/** What is written behind the chord: a flat or sharp fifth, or a fourth in place of the third. A ninth makes no difference here. */
+const altered = (kind, extra) => (extra.includes('5b') ? { m7: 'm7b5', m: 'dim' }[kind] ?? kind : extra.includes('5#') && kind === '7' ? 'aug' : extra.includes('4') ? 'sus4' : kind);
+const TYPE = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125 };      // the files round the lengths of triplets
 /** The bars as printed: notes, chords, and where repeats and endings are. */
 function readSheet(file) {
   const part = all(xml(fs.readFileSync(file, 'utf8')), 'score-partwise/part')[0], bars = [];
@@ -169,11 +213,11 @@ function readSheet(file) {
         if (!kind || kind === 'none' || kind === 'other') continue;
         if (!(kind in KIND)) throw new Error('unknown chord ' + kind);
         const root = tone('root'), bass = one(e, 'bass') ? tone('bass') : root;
-        chord = root + KIND[kind] + (bass === root ? '' : '/' + bass);
+        chord = root + altered(KIND[kind], all(e, 'degree').map(d => val(d, 'degree-value') + ({ '-1': 'b', 1: '#' }[val(d, 'degree-alter')] || ''))) + (bass === root ? '' : '/' + bass);
         bar.chords.push({ beat: (t + Number(val(e, 'offset') ?? 0)) / div, name: chord });
       } else if (e.tag === 'note') {
         if (one(e, 'grace') || one(e, 'chord')) continue;
-        const d = Number(val(e, 'duration')), p = one(e, 'pitch'), ties = all(e, 'tie').map(x => x.attr.type), words = {};
+        const p = one(e, 'pitch'), three = one(e, 'time-modification'), d = three ? div * TYPE[val(e, 'type')] * (2 - 0.5 ** all(e, 'dot').length) * val(three, 'normal-notes') / val(three, 'actual-notes') : Number(val(e, 'duration')), ties = all(e, 'tie').map(x => x.attr.type), words = {};
         for (const l of all(e, 'lyric')) words[(l.attr.number || '1').replace(/\D/g, '').slice(-1) || '1'] = [val(l, 'syllabic') || 'single', (val(l, 'text') || '').split(/\s+/).join('‿')];
         if ((val(e, 'voice') || '1') === '1') bar.notes.push({ beat: t / div, dur: d / div, p: p && { letter: val(p, 'step').toLowerCase(), alter: Number(val(p, 'alter') ?? 0), oct: Number(val(p, 'octave')) }, goesOn: ties.includes('start'), held: ties.includes('stop'), words });
         t += d;
@@ -220,10 +264,35 @@ function leftHand(chord, lowest) {
   return root + fifth + 2 > lowest ? note(letter, root) : `[${note(letter, root)},${note(STEPS[(STEPS.indexOf(letter) + 4) % 7], root + fifth)}]`;
 }
 
+/** One bar of chords, [name, beats] each, as text: without lengths if they share the bar evenly. */
+const chordBar = (spans, full) => (spans.every(c => near(c[1] * spans.length, full)) ? spans.map(c => c[0] || '-').join(' ') : spans.map(c => `${c[0] || '-'}:${len(c[1])}`).join(' '));
+/** The left hand for one bar of chords. `lowest(from, to)`: the lowest key of the melody in that time, counted from the start of the bar. */
+const under = (spans, lowest) => { let t = 0; return spans.map(([c, d]) => { const low = lowest(t, t + d); t += d; return [c ? leftHand(c, low) : 'r', d]; }); };
+
+/** A song written down as text, see songs_own.mjs: only the left hand is missing. */
+function written(time, rh, chords) {
+  const full = time[0] * 4 / time[1], { notes, bars } = parseNotes(rh), upbeat = bars[0] < full - 1e-3, rows = chords.split('|').map(b => b.trim().split(/\s+/)), names = [], lh = upbeat ? [[['r', bars[0]]]] : [];
+  if (rows.length !== bars.length - upbeat) throw new Error(`${rows.length} bars of chords for ${bars.length - upbeat} of the tune: ${rh.slice(0, 40)}`);
+  let at = upbeat ? bars[0] : 0;
+  rows.forEach((row, i) => {
+    const size = bars[i + upbeat], spans = row.map(t => { const [name, d] = t.split(':'); return [name, d ? Number(d) : size / row.length]; }), from = at;
+    if (!near(spans.reduce((a, c) => a + c[1], 0), size)) throw new Error(`the chords of bar ${i + 1} do not fill it: ${rh.slice(0, 40)}`);
+    names.push(chordBar(spans, full)); at += size;
+    lh.push(under(spans, (a, b) => Math.min(...notes.filter(n => n.beat < from + b - 1e-3 && n.beat + n.dur > from + a + 1e-3).map(n => n.midi), 99)));
+  });
+  return { rh, lh: line(lh), chords: names.join(' | ') };
+}
+
 function buildSong(file, extras) {
   const sheet = readSheet(file), verses = new Set(sheet.flatMap(b => b.notes.flatMap(n => Object.keys(n.words))));
-  const bars = extras.route ? list(extras.route).map(n => [sheet[n - 1], 1]) : verses.has('2') ? unfold(sheet) : once(sheet);
-  const time = sheet[0].time, full = time[0] * 4 / time[1], upbeat = bars[0][0].len < full - 1e-3;
+  const bars = extras.route ? list(extras.route).map(n => [sheet[n - 1], 1]) : (verses.has('2') ? unfold(sheet) : once(sheet)).slice(0, extras.stop);
+  const time = sheet[0].time, full = time[0] * 4 / time[1];
+  if (bars[0][0].len > full + 1e-3) {                                 // some begin with an upbeat and the first bar in one
+    const [b, verse] = bars.shift(), at = b.len - full, rest = b.notes.filter(n => n.beat > at - 1e-3);
+    if (b.chords.some(c => c.beat > at + 1e-3)) throw new Error('chords in the long first bar');
+    bars.unshift([{ ...b, len: at, notes: b.notes.filter(n => n.beat < at - 1e-3) }, verse], [{ ...b, len: full, notes: rest.map(n => ({ ...n, beat: n.beat - at })), chords: [], before: b.chords.at(-1)?.name ?? null, key: null }, verse]);
+  }
+  const upbeat = bars[0][0].len < full - 1e-3;
   if (sheet.some(b => b.time && String(b.time) !== String(time))) throw new Error('the time signature changes');
   const rh = [], lh = [], chords = [], keys = [], syllables = [];
   let shift = 0, held = false;
@@ -244,13 +313,15 @@ function buildSong(file, extras) {
     if (!own.length || own[0].beat > 1e-3) own.unshift({ beat: 0, name: b.before });
     const spans = own.map((c, k) => [c.name, (own[k + 1]?.beat ?? b.len) - c.beat]).filter(c => c[1] > 1e-3);
     if (upbeat && !i) { lh.push([['r', b.len]]); return; }
-    chords.push(spans.every(c => near(c[1] * spans.length, full)) ? spans.map(c => c[0] || '-').join(' ') : spans.map(c => `${c[0] || '-'}:${len(c[1])}`).join(' '));
-    let t = 0;
-    lh.push(spans.map(([c, d]) => { const low = Math.min(...b.notes.filter(n => n.p && n.beat < t + d - 1e-3 && n.beat + n.dur > t + 1e-3).map(midi), 99); t += d; return [c ? leftHand(c, low) : 'r', d]; }));
+    chords.push(chordBar(spans, full));
+    lh.push(under(spans, (from, to) => Math.min(...b.notes.filter(n => n.p && n.beat < to - 1e-3 && n.beat + n.dur > from + 1e-3).map(midi), 99)));
   });
   let words = syllables.map(s => s ?? '\u0000').join('').replace(/ *\u0000/g, ' _ ').replace(/\s+/g, ' ').trim();
   for (const [a, b] of extras.words || []) { if (!words.includes(a)) throw new Error(`"${a}" is not in the words`); words = words.replaceAll(a, b); }
-  return { time, key: extras.key || keysOf(keys), rh: line(rh), lh: line(lh), chords: chords.join(' | '), ...(verses.size ? { lyrics: words } : {}) };
+  if (extras.text) words = extras.text;
+  let tune = line(rh);
+  for (const [a, b] of extras.tune || []) { if (!tune.includes(a)) throw new Error(`"${a}" is not in the tune`); tune = tune.replace(a, b); }
+  return { time, key: extras.key || keysOf(keys), rh: tune, lh: line(lh), chords: chords.join(' | '), ...(verses.size ? { lyrics: words } : {}) };
 }
 
 const PITCH = { 'c#': 1, 'd#': 3, eb: 3, e: 4, fb: 4, 'g#': 8, ab: 8, 'a#': 10, b: 11 };
@@ -339,7 +410,7 @@ function buildPiece(file, key, upbeat, extras) {
 
 const [xmlDir, midiDir] = process.argv.slice(2), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (!xmlDir || !midiDir) { console.error('node tools/build_songs.mjs <folder with the MusicXML files> <folder with the MIDI files>'); process.exit(1); }
-const idOf = title => title.normalize('NFD').replace(/[\u0300-\u036f’ʻ']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const idOf = title => title.replaceAll('ß', 'ss').normalize('NFD').replace(/[\u0300-\u036f’ʻ']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const made = [], strummed = {};
 /** The chords and the level for the guitar. Piano pieces of the list and songs with several barre chords are left out. */
 function guitar(id, song) {
@@ -347,7 +418,7 @@ function guitar(id, song) {
   if (all.length <= 10 && all.filter(isHard).length < 2) strummed[id] = [levelOf(shapes, beatToSec(song, song.end)), all.map(c => c.name).join(' ')];
 }
 for (const { id } of LIBRARY) guitar(id, getPiece(id));
-function keep(group, title, composer, data) {
+function keep(group, title, composer, data, lang) {
   const id = idOf(title), song = fromLibrary({ ...data, id, title, composer });
   analyse(song); if (group !== 'classical') guitar(id, song);
   const key = [].concat(data.key)[0], raw = difficulty(song), level = group === 'classical' ? raw : Math.max(2, raw - 1);      // the held chords in the left hand are easier than they look on paper
@@ -355,14 +426,16 @@ function keep(group, title, composer, data) {
   // hardly moves: the repeated chords of the Ballade are found in every other piece.
   const opening = skyline(song.parts.find(p => p.role === 'rh').notes).slice(0, 18), { iv, dt } = contour(opening), moves = new Set(iv).size + new Set(dt).size > 4;
   const tune = moves && !THEMES.some(t => t[0].includes(title)) && line([opening.map((n, i) => [nameOf(n.p), dt[i] ?? n.dur])]);
-  made.push({ entry: { id, title, composer, group, level, sf: key.sf, ...(key.minor ? { minor: true } : {}), ...(data.lyrics ? { sing: true } : {}), ...(tune ? { tune } : {}) }, data });
+  made.push({ entry: { id, title, composer, group, level, sf: key.sf, ...(key.minor ? { minor: true } : {}), ...(data.lyrics ? { sing: true } : {}), ...(lang ? { lang } : {}), ...(tune ? { tune } : {}) }, data });
 }
 for (const [group, file, title, composer, bpm, style, extras = {}] of SONGS) {
   const name = fs.readdirSync(xmlDir).find(f => f === file + '.xml') || fs.readdirSync(xmlDir).find(f => f.startsWith(file));
   if (!name) throw new Error('no file for ' + title);
-  const { time, key, ...notes } = buildSong(path.join(xmlDir, name), extras);
+  let made; try { made = buildSong(path.join(xmlDir, name), extras); } catch (e) { throw new Error(`${title}: ${e.message}`); }
+  const { time, key, ...notes } = made;
   keep(group, title, composer, { time, key, bpm, style, ...(extras.canon ? { canon: extras.canon } : {}), ...notes });
 }
+for (const [own, lang] of [[ENGLISH], [GERMAN, 'de']]) for (const [group, title, composer, key, time, bpm, style, rh, chords, lyrics] of own) keep(group, title, composer, { time, key, bpm, style, ...written(time, rh, chords), lyrics }, lang);
 for (const [file, title, composer, key, upbeat, extras = {}] of PIECES) { const { time, key: k, bpm, ...notes } = buildPiece(path.join(midiDir, file + '.mid'), key, upbeat, extras); keep('classical', title, composer, { time, key: k, bpm, style: 'none', ...notes }); }
 
 const out = path.join(root, 'songs');

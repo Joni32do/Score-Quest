@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":1},
+ "bpm": 69,
+ "style": "lullaby",
+ "rh": "b4:1 b4:0.5 a4 b4 a4 | g4:2.5 r:0.5 | g4:1 e4:0.5 g4 f#4 e4 | d4:2.5 r:0.5 | a4 g#4 a4 c5 b4 a4 | g4:2.5 r:0.5 | a4:0.75 e4:0.25 e4:0.5 f#4 e4 f#4 | g4:2.5 r:0.5",
+ "lh": "[g2,d3]:3 | [g2,d3] | [c3,g3] | [g2,d3] | [d3,a3] | [g2,d3] | [a2,e3]:1.5 [d3,a3] | [g2,d3]:3",
+ "chords": "G | G | C | G | D7 | G | Am D7 | G",
+ "lyrics": "Lei-se rie-selt der Schnee, still und starr liegt der See, weih-nacht-lich glän-zet der Wald: Freu-e dich, Christ-kind kommt bald!"
+}

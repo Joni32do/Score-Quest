@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":-1},
+ "bpm": 108,
+ "style": "folk",
+ "rh": "c5:1 c5:0.5 a4 d5 bb4 | c5:1 c5:0.5 a4 d5 bb4 | c5:1 a4:0.5 c5 g4 a4 | f4:3 | c5:1 c5:0.5 a4 d5 bb4 | c5:1 c5:0.5 a4 d5 bb4 | c5:1 a4:0.5 c5 g4 a4 | f4:3 | f4:1 a4:0.5 f4 a4 c5 | f4:1 a4:0.5 f4 g4 c4 | f4:1 a4:0.5 f4 a4 c5 | f4:1 a4:0.5 f4 g4 c4 | c5:1 a4:0.5 c5 g4 a4 | f4:2 r:1",
+ "lh": "[f2,c3]:2 [bb2,f3]:1 | [f2,c3]:2 [bb2,f3]:1 | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3 | [f2,c3]:2 [bb2,f3]:1 | [f2,c3]:2 [bb2,f3]:1 | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3 | [f2,c3] | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3 | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3",
+ "chords": "F:2 Bb:1 | F:2 Bb:1 | F:2 C7:1 | F | F:2 Bb:1 | F:2 Bb:1 | F:2 C7:1 | F | F | F:2 C:1 | F | F:2 C:1 | F:2 C7:1 | F",
+ "lyrics": "Kom-met, _ ihr _ Hir-ten, _ ihr _ Män-ner _ und _ Fraun, kom-met, _ das _ lieb-li- _ che _ Kind-lein _ zu _ schaun, Chris-tus, der Herr, ist heu-te ge-bo-ren, den Gott zum Hei-land euch hat er-ko-ren. Fürch-tet _ euch _ nicht!"
+}

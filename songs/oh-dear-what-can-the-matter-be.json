@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":0},
+ "bpm": 156,
+ "style": "lullaby",
+ "rh": "g4:1.5 g4 | g4:0.5 e4 c5 g4 e4 c4 | f4:1.5 f4 | f4:0.5 d4 e4 f4 e4 d4 | g4:1.5 g4 | g4:0.5 e4 c5 g4 e4 c4 | d4 e4 f4 e4 f4 d4 | c4~:1.5 c4:1 g4:0.5 | g4 e4 f4 g4 e4 f4 | g4 e4 c5 g4 e4 c4 | f4 d4 e4 f4 d4 e4 | f4 d4 e4 f4 e4 d4 | g4 e4 f4 g4 e4 f4 | g4 e4 c5 g4 e4 c4 | d4 e4 f4 e4 f4 d4 | c4~:1.5 c4:1 r:0.5",
+ "lh": "[c3,g3]:3 | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3] | [c3,g3] | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3]",
+ "chords": "C | C | G7 | G7 | C | C | G7 | C | C | C | G7 | G7 | C | C | G7 | C",
+ "lyrics": "Oh, dear! What can the mat-ter be? Oh, dear! What can the mat-ter be? Oh, dear! What can the mat-ter be? John-ny's so long at the fair. He prom-ised to buy me a trin-ket to please me, and then for a smile, oh, he vowed he would tease me, he prom-ised to bring me a bunch of red ro-ses to tie up my bon-nie brown hair."
+}

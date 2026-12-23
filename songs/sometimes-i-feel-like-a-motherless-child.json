@@ -1,0 +1,10 @@
+{
+ "time": [2,4],
+ "key": {"sf":0,"minor":true},
+ "bpm": 60,
+ "style": "strings",
+ "rh": "c5:0.5 e5:1 c5:0.5 | e5:1 c5:0.5 d5 | e5 d5 c5 a4~ | a4:2 | c5:0.5 d5:1 c5:0.5 | d5:1 c5:0.5 d5 | e5 d5 c5 a4~ | a4:2 | c5:0.5 e5:1 c5:0.5 | e5:1 c5:0.5 d5 | e5 d5 c5 a4~ | a4:1.5 a4:0.5 | c5:2 | a4:0.5 e4:1 a4:0.5 | b4:1.5 a4:0.5 | c5:1.5 a4:0.5 | c5:2 | a4:0.5 e4:1 g#4:0.5 | a4~:2 | a4:1.5 a4:0.5 | c5:2 | a4:0.5 e4:1 a4:0.5 | b4:1.5 a4:0.5 | c5:1.5 a4:0.5 | c5:2 | a4:0.5 e4:1 g#4:0.5 | a4~:2 | a4:1 r",
+ "lh": "[a2,e3]:2 | [a2,e3] | [a2,e3] | [a2,e3] | [d3,a3] | [d3,a3] | [a2,e3] | [a2,e3] | [c3,g3] | [c3,g3] | [d3,a3] | [d3,a3] | [f2,c3] | [a2,e3] | [d3,a3] | [a2,e3] | [d3,a3] | [a2,e3]:1 [e3,b3] | [a2,e3]:2 | [a2,e3] | [f#2,c3] | [f2,c3]:1 [a2,e3] | [d3,a3]:2 | [c3,g3] | [b2,f#3] | [e3,b3]:1 [e3,b3] | [a2,e3] [d3,a3] | [a2,e3]:2",
+ "chords": "Am | Am | Am | Am | Dm | Dm | Am | Am | C7 | C7 | D7 | D7 | F7 | Am/E | Dm | Am | D7 | Am/E E7 | Am | Am/G | F#m7b5 | Fmaj7 Am/E | Dm | C6 | B7 | Esus4 E7 | Am Dm7 | Am",
+ "lyrics": "Some-times I feel like a moth-er-less child, Some-times I feel like a moth-er-less child, Some-times I feel like a moth-er-less child, A long ways _ from home, _ _ A long ways _ from home, A long ways _ from home, _ _ A long ways _ from home."
+}

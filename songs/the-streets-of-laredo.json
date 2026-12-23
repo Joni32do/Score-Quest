@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":2},
+ "bpm": 116,
+ "style": "waltz",
+ "rh": "a4:1 | a4:1.5 g4:0.5 f#4:1 | g4 a4 g4 | f#4:1.5 e4:0.5 d4:1 | c#4 a3:1.5 a3:0.5 | d4:2 d4:1 | e4 f#4 g4 | f#4 e4 d4 | e4:2 a4:1 | a4:1.5 g4:0.5 f#4:1 | g4 a4 g4 | f#4:1.5 e4:0.5 d4:1 | c#4 a3:1.5 a3:0.5 | d4:1.5 d4:0.5 d4:1 | e4 f#4 g4 | f#4 c#4 c#4 | d4:2 a4:1 | d4:1.5 d4:0.5 d4:1 | f#4 a4:2 | g4:1.5 g4:0.5 g4:1 | b4 d5:2 | a4:1.5 a4:0.5 a4:1 | b4 a4 f#4 | d4:0.5 d4 e4:1 f#4 | e4:2 a4:0.5 a4 | d4:1.5 d4:0.5 d4:1 | f#4 a4:2 | g4:1.5 g4:0.5 g4:1 | b4 d5:2 | a4:1.5 a4:0.5 a4:1 | b4 a4 f#4:0.5 f#4 | e4:1 f#4 e4 | d4:2",
+ "lh": "r:1 | [d3,a3]:3 | [g2,d3] | [d3,a3] | [a2,e3] | [b2,f#3] | [a2,e3] | [d3,a3] | [a2,e3] | [d3,a3] | [g2,d3] | [d3,a3] | [a2,e3] | [b2,f#3] | [e3,b3] | [a2,e3] | [d3,a3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [d3,a3] | [b2,f#3] | [e3,b3] | [a2,e3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [d3,a3] | [d3,a3] | [a2,e3] | [d3,a3]:2",
+ "chords": "D | G | D | A7 | Bm7 | A | D | A7 | D | G | D | A | Bm7 | Em7 | A7 | D | D | D | G | G | D | Bm7 | Em7 | A7 | D | D7 | G | G | D | D | A7 | D:2",
+ "lyrics": "As I _ walked out in the streets of La-re-do, As I walked out in La-re-do one day, I spied a young cow-boy all wrapped in white lin-en, All wrapped in white lin-en and cold as the clay. “Then beat the drum slow-ly, play the fife low-ly, Play the dead march as you car-ry me a-long; Take me to the green val-ley, lay the sod o'er me, I'm a young cow-boy, and I know I've done wrong.”"
+}

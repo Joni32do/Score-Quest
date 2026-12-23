@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-1},
+ "bpm": 80,
+ "style": "strings",
+ "rh": "c4:1 | f4:0.5 f4 f4:1.5 g4:0.5 a4 bb4 | d5 c5:2.5 f5:0.5 e5 | d5:2.5 c5:0.5 d5 c5 | a4 c5:2.5 c5:1 | d5:0.5 d5 d5:1.5 a4:0.5 c5 a4 | g4 f4:2.5 g4:1 | a4:2.5 f4:0.5 a4:0.75 d5:0.25 | c5:2.5 f4:0.5 f4:0.75 g4:0.25 | a4:3 g4:1 | g4:0.5 f4:2.5",
+ "lh": "r:1 | [f2,c3]:4 | [f2,c3] | [bb2,f3] | [f2,c3] | [d3,a3] | [bb2,f3] | [f2,c3] | [c3,g3]:3 [f2,c3]:1 | [d3,a3]:3 [c3,g3]:1 | [f2,c3]:3",
+ "chords": "F | F | Bb | F | Dm | Bb | F | C:3 F:1 | Dm:3 C:1 | F:3",
+ "lyrics": "Oh, Shen-an-doah, I long to hear you, far a-way, you roll-ing riv-er! Oh, Shen-an-doah, I long to see you, a-way, I’m bound a-way, a-cross the wide Mis-sou-ri."
+}

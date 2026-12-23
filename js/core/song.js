@@ -132,7 +132,7 @@ export function fromLibrary(d) {
   }
   if (d.lyrics) layLyrics(parts[0].notes, d.lyrics);
   return finish({
-    id: d.id, title: d.title, composer: d.composer, level: d.level, source: 'library', style: d.style, about: d.about, sing: !!d.sing, canon: d.canon,
+    id: d.id, title: d.title, composer: d.composer, level: d.level, source: 'library', style: d.style, about: d.about, sing: !!d.sing, canon: d.canon, lang: d.lang,
     tempos: [{ beat: 0, bpm: d.bpm }], times: [{ beat: 0, num: d.time[0], den: d.time[1] }],
     keys: (Array.isArray(d.key) ? d.key : [d.key]).map(k => ({ beat: k.bar ? pickup + (k.bar - 1) * barLen : 0, sf: k.sf, minor: !!k.minor })),
     parts, chords: d.chords ? parseChords(d.chords, barLen, pickup) : null,

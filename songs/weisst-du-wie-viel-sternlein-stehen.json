@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":-1},
+ "bpm": 88,
+ "style": "lullaby",
+ "rh": "f4:0.5 g4 | a4:1 a4 bb4:0.5 g4 | d5 c5 c5:1 a4:0.5 c5 | c5 bb4 bb4:1 c5:0.5 bb4 | a4:2 f4:0.5 g4 | a4:1 a4 bb4:0.5 g4 | d5 c5 c5:1 a4:0.5 c5 | c5 bb4 bb4:1 c5:0.5 bb4 | a4:2 c5:0.5 a4 | a4 g4 g4:1 d5:0.5 bb4 | bb4 a4 a4:1 c5:0.5 a4 | a4 g4 g4:1 d5:0.5 bb4 | bb4 a4 a4:1 f4:0.5 g4 | a4:1 a4 bb4:0.5 g4 | d5:1 c5 a4:0.5 c5 | c5 bb4 bb4:1 c5:0.5 bb4 | a4:2",
+ "lh": "r:1 | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3 | [c3,g3] | [f2,c3] | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3 | [c3,g3] | [f2,c3] | [c3,g3] | [f2,c3] | [c3,g3] | [f2,c3] | [f2,c3]:2 [c3,g3]:1 | [f2,c3]:3 | [c3,g3] | [f2,c3]:2",
+ "chords": "F:2 C7:1 | F | C7 | F | F:2 C7:1 | F | C7 | F | C7 | F | C7 | F | F:2 C7:1 | F | C7 | F:2",
+ "lyrics": "Weißt du, wie viel Stern-lein ste- _ hen an dem blau- _ en Him-mels-zelt? Weißt du, wie viel Wol-ken ge- _ hen weit-hin ü- _ ber al-le Welt? Gott der Herr _ hat sie ge-zäh- _ let, dass ihm auch _ nicht ei-nes feh- _ let an der gan-zen gro-ßen Zahl, _ an der gan- _ zen gro-ßen Zahl."
+}

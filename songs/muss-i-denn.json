@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 112,
+ "style": "folk",
+ "rh": "c4:0.5 d4 | e4:1 e4:0.5 g4 f4:1 f4:0.5 a4 | g4:1 g4:0.5 f4 e4:1 e4 | g4 g4:0.5 f4 e4 e4 e4 g4 | f4:1 f4 d4 g4 | e4:2 r:1 c4:0.5 d4 | e4:1 e4:0.5 g4 f4:1 f4:0.5 a4 | g4:1 g4:0.5 f4 e4:2 | g4:1 g4:0.5 f4 e4:1 e4:0.5 g4 | f4:1 f4 d4 g4 | e4:2 r:1 c4:0.5 e4 | d4:1.5 e4:0.5 f4:1 d4 | e4:1.5 f4:0.5 g4:1 g4:0.5 g4 | a4:1 a4 c5 b4:0.5 a4 | g4:2 r:1 c4:0.5 e4 | g4:1 g4:0.5 a4 g4:1 g4:0.5 c5 | g4:1 g4:0.5 f4 e4:2 | g4:1 g4:0.5 f4 e4:1 e4:0.5 g4 | f4:1 f4 d4 g4 | e4:3",
+ "lh": "r:1 | [c3,g3]:2 [f2,c3] | [g2,d3] [c3,g3] | [g2,d3] [c3,g3] | [g2,d3]:4 | [c3,g3] | [c3,g3]:2 [f2,c3] | [g2,d3] [c3,g3] | [g2,d3] [c3,g3] | [g2,d3]:4 | [c3,g3] | [g2,d3] | [c3,g3] | [f2,c3]:2 [d3,a3] | [g2,d3]:4 | [c3,g3] | [g2,d3]:2 [c3,g3] | [g2,d3] [c3,g3] | [g2,d3]:4 | [c3,g3]:3",
+ "chords": "C F | G7 C | G7 C | G7 | C | C F | G7 C | G7 C | G7 | C | G7 | C | F D7 | G | C | G7 C | G7 C | G7 | C:3",
+ "lyrics": "Muss i denn, muss i denn zum _ Städ-te-le hin-aus, Städ-te-le hin-aus, und _ du, mein Schatz, bleibst hier? Wenn i komm, wenn i komm, wenn i wie-der-um komm, wie-der-um komm, kehr i ein, mein Schatz, bei dir. Kann i glei net all-weil bei dir sein, han i doch mei Freud an _ dir. Wenn i komm, wenn i komm, wenn i wie-der-um komm, wie-der-um komm, kehr i ein, mein Schatz, bei dir."
+}

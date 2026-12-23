@@ -1,0 +1,10 @@
+{
+ "time": [6,8],
+ "key": {"sf":1},
+ "bpm": 88,
+ "style": "lullaby",
+ "rh": "g4:1 g4:0.5 g4 f#4 g4 | a4:1.5 g4 | b4:1 b4:0.5 b4 a4 b4 | c5:1.5 b4 | a4:1 a4:0.5 g4 b4 c#4 | d4:1.5 r | b4:1 a4:0.5 g4:1 f#4:0.5 | e4:1.5 e4 | c5:1 b4:0.5 a4 b4 g4 | f#4:1.5 f#4 | g4:0.5 b4 d5 d4 e4 f#4 | g4:1.5 r",
+ "lh": "[g2,d3]:3 | [d3,a3]:1.5 [g2,d3] | [g2,d3]:3 | [d3,a3]:1.5 [g2,d3] | [d3,a3] [a2,e3] | [d3,a3]:3 | [g2,d3]:1.5 [e3,b3] | [c3,g3]:3 | [a2,e3] | [d3,a3] | [g2,d3]:1.5 [d3,a3] | [g2,d3]:3",
+ "chords": "G | D7 G | G | D7 G | D A7 | D | G Em | C | Am | D7 | G D7 | G",
+ "lyrics": "Bunt sind schon _ die Wäl-der, gelb die Stop- _ pel-fel-der, und der Herbst _ be-ginnt. Ro-te Blät-ter fal-len, grau-e Ne- _ bel wal-len, küh- _ ler weht _ der Wind."
+}

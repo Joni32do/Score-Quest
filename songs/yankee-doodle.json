@@ -1,0 +1,10 @@
+{
+ "time": [2,2],
+ "key": {"sf":1},
+ "bpm": 176,
+ "style": "march",
+ "rh": "g4:1 g4 a4 b4 | g4 b4 a4 d4 | g4 g4 a4 b4 | g4:2 f#4 | g4:1 g4 a4 b4 | c5 b4 a4 g4 | f#4 d4 e4 f#4 | g4:2 g4:1 r | e4:1.5 f#4:0.5 e4:1 d4 | e4 f#4 g4:2 | d4:1.5 e4:0.5 d4:1 c4 | b3:2 d4 | e4:1.5 f#4:0.5 e4:1 d4 | e4 f#4 g4 e4 | d4 g4 f#4 a4 | g4:2 g4:1 r",
+ "lh": "[g2,d3]:2 [d3,a3] | [g2,d3] [d3,a3] | [g2,d3] [d3,a3] | [g2,d3] [d3,a3] | [g2,d3] [d3,a3]:1 [g2,d3] | [c3,g3]:4 | [d3,a3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3]:2 [d3,a3] | [g2,d3]:4",
+ "chords": "G D7 | G D7 | G D7 | G D7 | G:2 D7:1 G7:1 | C | D7 | G | C | C | G | G | C | C | G/D D7 | G",
+ "lyrics": "Yan-kee Doo-dle went to town a-rid-ing on a po-ny, Stuck a fea-ther in his hat and called it Mac-a-ro-ni. Yan-kee Doo-dle keep it up, Yan-kee Doo-dle dan-dy, Mind the mu-sic and the step, and with the girls be han-dy"
+}

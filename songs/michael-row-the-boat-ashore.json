@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-3},
+ "bpm": 108,
+ "style": "folk",
+ "rh": "eb4:1 g4 | bb4:1.5 g4:0.5 bb4:1 c5 | bb4:2 g4:1 bb4 | c5:4 | bb4:2 g4:1 bb4 | bb4:1.5 g4:0.5 ab4:1 g4 | f4:2 eb4:1 f4 | g4:2 f4 | eb4",
+ "lh": "r:2 | [eb3,bb3]:4 | [eb3,bb3] | [ab2,eb3] | [eb3,bb3] | [eb3,bb3]:2 [f2,c3]:1 [a2,eb3] | [bb2,f3] [b2,f3] [c3,g3] [b2,f3] | [eb3,bb3]:2 [bb2,f3] | [eb3,bb3]",
+ "chords": "Eb | Eb | Ab | Eb | Eb:2 Fm/Ab:1 Am7b5:1 | Bb Bdim7 Cm Bdim7 | Eb/Bb Bb7 | Eb:2",
+ "lyrics": "Mi-chael row the boat a-shore, Hal-le-lu-jah! Mi-chael row the boat a-shore, Hal-le-lu- _ jah!"
+}

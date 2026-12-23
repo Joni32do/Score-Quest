@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":0},
+ "bpm": 160,
+ "style": "waltz",
+ "rh": "c4:0.5 e4 | g4:1.5 a4:0.5 g4:1 | e4 c4 e4 | g4:1.5 a4:0.5 g4:1 | e4:2 c4:0.5 e4 | g4:3 | a4 | f4:1.5 e4:0.5 f4:1 | d4:2 e4:1 | f4 f4 f4 | d4 d4 d4 | f4 f4 f4 | d4:3 | g4:1 g4 g4 | g4:2 f4:1 | e4:1.5 d4:0.5 e4:1 | c4:2",
+ "lh": "r:1 | [c3,g3]:3 | [c3,g3] | [c3,g3] | [c3,g3] | [c3,g3] | [a2,e3] | [d3,a3] | [d3,a3] | [g2,d3] | [g2,d3] | [g2,d3] | [g2,d3] | [g2,d3] | [g2,d3] | [c3,g3]:2 [g2,d3]:1 | [c3,g3]:2",
+ "chords": "C | C | C | C | C | A7 | Dm | Dm | G7 | G7 | G7 | G7 | G7 | G7 | C:2 G7:1 | C:2",
+ "lyrics": "Come _ all ye young fel-lows that fol-lows the sea, to me, way hey, blow the man down. Now, please pay at-ten-tion and lis-ten to me. Give me some time to blow the man down."
+}

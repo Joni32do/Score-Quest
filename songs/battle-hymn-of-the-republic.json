@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":1},
+ "bpm": 104,
+ "style": "march",
+ "rh": "d4:1 | d4:0.75 d4:0.25 d4:0.75 c4:0.25 b3:0.75 d4:0.25 g4:0.75 a4:0.25 | b4:0.75 b4:0.25 b4:0.75 a4:0.25 g4:1 g4:0.75 f#4:0.25 | e4:0.75 e4:0.25 e4:0.75 f#4:0.25 g4:0.75 f#4:0.25 g4:0.75 e4:0.25 | d4:0.75 e4:0.25 d4:0.75 b3:0.25 d4:1 d4:0.75 d4:0.25 | d4:0.75 d4:0.25 d4:0.75 c4:0.25 b3:0.75 d4:0.25 g4:0.75 a4:0.25 | b4:0.75 b4:0.25 b4:0.75 a4:0.25 g4:1 g4 | a4 a4 g4 f#4 | g4:3 r:1 | d4:1.5 c4:0.5 b3:0.75 d4:0.25 g4:0.75 a4:0.25 | b4:2 g4:1 r | e4:1.5 f#4:0.5 g4:0.75 f#4:0.25 g4:0.75 e4:0.25 | d4:2 b3:1 r | d4:1.5 c4:0.5 b3:0.75 d4:0.25 g4:0.75 a4:0.25 | b4:2 g4:1 g4 | a4 a4 g4 f#4 | g4:3 r:1",
+ "lh": "r:1 | [g2,d3]:4 | [g2,d3] | [c3,g3] | [g2,d3]:3 [d3,a3]:1 | [g2,d3]:4 | [b2,f#3]:2 [e3,b3]:1 [e3,b3] | [a2,e3]:2 [g2,d3]:1 [d3,a3] | [g2,d3]:4 | [g2,d3] | [g2,d3]:2 [g2,d3] | [c3,g3]:4 | [g2,d3] | [g2,d3] | [b2,f#3]:2 [e3,b3]:1 [e3,b3] | [a2,e3]:2 [g2,d3]:1 [d3,a3] | [g2,d3]:4",
+ "chords": "G | G | C | G:3 D7:1 | G | B7:2 Em:1 Em/D:1 | Am/C:2 G/D:1 D7:1 | G | G | G G7 | C | G | G | B7:2 Em:1 Em/D:1 | Am/C:2 G/D:1 D7:1 | G",
+ "lyrics": "Mine eyes have seen the glor-y of the com-ing of the Lord; He is tramp-ling out the vin-tage where the grapes of wrath are stored; He hath loosed the fate-ful light-ning of His ter-ri-ble swift sword, His truth is march-ing on. Glor-y! glor-y! Hal-le-lu-jah! Glor-y! glor-y! Hal-le-lu-jah! Glor-y! glor-y! Hal-le-lu-jah! His truth is march-ing on!"
+}

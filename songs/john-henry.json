@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":-4},
+ "bpm": 138,
+ "style": "swing",
+ "rh": "eb4:0.5 f4 | ab4 ab4:1.5 ab4:0.5 ab4 f4 eb4 | ab4 ab4~:1.5 ab4:2 | ab4:0.5 ab4 ab4 ab4 gb4 f4:1 eb4~:0.5 | eb4:2 r:1 r:0.5 eb4 | ab4:1 ab4:0.5 ab4 ab4 ab4 ab4 ab4 | cb5 bb4 ab4 f4 ab4 ab4 ab4 ab4 | r c5 c5 c5 bb4 ab4 f4 ab4 | c5:1 c5 ab4:2 | r:0.5 c5 c5 c5 bb4 ab4 f4 ab4 | ab4:3",
+ "lh": "r:1 | [ab2,eb3]:4 | [ab2,eb3] | [ab2,eb3] | [eb3,bb3] | [ab2,eb3]:2 [ab2,eb3] | [db3,ab3] [db3,ab3] | [ab2,eb3] [bb2,f3] | [eb3,bb3] [ab2,eb3] | [ab2,eb3] [eb3,bb3] | [ab2,eb3]:3",
+ "chords": "Ab | Ab | Ab | Eb7 | Ab Ab/Gb | Db7/F Dbm/Fb | Ab/Eb Bb7 | Eb7 Ab | Ab/Eb Eb7 | Ab:3",
+ "lyrics": "When John Hen-ry was a lit-tle ba-by, Sit-tin' on his dad-dy's knee, He picked up a ham-mer and a lit-tle piece of steel, and he said, “This ham-mer be the death of me, Lord, Lord, This ham-mer be the death of me.”"
+}

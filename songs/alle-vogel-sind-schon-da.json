@@ -1,0 +1,10 @@
+{
+ "time": [4,4],
+ "key": {"sf":0},
+ "bpm": 138,
+ "style": "march",
+ "rh": "c4:1.5 e4:0.5 g4:1 c5 | a4 c5:0.5 a4 g4:2 | f4:1.5 g4:0.5 e4:1 c4 | d4:2 c4:1 r | g4 g4 f4 f4 | e4 g4:0.5 e4 d4:2 | g4:1 g4 f4 f4 | e4 g4:0.5 e4 d4:2 | c4:1.5 e4:0.5 g4:1 c5 | a4 c5:0.5 a4 g4:2 | f4:1.5 g4:0.5 e4:1 c4 | d4:2 c4:1 r",
+ "lh": "[c3,g3]:4 | [f2,c3]:2 [c3,g3] | [g2,d3] [c3,g3] | [g2,d3] [c3,g3] | [c3,g3] [g2,d3] | [c3,g3] [g2,d3] | [c3,g3] [g2,d3] | [c3,g3] [g2,d3] | [c3,g3]:4 | [f2,c3]:2 [c3,g3] | [g2,d3] [c3,g3] | [g2,d3] [c3,g3]",
+ "chords": "C | F C | G7 C | G7 C | C G7 | C G | C G7 | C G | C | F C | G7 C | G7 C",
+ "lyrics": "Al-le Vö-gel sind schon _ da, al-le Vö-gel, al-le! Welch ein Sin-gen, Mu-si- _ ziern, Pfei-fen, Zwit-schern, Ti-ri- _ liern! Früh-ling will nun ein-mar- _ schiern, kommt mit Sang und Schal-le."
+}

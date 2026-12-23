@@ -1,0 +1,10 @@
+{
+ "time": [3,4],
+ "key": {"sf":0},
+ "bpm": 104,
+ "style": "waltz",
+ "rh": "e4:0.5 f4 | g4:1 g4 a4 | d4 d4 d4:0.5 e4 | f4:1 f4 g4 | e4:2 e4:0.5 f4 | g4:1 g4 c5 | b4 a4 g4:0.5 f4 | e4:1 f4 d4 | c4:2",
+ "lh": "r:1 | [c3,g3]:3 | [g2,d3] | [g2,d3] | [c3,g3] | [c3,g3] | [g2,d3] | [c3,g3]:1 [g2,d3]:2 | [c3,g3]",
+ "chords": "C | G7 | G7 | C | C | G7 | C:1 G7:2 | C:2",
+ "lyrics": "Schnee- _ flöck-chen, Weiß-röck-chen, wann _ kommst du ge-schneit? Du _ wohnst in den Wol-ken, dein _ Weg ist so weit."
+}

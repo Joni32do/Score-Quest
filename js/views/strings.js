@@ -102,7 +102,7 @@ export function openChanges(two = null) {
   const listen = () => { const [c, was] = [pair[at], pair[1 - at]]; check.expect(soundsOf(c), t0 ? soundsOf(was) : []); };
   async function start() {
     state = 'load'; at = n = t0 = 0; picked = []; paint();
-    try { await engine.start(); awake(true); await engine.load(['mallet']); await mic.start({ headphones: true }); } catch (e) { stop(); return toast(e.message, 6000); }
+    try { await engine.start(); await engine.load(['mallet']); if (state !== 'load') return; awake(true); await mic.start({ headphones: true }); } catch (e) { stop(); return toast(e.message, 6000); }
     if (state !== 'load' || !mic.open) return;
     state = 'run'; check = new ChordCheck(mic.sampleRate); mic.onlost = () => { stop(); toast('The microphone was switched off.'); };
     listen(); look();

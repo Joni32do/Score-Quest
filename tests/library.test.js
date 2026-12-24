@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { LIBRARY } from '../js/data/library.js';
-import { SONGS } from '../js/data/songs.js';
+import { SONGS, TABS } from '../js/data/songs.js';
 import { THEMES } from '../js/data/themes.js';
 import { parseNotes, layLyrics, fromLibrary } from '../js/core/song.js';
 import { notateStaff } from '../js/core/notation.js';
@@ -12,8 +12,8 @@ const DIR = new URL('../songs/', import.meta.url), OWN = Object.keys(LIBRARY.red
 const loaded = SONGS.map(s => ({ ...s, ...JSON.parse(readFileSync(new URL(s.id + '.json', DIR), 'utf8')) }));
 
 test('the list and the files in songs/ agree', () => {
-  assert.deepEqual(readdirSync(DIR).sort(), SONGS.map(s => s.id + '.json').sort());
-  const ids = [...LIBRARY, ...SONGS].map(s => s.id), titles = [...LIBRARY, ...SONGS].map(s => s.title);
+  assert.deepEqual(readdirSync(DIR).sort(), [...SONGS, ...TABS].map(s => s.id + '.json').sort());
+  const ids = [...LIBRARY, ...SONGS, ...TABS].map(s => s.id), titles = [...LIBRARY, ...SONGS].map(s => s.title);
   assert.equal(new Set(ids).size, ids.length); assert.equal(new Set(titles).size, titles.length);
   for (const [i, s] of SONGS.entries()) {
     const d = loaded[i], [key] = [].concat(d.key);

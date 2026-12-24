@@ -67,6 +67,7 @@ export function pieces(pos, len, unit, barLen, rest = false) {
 export const CLEFS = {
   treble: { top: 38, mid: 34, glyph: '\u{1D11E}' },
   bass: { top: 26, mid: 22, glyph: '\u{1D122}' },
+  guitar: { top: 31, mid: 27, glyph: '\u{1D11E}', low: true },                       // looks like the treble clef and sounds an octave lower
 };
 
 /**

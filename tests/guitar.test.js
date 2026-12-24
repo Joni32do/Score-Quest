@@ -5,6 +5,7 @@ import { TUNING, hold, kindPcs, soundsOf, easy, shapes, part, different, isHard,
 import { chordOf, readTab, readStrings, cutStrings, songFromTab } from '../js/core/tab.js';
 import { ChordRun, wordLines, barRows, chordAt, hardest } from '../js/core/chart.js';
 import { ChordCheck } from '../js/core/chordear.js';
+import { PianoEar } from '../js/core/ear.js';
 import { VoiceTracker, SingScorer } from '../js/core/voice.js';
 import { fromLibrary, skyline, beatToSec } from '../js/core/song.js';
 import { analyse } from '../js/core/analysis.js';
@@ -190,6 +191,38 @@ function heard(names, want, how) {
 
 test('the ear hears one strum of the right chord, also from a guitar out of tune', () => {
   for (const cents of [0, 14, -14]) for (const pair of ['C G', 'G C', 'G D', 'D A', 'A E', 'C Am', 'Am F', 'G Em', 'Em D', 'C G7', 'D A7', 'E B7', 'Dm C']) { const [a, b] = pair.split(' '), t = heard([a, b], b, { cents }); assert.ok(t !== null && t > 0.1 && t < 1.1, `${pair}, ${cents} cents: ${t}`); }
+});
+
+/** Plucks single strings, [seconds, midi, seconds until it stops], and tells what is heard for `wants`, [seconds, midis]: a list of [midi, seconds]. */
+function picked(plucks, wants) {
+  const x = new Float32Array(Math.round((Math.max(...plucks.map(p => p[0])) + 0.7) * SR)), ear = new PianoEar(SR, { strings: true }), out = []; let s = 5, i = 0;
+  for (let j = 0; j < x.length; j++) { s = s * 16807 % 2147483647; x[j] = (s / 1073741823.5 - 1) * 0.0008; }
+  for (const [at, midi, stop = 9] of plucks) { const y = string(midi), t = Math.round(at * SR), end = Math.min(x.length, Math.round(stop * SR)); for (let q = 0; q < y.length && t + q < end; q++) x[t + q] += y[q] * 0.2 * Math.min(1, (end - t - q) / 800); }
+  for (let e = 8192; e <= x.length; e += 735) { while (i < wants.length && e / SR >= wants[i][0]) ear.expect(wants[i++][1]); for (const h of ear.push(x.subarray(e - 8192, e), e / SR)) if (h.type === 'hit') out.push([h.midi, h.t]); }
+  return out;
+}
+
+test('the ear follows one string while others ring on', () => {
+  for (const below of [12, 19, 24, 7]) for (const m of [52, 57, 60, 64, 67]) { if (m - below < 40) continue; const hit = picked([[0.3, m - below], [1.1, m]], [[0, [m - below]], [0.9, [m]]]).filter(h => h[0] === m); assert.ok(hit.length === 1 && Math.abs(hit[0][1] - 1.1) < 0.15, `${m} over ${m - below}: ${JSON.stringify(hit)}`); }
+  // The next fret of the same string, and the same note again.
+  for (const m of [45, 52, 60, 69]) for (const by of [1, -1, 0]) { const hit = picked([[0.3, m, 1.1], [1.1, m + by]], [[0, [m]], [0.9, [m + by]]]).filter(h => h[1] > 0.9); assert.ok(hit.length === 1 && Math.abs(hit[0][1] - 1.1) < 0.15, `${m + by} after ${m}: ${JSON.stringify(hit)}`); }
+});
+
+test('what the ear has missed can be struck again', () => {
+  for (const grip of [[38, 45, 50], [40, 47, 52], [40, 47], [45, 52, 57, 60], [48], [55, 60, 64]]) {
+    const again = picked([...grip.map(m => [0.3, m, 1.1]), ...grip.map(m => [1.1, m])], [[0.8, grip]]).filter(h => h[1] > 0.95 && h[1] < 1.6); assert.ok(again.length / grip.length >= 0.6, `${grip}: heard ${JSON.stringify(again)}`);
+  }
+});
+
+test('the same note twice: the second time it must be struck again, and nothing else', () => {
+  for (const m of [45, 52, 57, 64]) {
+    const again = picked([[0.3, m, 0.87], [0.9, m]], [[0, [m]], [0.7, [m]]]); assert.ok(again.length === 2 && Math.abs(again[1][1] - 0.9) < 0.12, `${m} twice: ${JSON.stringify(again)}`);
+    for (const by of [-7, -5, -2, 2, 3, 4, 5, 7]) { if (m + by < 40) continue; const hit = picked([[0.3, m], [0.9, m + by]], [[0, [m]], [0.7, [m]]]); assert.equal(hit.length, 1, `${m + by} counts as a second ${m}: ${JSON.stringify(hit)}`); }
+  }
+});
+
+test('the ear refuses other notes on the guitar, also an octave below', () => {
+  for (const m of [52, 59, 64]) for (const by of [-12, -7, -5, -3, -2, -1, 1, 2, 3, 5, 7]) { if (m + by < 40) continue; const hit = picked([[0.3, m + by, 1.1], [1.1, m + by]], [[0, [m]]]); assert.deepEqual(hit, [], `${m + by} instead of ${m}`); }
 });
 
 test('the ear refuses other chords, silence and the last chord', () => {

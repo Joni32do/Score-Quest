@@ -1,4 +1,5 @@
-/* Sheet music on a canvas: systems that wrap like text, drawn only where they are visible. */
+/* Sheet music on a canvas: systems that wrap like text, drawn only where they are visible.
+   A song for the guitar gets six lines with the numbers of the frets instead, and the rhythm below them. */
 
 import { chordName, clamp } from '../core/theory.js';
 import { keyAt, barAt, activeAt } from '../core/song.js';
@@ -7,6 +8,7 @@ import { skin } from './theme.js';
 
 const INK = '#23201b', FAINT = '#a59d8d';
 const SMALL = 0.68;                                                       // size of grace notes
+const GAP = 1.35, STEM = [0.7, 3.1];                                      // tabs: from string to string, and where the stems below begin and end
 export const NOTE_COLORS = { now: '#0277bd', hit: '#2e7d32', miss: '#c62828', wait: '#0277bd', late: '#8d6e00' };
 const MUSIC = 'ScoreMusic', SERIF = '"Times New Roman", Times, serif', SANS = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
 const ACC = { 2: ['\u{1D12A}', 0.52, 1], 1: ['♯', 0.715, 0.86], 0: ['♮', 0.385, 0.95], '-1': ['♭', 0.45, 1], '-2': ['\u{1D12B}', 0.35, 1] };   // glyph, height of its centre, size
@@ -43,7 +45,9 @@ export class Sheet {
     this.song = song; this.states.clear(); this.beat = null; this.range = null; this.dim = new Set(dim);
     const parts = song.parts.filter(p => roles.includes(p.role)), use = parts.length ? parts : song.parts.filter(p => p.role !== 'drums').slice(0, 1);
     use.sort((a, b) => (a.role === 'lh') - (b.role === 'lh'));
-    this.staves = use.slice(0, 2).map((p, i) => {
+    // The strings of a guitar, on request with the notes above them. A capo would make the two disagree.
+    if (song.tab) this.staves = [...(this.opts.both && !song.capo ? ['guitar'] : []), 'tab'].map((clef, index) => ({ role: 'rh', clef, tab: clef === 'tab', bars: notateStaff(song, use[0].notes), index }));
+    else this.staves = use.slice(0, 2).map((p, i) => {
       const mean = p.notes.reduce((a, n) => a + n.midi, 0) / p.notes.length;
       return { role: p.role, clef: (p.role === 'lh' ? mean > 65 : mean > 54) ? 'treble' : 'bass', bars: notateStaff(song, p.notes), index: i };
     });
@@ -69,6 +73,8 @@ export class Sheet {
     this.draw();
   }
   zoom(z) { this.opts.zoom = z; this.width = 0; this.resize(); }
+  /** How high a staff is from its first line to its last. */
+  #tall(s) { return (s.tab ? 5 * GAP : 4) * this.G; }
 
   /* --- layout ------------------------------------------------------------------- */
 
@@ -82,11 +88,16 @@ export class Sheet {
       for (const s of staves) for (const e of s.bars[bi].elems) {
         const c = col(e.beat);
         if (e.whole) { c.right = Math.max(c.right, 2 * G); continue; }
-        const accs = e.notes.filter(n => n.acc !== null).length;
-        e.accCols = accs ? accColumns(e.notes) : 0;
-        c.left = Math.max(c.left, e.accCols * 1.05 * G + (accs ? 0.25 * G : 0) + (e.small?.length ? 0.5 * G + e.small.reduce((a, n) => a + this.#room(n), 0) : 0));
-        const second = e.notes.some((n, i) => i && n.dia - e.notes[i - 1].dia === 1);
-        c.right = Math.max(c.right, 0.62 * G + (second ? 1.1 * G : 0) + (e.dots ? 0.85 * G : 0) + (!e.group && e.base <= 0.5 && !e.rest ? 0.7 * G : 0));
+        if (s.tab) {
+          const wide = Math.max(1, ...e.notes.map(n => String(n.src.fret).length + (n.tieIn ? 1 : 0))) * 0.5 * G;
+          c.left = Math.max(c.left, wide + (e.small?.length || 0) * 1.5 * G); c.right = Math.max(c.right, wide + 0.25 * G);
+        } else {
+          const accs = e.notes.filter(n => n.acc !== null).length;
+          e.accCols = accs ? accColumns(e.notes) : 0;
+          c.left = Math.max(c.left, e.accCols * 1.05 * G + (accs ? 0.25 * G : 0) + (e.small?.length ? 0.5 * G + e.small.reduce((a, n) => a + this.#room(n), 0) : 0));
+          const second = e.notes.some((n, i) => i && n.dia - e.notes[i - 1].dia === 1);
+          c.right = Math.max(c.right, 0.62 * G + (second ? 1.1 * G : 0) + (e.dots ? 0.85 * G : 0) + (!e.group && e.base <= 0.5 && !e.rest ? 0.7 * G : 0));
+        }
         if (this.hasLyrics) for (const n of e.notes) if (n.src.syl && !n.tieIn) c.text = Math.max(c.text, ctx.measureText(n.src.syl.trim()).width / 2 + 0.42 * G);
       }
       if (this.opts.chords) {
@@ -149,11 +160,11 @@ export class Sheet {
   }
   /** Room for a grace note and its sign. */
   #room(n) { return (n.acc !== null ? 1.95 : 1.2) * this.G; }
-  #headWidth(key, first) { const G = this.G; return (key.sf ? 3.95 : 3.6) * G + Math.abs(key.sf) * 0.95 * G + (key.sf ? 0.4 * G : 0) + (first ? 2.4 * G : 0); }
+  #headWidth(key, first) { const G = this.G; return this.staves[0].tab ? (first ? 5.2 : 3) * G : (key.sf ? 3.95 : 3.6) * G + Math.abs(key.sf) * 0.95 * G + (key.sf ? 0.4 * G : 0) + (first ? 2.4 * G : 0); }
   /** Extra room at a barline where key or metre change. */
   #changeWidth(bi) {
     const { song, G } = this, b = song.bars[bi], p = song.bars[bi - 1], k = keyAt(song, b.beat), was = keyAt(song, p.beat);
-    return (k.sf !== was.sf ? (Math.max(Math.abs(k.sf), Math.abs(was.sf)) * 0.95 + 0.8) * G : 0) + (p.index && (b.num !== p.num || b.den !== p.den) ? 2.3 * G : 0);
+    return (k.sf !== was.sf && !this.staves[0].tab ? (Math.max(Math.abs(k.sf), Math.abs(was.sf)) * 0.95 + 0.8) * G : 0) + (p.index && (b.num !== p.num || b.den !== p.den) ? 2.3 * G : 0);
   }
 
   /** Staff positions of a system, from the highest and lowest notes in it. */
@@ -162,6 +173,14 @@ export class Sheet {
     let y = 0;
     sys.tops = []; sys.lyricY = null;
     staves.forEach((s, i) => {
+      if (s.tab) {
+        const above = i ? 1.9 : 1.2, three = s.bars.slice(sys.from, sys.to).some(b => b.tuplets.length);
+        y += (i ? above : (this.opts.chords && this.chords.length ? 2.5 : 0.6) + above) * G; sys.tops.push(y);
+        if (!i) sys.chordY = y - (above + 0.75) * G;
+        y += this.#tall(s) + (STEM[1] + (three ? 1.5 : 0.3)) * G;
+        if (!i && this.hasLyrics) { sys.lyricY = y + 1.55 * G; y += 2.1 * G; }
+        return;
+      }
       const clef = CLEFS[s.clef];
       let hi = clef.top, lo = clef.top - 8, up = 0, down = 0;
       for (let b = sys.from; b < sys.to; b++) for (const e of s.bars[b].elems) if (e.notes.length) {
@@ -232,10 +251,10 @@ export class Sheet {
     this.shown = seen.length;
     for (const s of seen) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, (s.y - top) * dpr);
-      if (this.range) for (const b of s.bars) if (b.bi >= this.range[0] && b.bi <= this.range[1]) { ctx.fillStyle = 'rgba(255,183,77,.22)'; ctx.fillRect(b.x, s.tops[0] - G, b.x1 - b.x, s.tops[s.tops.length - 1] + 5 * G - s.tops[0] + G); }
+      if (this.range) for (const b of s.bars) if (b.bi >= this.range[0] && b.bi <= this.range[1]) { ctx.fillStyle = 'rgba(255,183,77,.22)'; ctx.fillRect(b.x, s.tops[0] - G, b.x1 - b.x, s.tops[s.tops.length - 1] + this.#tall(this.staves.at(-1)) + 2 * G - s.tops[0]); }
       if (this.beat !== null) {
         const sb = s.bars.find(b => b.bi === barAt(this.song, this.beat));
-        if (sb && this.beat < this.song.end) { const x = this.xOf(sb, this.beat); ctx.fillStyle = 'rgba(79,195,247,.28)'; round(ctx, x - 0.95 * G, s.tops[0] - 1.4 * G, 1.9 * G, s.tops[s.tops.length - 1] + 6.8 * G - s.tops[0], 0.6 * G); ctx.fill(); }
+        if (sb && this.beat < this.song.end) { const x = this.xOf(sb, this.beat); ctx.fillStyle = 'rgba(79,195,247,.28)'; round(ctx, x - 0.95 * G, s.tops[0] - 1.4 * G, 1.9 * G, s.tops[s.tops.length - 1] + this.#tall(this.staves.at(-1)) + 2.8 * G - s.tops[0], 0.6 * G); ctx.fill(); }
       }
       const ink = this.#ink(s);
       ctx.setTransform(1, 0, 0, 1, 0, Math.round((s.y - top) * dpr));
@@ -248,14 +267,22 @@ export class Sheet {
   #states(g, sys) {
     if (!this.states.size) return;
     this.staves.forEach((s, si) => {
-      const clef = CLEFS[s.clef], top = sys.tops[si];
+      const clef = CLEFS[s.clef], top = sys.tops[si], numbers = [];
       for (const b of sys.bars) for (const e of s.bars[b.bi].elems) for (const n of [...(e.small || []), ...e.notes]) {
         const st = this.states.get(n.src);
         if (!st) continue;
+        if (s.tab) {
+          if (n.tieIn) continue;
+          const x = b.xs.get(Math.round(e.beat * 96)) + (n.dx || 0), y = this.#lineY(top, n.src.string), k = n.src.small ? SMALL : 1;
+          g.fillStyle = NOTE_COLORS[st]; g.beginPath(); g.arc(x, y, (n.src.fret > 9 ? 1.2 : 1) * k * this.G, 0, 7); g.fill();
+          numbers.push([n, x, y]);                                      // on top of all discs, for they touch in a chord
+          continue;
+        }
         const x = b.xs.get(Math.round(e.beat * 96)) + (n.dx || 0), y = top + (clef.top - n.dia) * this.G / 2;
         if (st === 'now' || st === 'wait') { g.fillStyle = 'rgba(2,119,189,.16)'; g.beginPath(); g.arc(x, y, this.G * 1.25, 0, 7); g.fill(); }
         this.#head(g, x, y, n.src.small ? 0.5 : e.base, NOTE_COLORS[st], n);
       }
+      for (const [n, x, y] of numbers) this.#number(g, n, x, y, '#fff');
     });
   }
   mark(note, state) { if (state) this.states.set(note, state); else this.states.delete(note); this.draw(); }
@@ -286,7 +313,7 @@ export class Sheet {
 
   #drawSystem(g, sys) {
     const { G, staves, song } = this, lw = Math.max(0.7, G * 0.11), last = sys.to === song.bars.length;
-    const yTop = sys.tops[0], yEnd = sys.tops[sys.tops.length - 1] + 4 * G;
+    const yTop = sys.tops[0], yEnd = sys.tops[sys.tops.length - 1] + this.#tall(staves.at(-1));
     g.lineCap = 'butt';
     if (staves.length > 1) {
       // brace
@@ -297,11 +324,13 @@ export class Sheet {
     if (sys.from > 0 && song.bars[sys.from].index > 1) g.fillText(song.bars[sys.from].index, sys.x0, yTop - 0.9 * G);
 
     staves.forEach((s, si) => {
+      if (s.tab) return this.#drawTab(g, sys, s, sys.tops[si], lw);
       const top = sys.tops[si], clef = CLEFS[s.clef], pale = this.dim.has(s.role), ink = pale ? FAINT : INK;
       g.strokeStyle = pale ? '#c9c1b0' : '#5b554a'; g.lineWidth = lw;
       for (let i = 0; i < 5; i++) line(g, sys.x0, top + i * G, sys.right, top + i * G);
       g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       g.font = `${4 * G}px ${MUSIC}`; g.fillText(clef.glyph, sys.x0 + 0.5 * G, top + 4 * G);
+      if (clef.low) { g.font = `italic bold ${1.5 * G}px ${SERIF}`; g.textAlign = 'center'; g.fillText('8', sys.x0 + 1.75 * G, top + 7 * G); g.textAlign = 'left'; }
       this.#keySignature(g, sys.key.sf, sys.x0 + 4.1 * G, top, clef);
       if (sys.first) this.#timeSignature(g, activeAt(song.times, 0), sys.x0 + 4.75 * G + Math.abs(sys.key.sf) * 0.95 * G + (sys.key.sf ? 0.7 * G : 0), top);
       for (const b of sys.bars) {
@@ -327,10 +356,51 @@ export class Sheet {
   }
 
   #keySignature(g, sf, x, top, clef, was = 0) {
-    const { G } = this, shift = clef === CLEFS.bass ? 14 : 0, one = (at, i, acc) => this.#acc(g, acc, x + (i + 0.45) * 0.95 * G, top + (clef.top - (at - shift)) * G / 2);
+    const { G } = this, shift = clef === CLEFS.bass ? 14 : clef.low ? 7 : 0, one = (at, i, acc) => this.#acc(g, acc, x + (i + 0.45) * 0.95 * G, top + (clef.top - (at - shift)) * G / 2);
     if (sf === 0 && was) { for (let i = 0; i < Math.abs(was); i++) one((was > 0 ? SHARP_AT : FLAT_AT)[i], i, 0); return; }
     for (let i = 0; i < Math.abs(sf); i++) one((sf > 0 ? SHARP_AT : FLAT_AT)[i], i, Math.sign(sf));
   }
+
+  /* --- six lines for the guitar ------------------------------------------------------------ */
+
+  /** The high E is on top. */
+  #lineY(top, string) { return top + (5 - string) * GAP * this.G; }
+  #number(g, n, x, y, color) {
+    const { G } = this, size = (n.src.small ? 1.25 : 1.72) * G;
+    g.fillStyle = color; g.font = `700 ${size}px ${SANS}`; g.textAlign = 'center'; g.fillText(n.tieIn ? `(${n.src.fret})` : n.src.fret, x, y + 0.36 * size); g.textAlign = 'left';
+  }
+  #drawTab(g, sys, s, top, lw) {
+    const { G, song } = this, holes = Array.from({ length: 6 }, () => []), foot = top + this.#tall(s), from = foot + STEM[0] * G, tip = foot + STEM[1] * G, numbers = [];
+    // Around the numbers the strings leave a gap, so that the light behind the page shines through evenly.
+    for (const b of sys.bars) for (const e of s.bars[b.bi].elems) {
+      const x = b.xs.get(Math.round(e.beat * 96));
+      (e.small || []).forEach((n, i, all) => { n.dx = -(all.length - i) * 1.5 * G; });
+      for (const n of [...(e.small || []), ...e.notes]) { const half = (0.42 + 0.46 * (String(n.src.fret).length + (n.tieIn ? 1 : 0))) * G * (n.src.small ? SMALL : 1), at = x + (n.dx || 0); holes[n.src.string].push([at - half, at + half]); numbers.push([n, at]); }
+    }
+    g.strokeStyle = '#8a8272'; g.lineWidth = lw;
+    holes.forEach((list, string) => { const y = this.#lineY(top, string); let x = sys.x0; for (const [a, z] of list.sort((p, q) => p[0] - q[0])) { if (a > x) line(g, x, y, a, y); x = Math.max(x, z); } line(g, x, y, sys.right, y); });
+    g.fillStyle = INK; g.font = `700 ${1.75 * G}px ${SANS}`; g.textAlign = 'center';
+    [...'TAB'].forEach((c, i) => g.fillText(c, sys.x0 + 1.35 * G, top + (2.5 + (i - 1) * 1.36) * GAP * G + 0.63 * G)); g.textAlign = 'left';
+    const middle = top + (this.#tall(s) - 4 * G) / 2;
+    if (sys.first) this.#timeSignature(g, activeAt(song.times, 0), sys.x0 + 3.9 * G, middle);
+    for (const [n, x] of numbers) this.#number(g, n, x, this.#lineY(top, n.src.string), n.tieIn ? FAINT : INK);
+    for (const b of sys.bars) {
+      const { elems, groups, tuplets } = s.bars[b.bi], xOf = e => b.xs.get(Math.round(e.beat * 96)), p = song.bars[b.bi - 1], q = song.bars[b.bi], stem = Math.max(0.8, G * 0.135);
+      if (b.change && p?.index && (p.num !== q.num || p.den !== q.den)) this.#timeSignature(g, q, b.x + b.change - 0.9 * G, middle);
+      g.fillStyle = g.strokeStyle = '#4b463c';
+      for (const e of elems) {
+        const x = xOf(e);
+        if (e.rest) { this.#rest(g, e, e.whole ? (b.x + b.x1) / 2 + b.change / 2 : x, middle); continue; }
+        if (e.base < 4) { g.lineWidth = stem; line(g, x, e.base >= 2 ? (from + tip) / 2 : from, x, tip); }            // a half note has half a stem
+        if (e.dots) { g.beginPath(); g.arc(x + 0.62 * G, tip - 0.35 * G - (e.base <= 0.5 ? 1.1 * G : 0), 0.2 * G, 0, 7); g.fill(); }
+        if (e.base <= 0.5 && !e.group) for (let f = 0; f < Math.round(-Math.log2(e.base)); f++) this.#flag(g, x, tip - f * 0.8 * G, false);
+      }
+      for (const grp of groups) this.#beams(g, grp, grp.map(xOf), (a, z, l) => g.fillRect(a, tip - (l * 0.78 + 0.5) * G, z - a, 0.5 * G), stem / 2);
+      for (const t of tuplets) if (t.elems.length > 1) { g.font = `italic bold ${1.4 * G}px ${SERIF}`; g.textAlign = 'center'; g.fillText('3', (xOf(t.elems[0]) + xOf(t.elems.at(-1))) / 2, tip + 1.25 * G); g.textAlign = 'left'; }
+      if (sys.lyricY !== null && !s.index) { g.fillStyle = '#4b463c'; g.font = `${1.75 * G}px ${SANS}`; g.textAlign = 'center'; for (const e of elems) for (const n of e.notes) if (n.src.syl && !n.tieIn) g.fillText(n.src.syl.trim(), xOf(e), sys.lyricY); g.textAlign = 'left'; }
+    }
+  }
+
   #timeSignature(g, t, x, top) {
     const { G } = this;
     g.font = `bold ${2.75 * G}px ${SERIF}`; g.textAlign = 'center';
@@ -459,7 +529,11 @@ export class Sheet {
     g.lineWidth = Math.max(0.8, G * 0.135);
     grp.forEach((e, i) => { line(g, xs[i], far[i] + (up ? -0.15 : 0.15) * G, xs[i], yAt(xs[i])); e.tip = yAt(xs[i]); });
     const bar = (xa, xb, l) => { const d = -s * l * gap; g.beginPath(); g.moveTo(xa, yAt(xa) + d); g.lineTo(xb, yAt(xb) + d); g.lineTo(xb, yAt(xb) + d - s * thick); g.lineTo(xa, yAt(xa) + d - s * thick); g.fill(); };
-    const w = g.lineWidth / 2;
+    this.#beams(g, grp, xs, bar, g.lineWidth / 2);
+  }
+  /** Which stems of a group are joined, level by level: `bar(from, to, level)` draws one beam. */
+  #beams(g, grp, xs, bar, w) {
+    const { G } = this, levels = Math.max(...grp.map(e => Math.round(-Math.log2(e.base))));
     for (let l = 0; l < levels; l++) {
       for (let i = 0; i < grp.length;) {
         if (Math.round(-Math.log2(grp[i].base)) <= l) { i++; continue; }

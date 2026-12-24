@@ -9,7 +9,7 @@ export const hasMidi = () => typeof navigator !== 'undefined' && !!navigator.req
 export class Input {
   constructor(engine, mic, store) {
     this.engine = engine; this.mic = mic; this.store = store;
-    this.kind = 'touch'; this.held = new Map(); this.sustained = new Set(); this.pedal = false; this.base = 60;
+    this.kind = 'touch'; this.voice = 'piano'; this.held = new Map(); this.sustained = new Set(); this.pedal = false; this.base = 60;
     /** onNote(midi, { t, source, vel }) and onEnd(midi). Times are in AudioContext seconds. */
     this.onNote = null; this.onEnd = null;
     this.queue = []; this.listening = false;
@@ -28,6 +28,7 @@ export class Input {
       this.listening = true;
       await this.mic.start({ headphones: !!this.store.settings.headphones });
       if (this.ear?.sampleRate !== this.mic.sampleRate) this.ear = new PianoEar(this.mic.sampleRate);
+      this.ear.strings = this.voice === 'guitar';
       this.ear.reset(); this.queue = [];
     } else {
       this.deaf();
@@ -45,7 +46,7 @@ export class Input {
     const { engine } = this;
     if (engine.ctx && (source !== 'midi' || this.store.settings.midiSound !== false)) {
       engine.stop(this.held.get(midi), 0.05);
-      this.held.set(midi, engine.play({ inst: 'piano', midi, when: engine.now, dur: 12, vel, bus: 'player' }));
+      this.held.set(midi, engine.play({ inst: this.voice, midi, when: engine.now, dur: 12, vel, bus: 'player' }));
       this.sustained.delete(midi);
     }
     this.onNote?.(midi, { t: engine.now - engine.latency, source, vel });

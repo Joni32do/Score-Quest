@@ -26,7 +26,14 @@ export const GUITAR_LADDER = [
   { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'guitar', speed: 0.7, pass: 70 },
   { id: 'band', title: 'With the band', mode: 'perform', hands: 'guitar', speed: 1, band: true, pass: 80 },
 ];
-export const ladderFor = song => LADDER.filter(s => s.hands === 'both' || song.parts.some(p => p.role === s.hands)).filter(s => song.parts.some(p => p.role === 'lh') || !['lh', 'both'].includes(s.id));
+/** And for a tab, note by note. */
+export const TAB_LADDER = [
+  { id: 'listen', title: 'Listen', mode: 'listen', hands: 'both', pass: 0 },
+  { id: 'notes', title: 'Note by note', mode: 'wait', hands: 'both', pass: 80 },
+  { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'both', speed: 0.7, pass: 70 },
+  { id: 'band', title: 'At full speed', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
+];
+export const ladderFor = song => (song.tab ? TAB_LADDER.slice(0, song.loose ? 2 : 4) : LADDER.filter(s => s.hands === 'both' || song.parts.some(p => p.role === s.hands)).filter(s => song.parts.some(p => p.role === 'lh') || !['lh', 'both'].includes(s.id)));
 
 /* --- calendar ---------------------------------------------------------------------- */
 
@@ -108,7 +115,7 @@ export function log(state, { kind, seconds = 0, xp = 0, done = 0 }, now = Date.n
   return { badges, goalReached: before < state.goal && d.min >= state.goal, streak: n };
 }
 
-/** Store a run at the piano or on the guitar. `r`: { id, stage, hands, mode, speed, score, notes, clean, seconds, bars: [{ i, n, miss }], whole, kind }. `score` null: nobody has judged it. */
+/** Store a run at the piano or on the guitar. `r`: { id, stage, hands, two (false: there is only one), mode, speed, score, notes, clean, seconds, bars: [{ i, n, miss }], whole, kind }. `score` null: nobody has judged it. */
 export function recordPlay(state, r, now = Date.now()) {
   const p = pieceOf(state, r.id), badges = [], step = r.stage && r.steps?.find(s => s.id === r.stage), key = r.stage || [r.mode, r.hands, r.speed].filter(Boolean).join(':');
   const previous = (step ? bestOf(p, step) : p.best[key]) ?? null;
@@ -130,7 +137,7 @@ export function recordPlay(state, r, now = Date.now()) {
   if (passed) xp += r.mode === 'listen' ? (ahead ? 10 : 2) : 20;
   if (improved) xp += 10;
   if (r.clean && r.notes >= 16) award(state, 'clean', badges);
-  if (passed && r.hands === 'both' && r.mode !== 'listen' && r.stage !== 'listen') award(state, 'hands', badges);
+  if (passed && r.two !== false && r.hands === 'both' && r.mode !== 'listen' && r.stage !== 'listen') award(state, 'hands', badges);
   if (passed && r.stage === 'band') award(state, 'band', badges);
   if (Object.values(state.pieces).filter(x => x.kind !== 'exercise' && x.steps && x.stage >= x.steps).length >= 5) award(state, 'pieces5', badges);
   if (r.kind === 'sight' && r.whole) {
@@ -226,11 +233,11 @@ function tick(state, kind, id, now, part = 1) {
 }
 
 /** One honest, short sentence about a run. */
-export function comment({ score, previous, passed, whole, mode, clean, worst, timing }) {
+export function comment({ score, previous, passed, whole, mode, clean, worst, timing, tab }) {
   if (clean) return 'Not a single wrong note.';
   if (previous !== null && previous !== undefined && score >= previous + 5) return `${score - previous} points better than before.`;
   if (mode === 'perform' && timing !== null && Math.abs(timing) > 60) return timing < 0 ? 'You rush a little.' : 'You drag a little.';
   if (worst) return `${whole && passed ? 'Still to polish' : 'Most slips'}: bar ${worst}.`;
-  if (score < 50) return 'Try it slower, or one hand at a time.';
+  if (score < 50) return tab ? 'Try it slower.' : 'Try it slower, or one hand at a time.';
   return passed ? '' : 'Once more and it will stick.';
 }

@@ -16,7 +16,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const FLAVOURS = [[0.62, 0], [0.88, 0], [0.8, 1]];   // [partial decay, weak fundamental]
 
 export class PianoEar {
-  constructor(sampleRate, { size = 4096, lag = 0.1 } = {}) {
+  /** `strings`: it is a guitar, whose strings ring on while others are plucked. */
+  constructor(sampleRate, { size = 4096, lag = 0.1, strings = false } = {}) {
+    this.strings = strings;
     this.sampleRate = sampleRate;
     this.size = size;
     this.lag = lag;
@@ -46,6 +48,7 @@ export class PianoEar {
     this.lastOn = new Map();          // key -> time it was last heard
     this.own = new Map();             // key -> time the app itself struck it
     this.quietAt = 0;                 // last moment without any attack
+    this.hitAt = -9;                  // last moment when a key was heard
     this.wrong = { midi: 0, run: 0, quietUntil: 0 };
   }
 
@@ -107,7 +110,7 @@ export class PianoEar {
     this.expected = [...new Set(midis)].filter(m => m >= LO && m <= HI);
     this.runs = new Map(this.expected.map(m => [m, 0]));
     this.peak = new Map();
-    this.heard = new Set();
+    this.heard = new Set(); this.maybe = new Map();
   }
 
   /**
@@ -115,7 +118,7 @@ export class PianoEar {
    * Returns events: { type: 'hit' | 'wrong', midi, t } where t is the estimated moment of the strike.
    */
   push(x, t) {
-    return this.listen(x, t) ? this.judge(t) : [];
+    return this.listen(x, t) ? this.judge(t) : this.#sure(t);
   }
 
   /** Analyse one frame: fills level[], total and sum. False when there is nothing to judge. */
@@ -180,6 +183,15 @@ export class PianoEar {
     let top = LO, best = 0;
     for (let m = LO; m <= HI; m++) if (!expected.includes(m) && at(m) > best) { best = at(m); top = m; }
 
+    // The strings of a guitar ring on. A new note grows mostly in the partials that nothing else sounds yet, and those look like higher notes.
+    const { strings } = this, rings = k => strings && t - (this.lastOn.get(k) ?? -9) < 4;
+    const upper = m => {
+      const own = at(m) > 0.08, clear = growth > 0.1 && t - this.hitAt > 0.17 && this.presence(m) > 0.75;
+      return 0.8 * [12, 19, 24, 28].reduce((sum, d) => sum + (!expected.includes(m + d) && (own ? clear || rings(m + d) : clear && d > 12 && !rings(m)) ? at(m + d) : 0), 0);
+    };
+    // Is it only the overtone of something lower that nobody asked for?
+    const overtone = (m, share) => [12, 19, 24, 28].some(d => !expected.includes(m - d) && (at(m - d) > Math.max(0.06, share * 0.7) || (!rings(m - d) && this.presence(m - d) > 0.6)));
+
     for (const m of expected) {
       if (heard.has(m)) continue;
       const since = t - (this.lastOn.get(m) ?? -9);
@@ -187,9 +199,9 @@ export class PianoEar {
       const echo = [0, 12, 19, 24, 28].some(d => struck(m - d, 0.28));
       // The key must beat its neighbours and its octaves, unless the score asks for those too.
       let rival = 0;
-      for (const d of [-2, -1, 1, 2, 12, -12]) if (!expected.includes(m + d)) rival = Math.max(rival, at(m + d) * (Math.abs(d) === 12 ? 0.8 : 1));
+      for (const d of [-2, -1, 1, 2, 12, -12]) if (!expected.includes(m + d) && !(Math.abs(d) === 12 && rings(m + d))) rival = Math.max(rival, at(m + d) * (Math.abs(d) === 12 ? 0.8 : 1));
       const company = heard.size / n;                       // how much of the chord has already been heard
-      const share = at(m);
+      const share = at(m) + (strings ? upper(m) : 0);
       this.peak.set(m, Math.max(share, (this.peak.get(m) ?? 0) * 0.9));
       let ok = growth > 0.1 && share > need && share > rival && (mine < 0.1 || raw(m) > (echo ? 0.17 : 0.13));
       if (!ok && company >= 0.33 && growth > 0.08) {
@@ -200,16 +212,17 @@ export class PianoEar {
         if (!ok && heard.has(m - 12)) ok = rival < need && this.presence(m) > 0.4;
       }
       // A repeated key is still ringing, so it hardly grows. A fresh attack that no other key explains will do.
-      if (!ok && !echo && since > 0.13 && since < 6 && this.quietAt > (this.lastOn.get(m) ?? 0)) {
-        ok = growth > 0.16 && best < 0.22 && mine < 0.3 && this.presence(m) > 0.6;
+      let faint = false;
+      if (!ok && !echo && since > 0.13 && mine < 0.3 && this.quietAt > (this.lastOn.get(m) ?? 0) && this.presence(m) > 0.6) {
+        if (!strings) ok = since < 6 && growth > 0.16 && best < 0.22;
+        else ok = faint = growth > 0.12 && best < 0.22 && (since < 6 || !overtone(m, share));               // also a note that was missed at first
       }
       runs.set(m, ok ? runs.get(m) + 1 : 0);
-      if (runs.get(m) >= 2 && since > 0.11) {
-        heard.add(m); this.lastOn.set(m, t);
-        out.push({ type: 'hit', midi: m, t: t - 0.055 });
-        wrong.run = 0; wrong.quietUntil = t + 0.16;
-      }
+      if (runs.get(m) >= 2 && since > (strings && this.quietAt < t - since ? 0.2 : 0.11)) { if (!faint) this.#hit(m, t, out); else if (!this.maybe.has(m)) this.maybe.set(m, t); }
+      // Every attack begins like that. If another string was struck, it shows a moment later.
+      if (this.maybe.has(m) && best > Math.max(0.25, share)) { this.maybe.delete(m); runs.set(m, 0); }
     }
+    this.#sure(t, out);
     // A clear strike of something else.
     const related = [...expected, ...own.keys()].some(m => [12, 19, 24, 28].includes(Math.abs(m - top)));
     if (growth > 0.25 && best > 0.38 && raw(top) > 0.3 && !related && !struck(top, 0.4) && t > wrong.quietUntil) {
@@ -217,6 +230,17 @@ export class PianoEar {
       wrong.midi = top;
       if (wrong.run === 4) { out.push({ type: 'wrong', midi: top, t: t - 0.09 }); wrong.quietUntil = t + 0.25; }
     } else wrong.run = 0;
+    return out;
+  }
+
+  #hit(m, t, out, late = 0) {
+    this.heard.add(m); this.maybe.delete(m); this.lastOn.set(m, t); this.hitAt = t;
+    out.push({ type: 'hit', midi: m, t: t - 0.055 - late });
+    this.wrong.run = 0; this.wrong.quietUntil = t + 0.16;
+  }
+  /** Notes that were heard only faintly count when no other has turned up in the meantime. */
+  #sure(t, out = []) {
+    for (const [m, at] of this.maybe) if (t - at >= 0.045) this.#hit(m, t, out, t - at);
     return out;
   }
 

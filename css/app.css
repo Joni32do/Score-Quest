@@ -113,7 +113,7 @@ summary::after { content: ''; flex: none; width: 8px; height: 8px; border: solid
 .more summary { min-height: 44px; color: var(--muted); font-weight: 600; } .more[open] { display: grid; gap: 12px; }
 .sum { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; } .sum b { width: 100%; font: 600 20px/1.25 var(--serif); }
 .options { gap: 12px; } .options .toggle { border-top: 1px solid var(--border); } .options .toggle:first-child { border: 0; }
-.note { font-size: 14px; color: var(--muted); line-height: 1.45; } .note b { color: var(--text); }
+.note { font-size: 14px; color: var(--muted); line-height: 1.45; } .note b { color: var(--text); } .note a { padding: 13px 4px; margin: -13px -4px; }
 
 /* --- full screen stage --- */
 .stage { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; animation: rise .2s ease-out; }
@@ -130,6 +130,7 @@ summary::after { content: ''; flex: none; width: 8px; height: 8px; border: solid
 .main-btn:active { transform: scale(.94); } .main-btn.run { color: var(--accent); background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) var(--lv), color-mix(in srgb, var(--accent) 13%, var(--panel2)) calc(var(--lv) + 3%)); }
 .dock-row { display: flex; align-items: center; gap: 4px; background: var(--panel); padding: 3px calc(var(--right) + 8px) 3px calc(var(--left) + 8px); min-height: 52px; } .dock-row .say { flex: 1; user-select: text; min-width: 0; text-align: center; font-size: 15px; line-height: 1.25; color: var(--soft); } .dock-row .say .chip + .chip { margin-left: 8px; } .say b { color: var(--text); }
 .keys { padding: 0 var(--right) 0 var(--left); } .keys canvas { display: block; width: 100%; touch-action: none; } .keys-map { height: 22px; } .keys-main { height: clamp(96px, 21vh, 190px); }
+.board-main { height: clamp(136px, 21vh, 210px); }
 .compact .keys-map { display: none; } .compact .keys-main { height: 78px; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font: 700 130px var(--serif); color: rgba(2,119,189,.55); z-index: 3; }
 .sing-stage .countdown { color: var(--count); }
@@ -162,7 +163,7 @@ summary::after { content: ''; flex: none; width: 8px; height: 8px; border: solid
 @media (orientation: landscape) and (max-height: 480px) {
   .tabs { padding-top: 2px; } .tabs button, .tabs a { flex-direction: row; justify-content: center; gap: 7px; min-height: 40px; font-size: 13px; }
   .stage-bar { padding-top: 2px; } .stage-bar .icon-btn { height: 40px; } .stage-bar .t { display: flex; gap: 10px; justify-content: center; align-items: baseline; }
-  .keys-main { height: 104px; } .keys-map { height: 16px; } .dock-row { min-height: 42px; } .dock-row .icon-btn { height: 40px; } .main-btn { width: 42px; height: 42px; }
+  .keys-main { height: 104px; } .board-main { height: 118px; } .keys-map { height: 16px; } .dock-row { min-height: 42px; } .dock-row .icon-btn { height: 40px; } .main-btn { width: 42px; height: 42px; }
   .practice { grid-template: 'bar dock' auto 'prog prog' auto 'paper paper' minmax(0, 1fr) 'keys keys' auto / minmax(0, 5fr) minmax(0, 6fr); } .practice > .dock-row { padding-top: calc(var(--top) + 2px); background: none; } .practice .stage-bar .t { flex-direction: column; gap: 0; align-items: center; }
   .video { aspect-ratio: auto; height: 200px; } .readout { min-height: 46px; }
   .modal { max-height: 100dvh; border-radius: 0; }

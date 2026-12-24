@@ -5,7 +5,9 @@
    - The Public Domain Song Anthology by David Berger and Chuck Israels, CC0. One MusicXML file per song with
      melody, words and chords: https://doi.org/10.18130/V3/C4RD06
    - Songs written down for this app, most of them German, in songs_own.mjs.
-   - The Mutopia Project, MIDI files of piano pieces, only those marked "Public Domain": https://www.mutopiaproject.org
+   - The Mutopia Project, MIDI files of piano pieces, only those marked "Public Domain", and of guitar pieces, which may
+     also be "Creative Commons Attribution": those name their typesetter in the app. https://www.mutopiaproject.org
+   - Guitar scores by Conway, CC0, as MIDI files made with LilyPond: https://github.com/yawnoc/guitar
 
        node tools/build_songs.mjs <folder with the MusicXML files> <folder with the MIDI files>
 
@@ -21,6 +23,7 @@ import { analyse, difficulty } from '../js/core/analysis.js';
 import { contour } from '../js/core/identify.js';
 import { spell } from '../js/core/theory.js';
 import { part, different, isHard, levelOf } from '../js/core/guitar.js';
+import { onStrings, tabLevel } from '../js/core/pluck.js';
 import { LIBRARY, getPiece } from '../js/data/library.js';
 import { THEMES } from '../js/data/themes.js';
 import { GERMAN, ENGLISH } from './songs_own.mjs';
@@ -156,6 +159,61 @@ const OP100 = n => `Friedrich Burgmüller, Op. 100 No. ${n}`, OP28 = n => `Fréd
   ['SchumannOp15No07', 'Träumerei', 'Robert Schumann', { sf: -1 }, 1, { bpm: 69 }],
   ['maple', 'Maple Leaf Rag', 'Scott Joplin', [{ sf: -4 }, { bar: 49, sf: -5 }, { bar: 65, sf: -4 }], 0.5, { route: '17-32 49-80 97-112 129-144', names: ['fb', 'e@78', 'b@9', 'b@13', 'b@22', 'b@41', 'b@45', 'b@66', 'b@74'] }],      // this file plays every repeat
   ['debussy_Ste_Bergamesq_Clair', 'Clair de Lune', 'Claude Debussy', null, 0],
+];
+
+/* Guitar pieces: file, title, composer, key signature or null for the one in the file, upbeat in beats, extras as above and
+   down = half steps by which the file is too high (guitar music is written an octave higher than it sounds);
+   strings = where a string is given: [bar, beat in the bar, note, string from 1 = high E to 6]. */
+const HORETZKY = by => `${by}, arr. Felix Horetzky`, BOMMEL = 'Louie van Bommel', RHEN = 'Stephen Rhen', TABS = [
+  ['horetzky21', 'Au clair de la lune', HORETZKY('French song'), null, 0, { down: 12, bpm: 80 }],
+  ['horetzky31', 'Auld Lang Syne', HORETZKY('Scottish tune'), null, 0.5, { down: 12 }],
+  ['horetzky23', 'Adeste Fideles', HORETZKY('John Francis Wade'), null, 1, { down: 12 }],
+  ['horetzky30', 'O du fröhliche', HORETZKY('Sicilian tune'), null, 0, { down: 12, lang: 'de' }],
+  ['horetzky45', 'Rule, Britannia!', HORETZKY('Thomas Arne'), null, 1, { down: 12, bpm: 92 }],
+  ['horetzky56', 'La Marseillaise', HORETZKY('Rouget de Lisle'), null, 1.25, { down: 12, bpm: 92 }],
+  ['horetzky4', 'The Last Rose of Summer', HORETZKY('Irish tune'), null, 1, { down: 12, bpm: 72 }],
+  ['horetzky44', 'Il pleut, bergère', HORETZKY('Louis Victor Simon'), null, 0.5, { down: 12 }],
+  ['horetzky18', 'Kelvin Grove', HORETZKY('Scottish tune'), null, 1, { down: 12 }],
+  ['horetzky13', 'John Anderson, My Jo', HORETZKY('Scottish tune'), { sf: 1, minor: true }, 1, { down: 12, bpm: 92 }],
+  ['horetzky3', 'Andante', HORETZKY('Ludwig van Beethoven'), null, 0.5, { down: 12 }],
+  ['horetzky55', 'Rousseau’s Dream', HORETZKY('Jean-Jacques Rousseau'), null, 1, { down: 12 }],
+  ['horetzky12', 'Russian Hymn', HORETZKY('Alexei Lvov'), null, 0, { down: 12, bpm: 92 }],
+  ['horetzky37', 'Post Horn Waltz', HORETZKY('Traditional'), null, 1, { down: 12 }],
+  ['horetzky59', 'La Biondina', HORETZKY('Venetian song'), null, 1, { down: 12 }],
+  ['Greensleaves', 'Greensleeves', 'English tune', { sf: 0, minor: true }, 1, { down: 12, bpm: 120 }],
+  ['anna-magdalena-04-guitar-tab', 'Minuet in G', 'Christian Petzold', null, 0, { down: 12, bpm: 116 }],
+  ['Bach_Prelude_BWV999', 'Prelude in D minor', 'Johann Sebastian Bach, BWV 999', { sf: -1, minor: true }, 0, { down: 12 }],
+  ['guitar-skole-no-01', 'Waltz in C', 'Ferdinando Carulli, Op. 241', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-06', 'Waltz in G', 'Ferdinando Carulli, Op. 241', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-08', 'Andantino in G', 'Ferdinando Carulli, Op. 241', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-11', 'Waltz in D', 'Ferdinando Carulli', null, 0.5, { by: BOMMEL }],
+  ['guitar-skole-no-17', 'Waltz in E', 'Ferdinando Carulli', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-20', 'Poco Allegro', 'Ferdinando Carulli', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-02', 'Andante in C', 'Fernando Sor, Op. 35 No. 1', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-03', 'Allegretto in C', 'Fernando Sor, Op. 44 No. 2', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-18', 'Ländler', 'Fernando Sor', null, 0.5, { by: BOMMEL }],
+  ['sor-c-major-35-13', 'Study in C', 'Fernando Sor, Op. 35 No. 13', null, 0, { bpm: 72 }],
+  ['Sor_Etude_Opus35_14', 'Study in A minor', 'Fernando Sor, Op. 35 No. 14', { sf: 0, minor: true }, 0],
+  ['guitar-skole-no-15', 'Allegretto in A', 'Matteo Carcassi', null, 0.5, { by: BOMMEL }],
+  ['guitar-skole-no-19', 'Allegretto in E', 'Matteo Carcassi', null, 1, { by: BOMMEL }],
+  ['guitar-skole-no-22', 'Allegretto in F', 'Matteo Carcassi', null, 0.5, { by: BOMMEL }],
+  ['carcassi-op60-01', 'Étude No. 1', 'Matteo Carcassi, Op. 60', { sf: 0 }, 0, { bpm: 112 }],
+  ['carcassi-op60-03', 'Étude No. 3', 'Matteo Carcassi, Op. 60', null, 0],
+  ['carcassi-op60-07', 'Étude No. 7', 'Matteo Carcassi, Op. 60', { sf: 3 }, 0],
+  ['guitar-skole-no-04', 'Andante in A minor', 'Johann Kaspar Mertz', { sf: 0, minor: true }, 0, { by: BOMMEL, bpm: 120 }],
+  ['guitar-skole-no-05', 'Andantino in A minor', 'Johann Kaspar Mertz', { sf: 0, minor: true }, 0, { by: BOMMEL }],
+  ['guitar-skole-no-07', 'Andante in G', 'Johann Kaspar Mertz', null, 0, { by: BOMMEL }],
+  ['guitar-skole-no-09', 'Adagio', 'Johann Kaspar Mertz', { sf: 1, minor: true }, 0, { by: BOMMEL }],
+  ['guitar-skole-no-12', 'Cantabile', 'Johann Kaspar Mertz', null, 0, { by: BOMMEL }],
+  ['mertz_etude', 'Étude in A minor', 'Johann Kaspar Mertz', { sf: 0, minor: true }, 0, { down: 12 }],
+  ['giuliani-op50n01', 'The Butterfly No. 1', 'Mauro Giuliani, Op. 50', null, 0, { down: 12, by: RHEN }],
+  ['giuliani-op50n03', 'The Butterfly No. 3', 'Mauro Giuliani, Op. 50', null, 0, { down: 12, by: RHEN, bpm: 104 }],
+  ['milan-pavan2', 'Pavane No. 2', 'Luis de Milán', null, 0, { bpm: 112 }],
+  ['sanz-1', 'Preludio', 'Gaspar Sanz', null, 0, { down: 12 }],
+  ['brahms-vals3', 'Waltz Op. 39 No. 3', 'Johannes Brahms', { sf: 0, minor: true }, 0],
+  ['brahms-vals9', 'Waltz Op. 39 No. 9', 'Johannes Brahms', null, 0],
+  ['lagrima', 'Lágrima', 'Francisco Tárrega', [{ sf: 4 }, { bar: 9, sf: 1, minor: true }, { bar: 17, sf: 4 }], 0, { route: '1-16 1-8', bpm: 76, strings: [[5, 1, 'b3', 4], [6, 1, 'c#4', 4], [6, 2, 'f#4', 3], [6, 2.5, 'a4', 2], [7, 0, 'g#4', 3], [11, 1, 'a3', 4], [11, 1.5, 'c5', 1], [11, 2, 'f#3', 5], [11, 2.5, 'a4', 2], [12, 0, 'b2', 6], [12, 0, 'd#4', 3], [12, 0, 'f#4', 2], [12, 0.5, 'b3', 4], [12, 1, 'c4', 4], [12, 1.5, 'b3', 4], [13, 2, 'g3', 4], [14, 1.5, 'a4', 2]] }],
+  ['el-vito', 'El Vito', 'Spanish dance', { sf: 0, minor: true }, 1, { bpm: 72 }],
 ];
 
 /* --- helpers ------------------------------------------------------------------------------------ */
@@ -351,8 +409,15 @@ function sortOut(notes) {
 
 function buildPiece(file, key, upbeat, extras) {
   const buf = fs.readFileSync(file), midi = readMidi(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)), time = [midi.times[0].num, midi.times[0].den], full = time[0] * 4 / time[1];
-  const hands = midi.tracks.filter(t => t.notes.length).map(t => ({ name: t.name, role: 'other', program: 0, notes: t.notes }));
-  assignHands({ parts: hands, end: 0 });
+  let hands = midi.tracks.filter(t => t.notes.length).map(t => ({ name: t.name, role: 'other', program: 0, notes: t.notes }));
+  if (extras.guitar) {
+    // One part. A string cannot sound the same note twice, although two voices may be written there.
+    const notes = hands.flatMap(h => h.notes).sort((a, b) => a.beat - b.beat || b.dur - a.dur), last = new Map();
+    for (const n of notes) { n.midi -= extras.down || 0; const was = last.get(n.midi); if (was && near(was.beat, n.beat)) n.beat = NaN; else { if (was && was.beat + was.dur > n.beat) was.dur = n.beat - was.beat; last.set(n.midi, n); } }
+    // LilyPond takes the time of a grace note from the note before it, an 18th of a beat or so. That one gets it back.
+    for (const n of notes) { const end = n.beat + n.dur; if (![8, 12, 16].some(d => Math.abs(end * d - Math.round(end * d)) < 0.02)) n.dur = Math.ceil(end * 8 - 0.02) / 8 - n.beat; }
+    hands = [{ role: 'rh', notes: notes.filter(n => n.dur > 0 && !Number.isNaN(n.beat)) }];
+  } else assignHands({ parts: hands, end: 0 });
   for (const h of hands) sortOut(h.notes);
   // A sixteenth against triplets is played with the last of the three, as was usual then. In between, no value could show it.
   const all = hands.flatMap(h => h.notes), third = 1 / 12;
@@ -367,7 +432,7 @@ function buildPiece(file, key, upbeat, extras) {
   else for (const n of list(extras.route || '1-' + count)) bars.push([upbeat + (n - 1) * full, full]);
   if (!key) { key = []; for (const k of midi.keys) if (String([k.sf, k.minor]) !== String([key.at(-1)?.sf, key.at(-1)?.minor]) && !key.some(o => o.beat === k.beat)) key.push(k); key = keysOf(key.map(k => ({ ...k, bar: k.beat && Math.round((k.beat - upbeat) / full) + 1 }))); }
   const keyAt = bar => [].concat(key).filter(k => (k.bar || 0) <= bar).at(-1), fixed = (extras.names || []).map(n => n.split('@')).sort((a, b) => b.length - a.length);
-  const texts = ['rh', 'lh'].map(role => {
+  const texts = (extras.guitar ? ['rh'] : ['rh', 'lh']).map(role => {
     const notes = [], parts = bars.map(([at, size], i) => hands.find(h => h.role === role).notes.map(n => ({ ...n, beat: n.beat - at })).filter(n => n.beat > -0.01 && n.beat < (i < bars.length - 1 ? size : extras.last ?? size) - 0.01));
     let from = 0;
     bars.forEach(([, size], i) => { for (const n of parts[i]) notes.push({ beat: from + (onGrid(n.beat) ?? n.beat), dur: n.dur && (onGrid(n.dur) ?? n.dur), midi: n.midi, bar: i + (upbeat ? 0 : 1) }); from += size; });
@@ -403,7 +468,7 @@ function buildPiece(file, key, upbeat, extras) {
     });
   });
   const [rh, lh] = texts.map(v => (v.length > 1 ? v : v[0]));
-  return { time, key, bpm: extras.bpm || Math.round(midi.tempos[0].bpm), rh, lh };
+  return { time, key, bpm: extras.bpm || Math.round(midi.tempos[0].bpm), rh, ...(lh ? { lh } : {}) };
 }
 
 /* --- everything ---------------------------------------------------------------------------------------- */
@@ -437,19 +502,38 @@ for (const [group, file, title, composer, bpm, style, extras = {}] of SONGS) {
 }
 for (const [own, lang] of [[ENGLISH], [GERMAN, 'de']]) for (const [group, title, composer, key, time, bpm, style, rh, chords, lyrics] of own) keep(group, title, composer, { time, key, bpm, style, ...written(time, rh, chords), lyrics }, lang);
 for (const [file, title, composer, key, upbeat, extras = {}] of PIECES) { const { time, key: k, bpm, ...notes } = buildPiece(path.join(midiDir, file + '.mid'), key, upbeat, extras); keep('classical', title, composer, { time, key: k, bpm, style: 'none', ...notes }); }
+// Guitar pieces: which string every note is played on, from 0 = low E to 5, in the order of the notes.
+const tabs = [];
+for (const [file, title, composer, key, upbeat, { strings = [], by, lang, ...extras } = {}] of TABS) {
+  const id = 'tab-' + idOf(title), { time, key: k, bpm, rh } = buildPiece(path.join(midiDir, file + '.mid'), key, upbeat, { ...extras, guitar: true }), data = { time, key: k, bpm, style: 'none', rh }, song = fromLibrary({ ...data, id, title, composer }), { notes } = song.parts[0];
+  const route = extras.route && list(extras.route);      // the bars as they are counted in the score
+  for (const [bar, beat, name, string] of strings) for (const b of song.bars.filter((b, i) => (route ? route[i] : b.index) === bar)) { const n = notes.find(n => near(n.beat, b.beat + beat) && nameOf(n.p) === name); if (!n) throw new Error(`${title}: no ${name} at ${bar}`); n.string = 6 - string; n.fixed = true; }
+  const count = notes.length;
+  onStrings(song);
+  if (song.parts[0].notes.length !== count) throw new Error(`${title}: ${count - song.parts[0].notes.length} notes cannot be played`);
+  data.tab = song.parts[0].notes.map(n => n.string).join('');
+  const { sf, minor } = [].concat(k)[0];
+  tabs.push({ entry: { id, title, composer, group: 'tabs', level: tabLevel(song), sf, ...(minor ? { minor: true } : {}), ...(lang ? { lang } : {}), ...(by ? { by } : {}) }, data });
+}
+tabs.sort((a, b) => a.entry.level - b.entry.level);
 
 const out = path.join(root, 'songs');
 fs.mkdirSync(out, { recursive: true });
-for (const f of fs.readdirSync(out)) if (f.endsWith('.json') && !made.some(m => m.entry.id + '.json' === f)) fs.unlinkSync(path.join(out, f));
-for (const { entry, data } of made) fs.writeFileSync(path.join(out, entry.id + '.json'), '{\n' + Object.entries(data).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
+for (const f of fs.readdirSync(out)) if (f.endsWith('.json') && ![...made, ...tabs].some(m => m.entry.id + '.json' === f)) fs.unlinkSync(path.join(out, f));
+for (const { entry, data } of [...made, ...tabs]) fs.writeFileSync(path.join(out, entry.id + '.json'), '{\n' + Object.entries(data).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
+const rows = list => list.map(m => '  { ' + Object.entries(m.entry).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v.replaceAll("'", "\\'")}'` : v}`).join(', ') + ' }').join(',\n');
 fs.writeFileSync(path.join(root, 'js/data/songs.js'), `/* Songs that are loaded when they are opened, from songs/<id>.json. Written by tools/build_songs.mjs: change them there. */
 
 export const SONGS = [
-${made.map(m => '  { ' + Object.entries(m.entry).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v.replaceAll("'", "\\'")}'` : v}`).join(', ') + ' }').join(',\n')},
+${rows(made)},
+];
+/** Pieces for one guitar, in tabs. by = who typeset them and wants to be named. */
+export const TABS = [
+${rows(tabs)},
 ];
 /** What is fit for the guitar, also of the built-in pieces: how hard it is, and its chords as js/core/guitar.js finds them. */
 export const GUITAR = {
 ${Object.entries(strummed).map(([id, [level, names]]) => `  '${id}': [${level}, '${names}']`).join(',\n')},
 };
 `);
-console.log(`${made.length} songs, ${Math.round(made.reduce((a, m) => a + JSON.stringify(m.data).length, 0) / 1000)} kB`);
+console.log(`${made.length} songs and ${tabs.length} tabs, ${Math.round([...made, ...tabs].reduce((a, m) => a + JSON.stringify(m.data).length, 0) / 1000)} kB`);

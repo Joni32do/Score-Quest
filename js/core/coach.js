@@ -12,26 +12,26 @@ export function rankOf(xp) {
 
 /** The way through a piece, from first hearing to playing with the band. */
 export const LADDER = [
-  { id: 'listen', title: 'Listen', mode: 'listen', hands: 'both', pass: 0 },
-  { id: 'rh', title: 'Right hand', mode: 'wait', hands: 'rh', pass: 85 },
-  { id: 'lh', title: 'Left hand', mode: 'wait', hands: 'lh', pass: 85 },
-  { id: 'both', title: 'Both hands', mode: 'wait', hands: 'both', pass: 80 },
-  { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'both', speed: 0.7, pass: 75 },
-  { id: 'band', title: 'With the band', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
+  { id: 'listen', title: 'Listen', text: 'Hear how it goes', mode: 'listen', hands: 'both', pass: 0 },
+  { id: 'rh', title: 'Right hand', text: 'It waits for every note', mode: 'wait', hands: 'rh', pass: 85 },
+  { id: 'lh', title: 'Left hand', text: 'It waits for every note', mode: 'wait', hands: 'lh', pass: 85 },
+  { id: 'both', title: 'Both hands', text: 'Still no hurry', mode: 'wait', hands: 'both', pass: 80 },
+  { id: 'time', title: 'Slowly in time', text: 'Now with the beat', mode: 'perform', hands: 'both', speed: 0.7, pass: 75 },
+  { id: 'band', title: 'With the band', text: 'Full speed, not alone', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
 ];
 /** The same for a song with chords on the guitar. */
 export const GUITAR_LADDER = [
-  { id: 'listen', title: 'Listen', mode: 'listen', hands: 'guitar', pass: 0 },
-  { id: 'wait', title: 'Chord by chord', mode: 'wait', hands: 'guitar', pass: 75 },
-  { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'guitar', speed: 0.7, pass: 70 },
-  { id: 'band', title: 'With the band', mode: 'perform', hands: 'guitar', speed: 1, band: true, pass: 80 },
+  { id: 'listen', title: 'Listen', text: 'Hear it and see the fingers', mode: 'listen', hands: 'guitar', pass: 0 },
+  { id: 'wait', title: 'Chord by chord', text: 'It waits for every chord', mode: 'wait', hands: 'guitar', pass: 75 },
+  { id: 'time', title: 'Slowly in time', text: 'Now with the beat', mode: 'perform', hands: 'guitar', speed: 0.7, pass: 70 },
+  { id: 'band', title: 'With the band', text: 'Full speed, not alone', mode: 'perform', hands: 'guitar', speed: 1, band: true, pass: 80 },
 ];
 /** And for a tab, note by note. */
 export const TAB_LADDER = [
-  { id: 'listen', title: 'Listen', mode: 'listen', hands: 'both', pass: 0 },
-  { id: 'notes', title: 'Note by note', mode: 'wait', hands: 'both', pass: 80 },
-  { id: 'time', title: 'Slowly in time', mode: 'perform', hands: 'both', speed: 0.7, pass: 70 },
-  { id: 'band', title: 'At full speed', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
+  { id: 'listen', title: 'Listen', text: 'Hear it and see the fingers', mode: 'listen', hands: 'both', pass: 0 },
+  { id: 'notes', title: 'Note by note', text: 'It waits for every note', mode: 'wait', hands: 'both', pass: 80 },
+  { id: 'time', title: 'Slowly in time', text: 'Now with the beat', mode: 'perform', hands: 'both', speed: 0.7, pass: 70 },
+  { id: 'band', title: 'At full speed', text: 'The real thing', mode: 'perform', hands: 'both', speed: 1, band: true, pass: 80 },
 ];
 export const ladderFor = song => (song.tab ? TAB_LADDER.slice(0, song.loose ? 2 : 4) : LADDER.filter(s => s.hands === 'both' || song.parts.some(p => p.role === s.hands)).filter(s => song.parts.some(p => p.role === 'lh') || !['lh', 'both'].includes(s.id)));
 
@@ -144,9 +144,10 @@ export function recordPlay(state, r, now = Date.now()) {
     if (r.score >= 80) { state.sight.good++; if (state.sight.good % 3 === 0) state.sight.level = Math.min(4, state.sight.level + 1); if (state.sight.good >= 10) award(state, 'reader', badges); }
     else if (r.score < 50) state.sight.level = Math.max(1, state.sight.level - 1);
   }
-  if (r.kind === 'sight' || r.kind === 'warmup') { if (r.kind === 'warmup') state.warmups++; delete state.pieces[r.id]; }
+  const drill = ['first', 'sight', 'warmup'].includes(r.kind);
+  if (drill) { if (r.kind === 'warmup') state.warmups++; delete state.pieces[r.id]; }
   const day = log(state, { kind: 'play', seconds: r.seconds, xp, done: 1 }, now);
-  tick(state, r.kind === 'sight' ? 'sight' : r.kind === 'warmup' ? 'warmup' : r.whole ? 'piece' : r.loop ? 'repair' : null, r.id, now);
+  tick(state, drill ? r.kind : r.whole ? r.mode !== 'listen' && 'piece' : r.loop && 'repair', r.id, now);
   return { xp, passed, ahead, improved, previous, badges: [...badges, ...day.badges], goalReached: day.goalReached, streak: day.streak };
 }
 
@@ -154,6 +155,7 @@ export function recordPlay(state, r, now = Date.now()) {
 export function recordChanges(state, { pair, n, seconds = 60 }, now = Date.now()) {
   const id = [...pair].sort().join(' '), previous = state.changes[id] ?? null;
   state.changes[id] = Math.max(previous ?? 0, n);
+  tick(state, 'changes', null, now);
   return { previous, ...log(state, { kind: 'play', seconds, xp: Math.min(40, n), done: n > 3 ? 1 : 0 }, now), xp: Math.min(40, n) };
 }
 
@@ -195,38 +197,71 @@ export function weakSpot(piece, max = 2) {
   return { from, to, e: bad[0].e };
 }
 
-/* --- the plan for today ---------------------------------------------------------------- */
+/* --- what comes next --------------------------------------------------------------------- */
+
+/** Finished exercises of all days: how far somebody has come. */
+export const experience = state => Object.values(state.days).reduce((n, d) => n + (d?.done || 0), 0);
+export const grade = level => (level < 2.5 ? 'Easy' : level < 5.5 ? 'Medium' : 'Hard');
+const isOpen = p => !!p && !(p.steps && p.stage >= p.steps);
+/** The hardest piece somebody can play slowly. */
+const skillOf = (state, list, level = p => p.level, slot = p => p.id) => list.reduce((m, p) => { const s = state.pieces[slot(p)]; return s && s.stage >= Math.max(2, (s.steps || LADDER.length) - 2) ? Math.max(m, level(p)) : m; }, 0);
+
+/** A few songs that fit now: begun ones first, then new ones a little harder than what goes well. `slot`: where the progress is kept, `skip`: a slot to leave out. */
+export function forYou(state, songs, { level = p => p.level, slot = p => p.id, skip = null, n = 4 } = {}) {
+  const of = p => state.pieces[slot(p)], goal = skillOf(state, songs, level, slot) + 0.8, near = p => Math.abs(level(p) - goal), last = (a, b) => of(b).last - of(a).last, list = songs.filter(p => slot(p) !== skip);
+  return [...list.filter(p => isOpen(of(p))).sort(last).slice(0, 2), ...list.filter(p => !of(p)).sort((a, b) => near(a) - near(b)), ...list.filter(p => of(p) && !isOpen(of(p))).sort(last)].slice(0, n);
+}
+/** The same for the voice: what did not go well yet, then something new. */
+export function toSing(state, songs, n = 4) {
+  const { best } = state.voice, easy = (a, b) => a.level - b.level;
+  return [...songs.filter(p => best[p.id] < 85).sort(easy).slice(0, 2), ...songs.filter(p => best[p.id] === undefined).sort(easy), ...songs.filter(p => best[p.id] >= 85)].slice(0, n);
+}
+
+const RIDDLES = { tune: 'Which tune is this?', interval: 'Near or far apart?', chord: 'Bright or dark?' };
+const VOICE = { five: 'Five steps up', hold: 'Long, quiet notes', arp: 'A broken chord', thirds: 'Small jumps' };
+/** The next step of a piece in the plan. */
+function stepOf(state, i, me) {
+  const s = state.pieces[i.id], way = i.tab ? TAB_LADDER : me === 'guitar' ? GUITAR_LADDER : s?.steps < LADDER.length ? LADDER.filter(l => l.id !== 'lh' && l.id !== 'both') : LADDER;
+  return way[Math.min(s?.stage || 0, way.length - 1)];
+}
 
 /**
- * `library`: [{ id, title, level, sf, minor }]. Returns the plan, made once a day and stored in the state.
+ * The plan for the instrument in `settings.me`, made once a day and stored in the state. It begins small and grows with the player.
+ * `library`: what may be chosen, [{ id (where the progress is kept), song, title, level, sf, minor, chords, tab }].
  * Each item: { kind, title, sub, min, go: { view, ... }, done }
  */
 export function todaysPlan(state, library, now = Date.now()) {
-  const key = dayKey(now);
-  if (state.plan?.date === key) return state.plan;
-  const known = library.filter(p => state.pieces[p.id]), n = Math.floor(new Date(key + 'T12:00').getTime() / 864e5);
-  const open = known.filter(p => { const s = state.pieces[p.id]; return !s.steps || s.stage < s.steps; }).sort((a, b) => state.pieces[b.id].last - state.pieces[a.id].last);
-  const skill = known.filter(p => state.pieces[p.id].stage >= 4).reduce((m, p) => Math.max(m, p.level), 0);
-  const fresh = library.filter(p => !state.pieces[p.id]).sort((a, b) => Math.abs(a.level - skill - 0.8) - Math.abs(b.level - skill - 0.8));
-  const piece = open[0] || fresh[0] || library[0];
-  const items = [];
-  items.push({ kind: 'warmup', title: 'Warm-up', min: 2, go: { view: 'play', exercise: ['five', 'scale', 'five', 'arpeggio', 'five', 'cadence'][n % 6], sf: piece.sf || 0, minor: !!piece.minor, variant: n } });
-  for (const p of open.slice(0, 3)) {
-    const weak = weakSpot(state.pieces[p.id]);
-    if (weak) { items.push({ kind: 'repair', title: `Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, sub: p.title, min: 3, id: p.id, go: { view: 'play', id: p.id, loop: [weak.from, weak.to] } }); break; }
+  const key = dayKey(now), me = state.settings.me || 'piano', was = state.plan?.date === key ? state.plan : null;
+  if (was && (was.me || 'piano') === me) { for (const i of was.items) if (i.kind === 'piece' && !(i.done >= 1)) i.sub = stepOf(state, i, me).title; return was; }
+  const n = Math.floor(new Date(key + 'T12:00').getTime() / 864e5), x = experience(state), { voice, ear, pieces } = state, skill = skillOf(state, library), game = ear.played < 10 ? 'tune' : ['tune', 'interval', 'chord'][n % 3];
+  const riddles = { kind: 'ear', title: 'Ear training', sub: RIDDLES[game], min: 2, go: { view: 'listen', game } }, warm = Object.keys(VOICE)[n % 4], items = [];
+  const singing = id => ({ kind: 'sing', id, title: me === 'sing' ? 'Warm-up' : 'Singing', sub: VOICE[warm], min: 3, go: { view: 'sing', warmup: warm } });
+  if (me === 'sing') {
+    const tried = toSing(state, library, 1)[0], fresh = library.filter(p => voice.best[p.id] === undefined).sort((a, b) => a.level - b.level)[0], song = (n % 2 ? tried : fresh) || tried;
+    items.push(voice.low === null ? { kind: 'range', title: 'Find your range', sub: 'One low note, one high note', min: 1, go: { view: 'range' } } : singing('voice-' + warm), { kind: 'sing', id: song.id, title: song.title, sub: 'Sing it', min: 4, go: { view: 'song', id: song.id } }, riddles);
+  } else {
+    const first = !x && !Object.keys(pieces).length, near = forYou(state, library), piece = (first && library.find(p => p.id === 'ode')) || near[0], { id, song = id, title, tab } = piece, item = { kind: 'piece', title, min: 4, id, tab, go: { view: me === 'guitar' ? 'guitar' : 'play', id: song, tab } }, two = near.map(p => (p.chords || '').split(' ').slice(0, 2)).find(c => c.length > 1);
+    item.sub = stepOf(state, item, me).title;
+    if (me === 'guitar') {
+      items.push({ kind: 'tuner', title: 'Tune up', sub: 'Is every string right?', min: 1, go: { view: 'tuner' } });
+      if (!first && two) items.push({ kind: 'changes', title: 'Chord changes', sub: `${two.join(' and ')}, for a minute`, min: 2, go: { view: 'changes', pair: two } });
+    } else if (first) items.push({ kind: 'first', title: 'Your first tune', sub: 'One hand, five keys', min: 1, go: { view: 'play', exercise: 'first' } });
+    else {
+      const drills = ['five', 'scale', 'five', 'arpeggio', 'five', 'cadence'].slice(0, skill < 2 ? 1 : skill < 3 ? 2 : 6), both = Object.values(pieces).some(p => p.kind === 'piece' && p.stage >= 4);
+      items.push({ kind: 'warmup', title: 'Warm-up', sub: 'Loosen your fingers', min: 2, go: { view: 'play', exercise: drills[n % drills.length], sf: piece.sf || 0, minor: !!piece.minor, variant: state.warmups, hands: both ? 'both' : 'rh' } });
+    }
+    for (const p of library.filter(p => isOpen(pieces[p.id]) && (me === 'piano' || p.tab)).sort((a, b) => pieces[b.id].last - pieces[a.id].last).slice(0, 3)) {
+      const weak = weakSpot(pieces[p.id]);
+      if (weak) { items.push({ kind: 'repair', title: `Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, sub: p.title, min: 3, id: p.id, tab: p.tab, go: { view: me === 'guitar' ? 'guitar' : 'play', id: p.song || p.id, tab: p.tab, loop: [weak.from, weak.to] } }); break; }
+    }
+    const extra = [riddles, voice.low !== null && singing(), me === 'piano' && skill >= 1 && x >= 6 && { kind: 'sight', title: 'Sight-reading', sub: 'A tune you have never seen', min: 2, go: { view: 'play', exercise: 'sight' } }].filter(Boolean);
+    items.push(item, ...[0, 1].slice(0, Math.min(extra.length, x < 8 ? 1 : 2)).map(i => extra[(n + i) % extra.length]));
   }
-  const st = state.pieces[piece.id]?.stage || 0, step = LADDER[Math.min(st, LADDER.length - 1)];
-  items.push({ kind: 'piece', title: piece.title, sub: step.title, min: 4, id: piece.id, go: { view: 'play', id: piece.id } });
-  const extra = [
-    { kind: 'sight', title: 'Sight-reading', min: 2, go: { view: 'play', exercise: 'sight' } },
-    { kind: 'ear', title: 'Ear training', min: 2, go: { view: 'listen', game: ['tune', 'interval', 'chord'][n % 3] } },
-    { kind: 'sing', title: 'Singing', min: 3, go: { view: 'sing', warmup: ['five', 'hold', 'arp', 'thirds'][n % 4] } },
-  ];
-  items.push(extra[n % 3], extra[(n + 1) % 3]);
-  return (state.plan = { date: key, items });
+  for (const i of items) { const old = was?.items.find(w => w.kind === i.kind && w.id === i.id); if (old?.done) i.done = old.done; }      // another instrument, the same day
+  return (state.plan = { date: key, me, items });
 }
 /** Mark a plan item as done. Fractions add up, for example five questions. */
-function tick(state, kind, id, now, part = 1) {
+export function tick(state, kind, id = null, now = Date.now(), part = 1) {
   if (state.plan?.date !== dayKey(now)) return;
   const it = state.plan.items.find(x => x.kind === kind && !(x.done >= 1) && (!x.id || !id || x.id === id));
   if (it) it.done = Math.min(1, (it.done || 0) + part + 1e-9);

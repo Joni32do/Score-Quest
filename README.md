@@ -2,11 +2,13 @@
 
 A music tutor that runs in the browser and installs on an iPhone. Plain HTML, CSS and JavaScript: no build step, no server, no account.
 
-- **Today**: a session of about ten minutes, a streak, badges.
+It starts with one question, "What would you like to learn?", and the first lesson. After that it shows one thing at a time and explains itself on the way: each hint comes once, at the spot it is about, and a new part of the app is offered once a day at most. Nothing is locked. What has not come up yet is under "More".
+
+- **Today**: the next step of a plan of about ten minutes. A tap on the flame shows streak, rank and badges.
 - **Play**: sheet music that waits for you, then plays along with a band. Six steps per piece. Input: screen keys, a real piano through the microphone, or a MIDI keyboard (not on iPhone).
 - **Guitar**: the other half of Play. Every chord with its fingers, songs that wait until they hear the right one, a tuner, and a minute of changing between two chords.
 - **Tabs**: 49 pieces for the guitar, from Greensleeves to Lágrima, and the tune of 140 songs, note by note with the fingers on the neck. Paste a tab from anywhere and it can be played the same way. Your own tabs stay on the device.
-- **Songs**: 168 free ones, from first steps to Clair de Lune: classical, folk, oldies, for kids, for Christmas, and 39 of them German. The magnifying glass finds a title or a composer.
+- **Songs**: 168 free ones, from first steps to Clair de Lune: classical, folk, oldies, for kids, for Christmas, and 39 of them German. The search finds a title or a composer.
 - **Listen**: open a MIDI file and see its key, chords, form and, for about 200 known tunes, its name. Hum to find a tune, name chords live, train your ear.
 - **Sing**: find your range, then sing with live pitch feedback and a score. Also along with a YouTube video, or with your own guitar: the chords come by above the notes, with a capo where it makes them easy.
 - **Quest**: the original note-reading game, in `quest/`.
@@ -27,7 +29,7 @@ After the first start it also works offline. 24 songs are built in; the other 14
     npm test
 
 Opened as a file, `index.html` leads to the reading game, because browsers load modules only from a server.
-New files belong in the list in `sw.js`; a test checks that. `sw.js` keeps whole copies of the app, so old and new files never mix.
+What a new player sees at first and what comes later is decided in `js/core/guide.js`. New files belong in the list in `sw.js`; a test checks that. `sw.js` keeps whole copies of the app, so old and new files never mix.
 
 `songs/` and `js/data/songs.js` are written by `tools/build_songs.mjs`. It holds the list of songs, the corrections and the address of the sources; the notation is explained in `js/core/song.js`. A new song must be free in Europe and in the USA: all its writers have been dead for 70 years, and it came out before 1931.
 

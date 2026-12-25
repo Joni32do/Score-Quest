@@ -141,7 +141,7 @@ test('the ladder advances and weak bars come back', () => {
   const better = run('rh', 95, [{ i: 4, n: 4, miss: 0 }]);
   assert.ok(better.passed && better.improved && better.xp > 20);
   assert.equal(state.pieces.ode.stage, 2);
-  assert.ok(C.todaysPlan(new Store(fakeStorage()).state, lib, noon).items.length >= 4, 'a first day has a plan too');
+  assert.ok(C.todaysPlan(new Store(fakeStorage()).state, lib, noon).items.length >= 3, 'a first day has a plan too');
 });
 
 test('backup and restore', () => {

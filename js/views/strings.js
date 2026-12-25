@@ -1,15 +1,16 @@
 /* For the guitar: the sound of a chord, the tuner, and changing between two chords against the clock. */
 
-import { h, put, clear, icon, iconButton, button, ring, toast, refill } from '../ui/dom.js';
+import { h, put, clear, iconButton, button, ring, toast, refill } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
 import { Neck, mini } from '../ui/frets.js';
 import { showResult } from '../ui/result.js';
+import { tip } from '../ui/cards.js';
 import { engine, mic, store, openStage, closeStage, awake } from '../app.js';
 import { VoiceIn } from '../audio/voice-in.js';
 import { ChordCheck } from '../core/chordear.js';
 import { hold, strings, soundsOf, TUNING } from '../core/guitar.js';
 import { chordOf } from '../core/tab.js';
-import { recordChanges } from '../core/coach.js';
+import { recordChanges, tick } from '../core/coach.js';
 import { clamp } from '../core/theory.js';
 
 /** One strum, to hear what a chord sounds like. */
@@ -27,9 +28,11 @@ function screen(title, body, stop, pause) {
 /* --- tuner ------------------------------------------------------------------------------------------- */
 
 const NAMES = [...'EADGBE'], NEAR = 5;                                       // cents that nobody hears
-export function openTuner(then = null) {
+/** `then` runs when it is closed. `next` { label, run }: what comes after it in the plan of the day. */
+export function openTuner({ then = null, next = null } = {}) {
   const voice = new VoiceIn(), letter = h('div', { class: 'chord-now' }), needle = h('i'), word = h('p', { class: 'comment', 'aria-live': 'polite' }), meter = h('div', { class: 'cents', 'aria-hidden': 'true' }, needle);
-  const pegs = NAMES.map((n, i) => h('button', { type: 'button', class: 'peg', 'aria-label': `String ${6 - i}, ${n}`, onclick: () => choose(i) }, n)), main = button('Start', () => start(), { cls: 'primary big', ico: 'sing' });
+  const pegs = NAMES.map((n, i) => h('button', { type: 'button', class: 'peg', 'aria-label': `String ${6 - i}, ${n}`, onclick: () => choose(i) }, n)), main = button('Start', () => start(), { cls: 'primary big', ico: 'sing' }), good = new Set();
+  const count = all => { if (all || good.size) { tick(store.state, 'tuner'); store.save(); } }, on = next && button(next.label, () => { count(true); next.run(); }, { cls: 'big' });
   let raf = 0, only = null, last = [], deaf = 0, steady = 0, seen = -9, busy = false;
   const show = (string, cents) => {
     const on = string !== null, fine = on && Math.abs(cents) <= NEAR;
@@ -58,7 +61,7 @@ export function openTuner(then = null) {
       const cents = last.map(x => x.c).sort((a, b) => a - b)[last.length >> 1];
       show(i, cents);
       steady = Math.abs(cents) <= NEAR ? steady + 1 : 0;
-      if (steady > 20) pegs[i].classList.add('done'); else if (Math.abs(cents) > 12) pegs[i].classList.remove('done');
+      if (steady === 21) { pegs[i].classList.add('done'); good.add(i); if (good.size === 6) { word.textContent = 'All in tune'; on?.classList.add('primary'); } } else if (Math.abs(cents) > 12) pegs[i].classList.remove('done');
     }
   }
   const stop = () => { cancelAnimationFrame(raf); raf = 0; voice.close(); awake(false); main.hidden = false; last = []; show(null); };
@@ -67,16 +70,16 @@ export function openTuner(then = null) {
     busy = true;
     try { if (await voice.open(() => { stop(); toast('The microphone was switched off.'); })) { awake(true); main.hidden = true; look(); show(null); } } catch (e) { toast(e.message, 6000); } finally { busy = false; }
   }
-  screen('Tuner', h('div', { class: 'stage-body tuner' }, letter, meter, word, h('div', { class: 'pegs' }, pegs), main), () => { stop(); if (then) setTimeout(then); }, stop);
-  show(null); start();
+  screen('Tuner', h('div', { class: 'stage-body tuner' }, letter, meter, word, h('div', { class: 'pegs' }, pegs), main, on), () => { stop(); count(); if (then) setTimeout(then); }, stop);
+  show(null); start(); tip('pegs', () => pegs[0].parentElement.getBoundingClientRect(), 'Tap a letter to hear how the string should sound', { wait: 2500 });
 }
 
 /* --- changes ---------------------------------------------------------------------------------------- */
 
 const EASY = ['Em', 'E', 'Am', 'A', 'Dm', 'D', 'G', 'C', 'F', 'B7', 'E7', 'A7', 'D7', 'G7'], MINUTE = 60;
-const shapeOf = name => { const c = chordOf(name); return { ...c, name, hold: hold(c) }; };
+export const shapeOf = name => { const c = chordOf(name); return { ...c, name, hold: hold(c) }; };
 /** `two`: the shapes to begin with, for example the hardest change of a song. */
-export function openChanges(two = null) {
+export function openChanges(two = null, on = null) {
   const best = names => store.state.changes[[...names].sort().join(' ')];
   let pair = two || (store.settings.pair || ['Em', 'G']).map(shapeOf), state = 'idle', at = 0, n = 0, t0 = 0, raf = 0, last = -1, check = null, picked = [];
   const neck = new Neck(() => { if (state === 'idle') hear(pair[at]); }), name = h('div', { class: 'chord-name' }), after = h('div', { class: 'after' }), number = h('div'), chips = h('div', { class: 'chips pick' }), main = button('Start', () => (state === 'idle' ? start() : stop()), { cls: 'primary wide big', ico: 'start' }), text = h('p', { class: 'comment', 'aria-live': 'polite' });
@@ -126,9 +129,9 @@ export function openChanges(two = null) {
   function done() {
     const r = recordChanges(store.state, { pair: pair.map(c => c.name), n }), better = r.previous !== null && n > r.previous;
     store.save(); halt();
-    showResult({ title: `${n} ${n === 1 ? 'change' : 'changes'}`, text: better ? `${n - r.previous} more than ever before.` : r.previous ? `Best: ${Math.max(n, r.previous)}` : null, reward: r, actions: [['Again', () => { stop(); start(); }, 'primary'], ['Close', () => closeStage()]], onclose: stop });
+    showResult({ title: `${n} ${n === 1 ? 'change' : 'changes'}`, text: better ? `${n - r.previous} more than ever before.` : r.previous ? `Best: ${Math.max(n, r.previous)}` : null, reward: r, actions: [...(on ? [[on.label, () => on.run()]] : []), ['Again', () => { stop(); start(); }], ['Close', () => closeStage()]], onclose: stop });
     at = 0; t0 = 0; n = 0; paint();
   }
-  screen('Changes', h('div', { class: 'stage-body changes' }, h('div', { class: 'fret-box' }, neck.el, h('div', { class: 'side' }, name, neck.hand, after)), h('div', { class: 'tally' }, number, text), main, chips), halt, () => { if (state !== 'idle') stop(); });
+  screen('Chord changes', h('div', { class: 'stage-body changes' }, h('div', { class: 'fret-box' }, neck.el, h('div', { class: 'side' }, name, neck.hand, after)), h('div', { class: 'tally' }, number, text), main, chips), halt, () => { if (state !== 'idle') stop(); });
   paint();
 }

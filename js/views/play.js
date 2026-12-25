@@ -1,38 +1,49 @@
 /* Play: piano or guitar. For the piano: the library, own files, exercises, and the page of a piece with its ladder. */
 
-import { h, put, clear, icon, iconButton, button, toast, ask, segmented, modal, refill } from '../ui/dom.js';
+import { h, put, iconButton, button, toast, ask, segmented, modal, refill } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
-import { shelf } from '../ui/shelf.js';
+import { shelf, ALL } from '../ui/shelf.js';
+import { hero, tool, songRow, ladder, finished } from '../ui/cards.js';
 import { app, store, openSong, pickMidi, openStage, closeStage, analysisOf, removeFile, renameFile, recognise } from '../app.js';
 import { Files } from '../core/store.js';
-import { ladderFor, bestOf, weakSpot, LADDER } from '../core/coach.js';
+import { known } from '../core/guide.js';
+import { ladderFor, weakSpot, forYou, grade } from '../core/coach.js';
 import { fiveFinger, scale, arpeggio, cadence, sightReading } from '../data/exercises.js';
 import { keyName } from '../core/theory.js';
 import { Practice } from './practice.js';
-import { songbook } from './songbook.js';
+import { songbook, guitarSongs } from './songbook.js';
 import { head } from './settings.js';
 
-export const finished = p => !!p?.steps && p.stage >= p.steps;
-export const stepDots = (id, n = LADDER.length) => { const p = store.state.pieces[id]; return p?.stage ? h('span', { class: 'steps', 'aria-label': `${p.stage} of ${p.steps || n} steps` }, [...Array(p.steps || n).keys()].map(i => h('i', { class: i < p.stage ? 'on' : '' }))) : null; };
-/** A square button with a picture and a word or two. */
-export const tile = (ico, title, onclick) => h('button', { type: 'button', class: 'tile', onclick }, icon(ico, 28), h('b', null, title));
-
-export function playView(root, { on } = {}) {
+/** `all`: 'piano' or 'guitar' for the page with all songs. */
+export function playView(root, { on, all } = {}) {
   if (on) store.set('on', on);
-  const box = h('div', { class: 'page' }), draw = () => { clear(box); (store.settings.on === 'guitar' ? songbook : pianoSide)(box); };
-  put(root, head('Play'), segmented([['piano', 'Piano'], ['guitar', 'Guitar']], store.settings.on, v => { store.set('on', v); draw(); }, 'Instrument'), box);
-  draw();
+  if (all) return put(root, head('All songs', () => app.go('play', { all: '' })), all === 'guitar' ? guitarSongs() : shelf('play', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas', 'german'], p => songRow(p, () => openPiece(p.id))));
+  const guitar = store.settings.on === 'guitar', both = known(store.state, 'piano') && known(store.state, 'guitar');
+  put(root, head(both ? 'Play' : guitar ? 'Guitar' : 'Piano'), both && segmented([['piano', 'Piano'], ['guitar', 'Guitar']], store.settings.on, v => app.go('play', { on: v }), 'Instrument'));
+  (guitar ? songbook : pianoSide)(root);
 }
 function pianoSide(root) {
-  const { pieces } = store.state, own = h('section', { hidden: true });
-  const row = (id, title, sub, mark) => h('button', { type: 'button', class: 'item', onclick: () => openPiece(id) }, h('span', { class: 'badge-ico' + (finished(pieces[id]) ? ' done' : '') }, mark), h('span', { class: 't' }, h('b', null, title), sub && h('small', null, sub)), stepDots(id) || icon('next', 20));
-  const [last] = Object.entries(pieces).filter(([, p]) => p.kind === 'piece' && !finished(p)).sort((a, b) => b[1].last - a[1].last);
+  const { state } = store, { pieces } = state, [last] = Object.entries(pieces).filter(([, p]) => p.kind === 'piece' && !finished(p)).sort((a, b) => b[1].last - a[1].last), songs = ALL.filter(p => p.group !== 'tabs'), list = forYou(state, songs, { skip: last?.[0], n: last ? 3 : 4 });
   put(root,
-    last && h('button', { type: 'button', class: 'card go', onclick: async () => { const s = await openSong(last[0]); if (s) goOn(s); } }, h('span', { class: 'main-btn' }, icon('start', 26)), h('span', { class: 't' }, h('small', null, 'Continue'), h('b', null, last[1].title)), stepDots(last[0])),
-    h('div', { class: 'tiles' }, tile('book', 'Sight-read', () => sight()), tile('hum', 'Warm-up', chooseWarmup), tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) openPiece(s.id); })),
-    own,
-    shelf('play', 'Songs', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas', 'german'], p => row(p.id, p.title, p.composer, p.level)));
-  Files.all('midi').then(list => { if (!list.length || !root.isConnected) return; own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title, null, f.level || '♪')))); });
+    last ? goingOn(last[1], 'play', async () => { const s = await openSong(last[0]); if (s) goOn(s); }) : hero({ ico: 'play', title: list[0].title, text: 'A good one to begin with', run: () => openPiece(list[0].id) }),
+    songsForYou(list.slice(last ? 0 : 1).map(p => songRow(p, () => openPiece(p.id))), () => app.go('play', { all: 'piano' })),
+    ownFiles('midi', 'Your music', f => songRow({ id: f.id, title: f.title, composer: null }, () => openPiece(f.id))),
+    h('section', null, h('h2', null, 'Practise'), h('div', { class: 'list' },
+      tool('hum', 'Warm-up', 'Loosen your fingers', chooseWarmup), tool('book', 'Sight-reading', 'A tune you have never seen', () => sight()), tool('upload', 'Your own music', 'Open a MIDI file', async () => { const s = await pickMidi(); if (s) openPiece(s.id); }))));
+}
+/** The piece somebody is in the middle of. */
+export const goingOn = (p, ico, run) => hero({ ico, title: p.title, text: `Step ${p.stage + 1} of ${p.steps}`, run, label: 'Go on' });
+/** A few songs that fit now, and the way to all the others. */
+export const songsForYou = (rows, all) => h('section', null, h('h2', null, 'Songs for you'), h('div', { class: 'list' }, rows), button('All songs', all, { cls: 'wide', ico: 'look' }));
+/** Files from the user: the newest ones, the others on request. The section shows up as soon as there are any. */
+export function ownFiles(kind, title, row, some = 3) {
+  const box = h('section', { hidden: true });
+  Files.all(kind).then(list => {
+    if (!list.length || !box.isConnected) return;
+    const rows = h('div', { class: 'list' }, list.slice(0, some).map(row)), more = list.length > some && button(`Show all ${list.length}`, () => { more.remove(); put(rows, list.slice(some).map(row)); }, { cls: 'quiet wide' });
+    box.hidden = false; put(box, h('h2', null, title), rows, more);
+  });
+  return box;
 }
 /** Straight into the next step of a piece. */
 export function goOn(song, next = null) { const steps = ladderFor(song); new Practice(song, { step: steps[Math.min(store.state.pieces[song.id]?.stage || 0, steps.length - 1)].id, next }); }
@@ -43,15 +54,14 @@ export async function openPiece(id, next = null) {
   if (!song) return;
   analysisOf(song);
   const body = h('div', { class: 'stage-body' }), page = h('div', { class: 'stage', 'data-tone': 'play', role: 'dialog', 'aria-label': song.title }, h('header', { class: 'stage-bar' }, iconButton('back', 'Back', () => closeStage()), h('div', { class: 't' }), themeButton()), body);
-  const p = store.state.pieces[id] || { stage: 0, best: {} }, steps = ladderFor(song), at = Math.min(p.stage, steps.length - 1), done = p.stage >= steps.length, weak = weakSpot(p), found = song.source === 'midi' ? recognise(song) : null;
-  const go = o => new Practice(song, { ...o, next }), leave = view => () => { closeStage(true); app.go(view, { song: id }); };
+  const p = store.state.pieces[id] || { stage: 0, best: {} }, steps = ladderFor(song), done = p.stage >= steps.length, weak = weakSpot(p), found = song.source === 'midi' ? recognise(song) : null;
+  const go = o => new Practice(song, { ...o, next }), leave = view => () => { closeStage(true); app.go(view, { song: id }); }, met = view => known(store.state, view);
   put(body,
-    h('h1', null, song.title), h('p', { class: 'by' }, [song.composer || (found && (found.title === song.title ? found.composer : `${found.title}, ${found.composer}`)), `Level\u00a0${song.level}`].filter(Boolean).join(' · ')),
-    h('div', { class: 'stack' },
-      button(done ? 'Play' : `${p.stage ? 'Continue' : 'Start'}: ${steps[at].title}`, () => go({ step: steps[at].id }), { cls: 'primary wide big', ico: 'start' }),
-      weak && button(`Fix bar${weak.to > weak.from ? `s ${weak.from}–${weak.to}` : ' ' + weak.from}`, () => go({ loop: barsAt(song, weak.from, weak.to), drill: true, mode: 'wait' }), { cls: 'wide', ico: 'target' })),
-    h('div', { class: 'list ladder' }, steps.map((s, i) => h('button', { type: 'button', class: 'item' + (i === at && !done ? ' cur' : ''), onclick: () => go({ step: s.id }) }, h('span', { class: 'badge-ico' + (i < p.stage ? ' done' : '') }, i < p.stage ? icon('check', 22) : i + 1), h('span', { class: 't' }, h('b', null, s.title)), bestOf(p, s) !== null && h('span', { class: 'pill' }, bestOf(p, s) + '%')))),
-    h('div', { class: 'row stack' }, button('Explore', leave('listen'), { cls: 'grow', ico: 'listen' }), button('Sing it', leave('sing'), { cls: 'grow', ico: 'sing' })),
+    h('h1', null, song.title), h('p', { class: 'by' }, [song.composer || (found && (found.title === song.title ? found.composer : `${found.title}, ${found.composer}`)), grade(song.level)].filter(Boolean).join(' · ')),
+    done && button('Play', () => go({ step: steps.at(-1).id }), { cls: 'primary wide big', ico: 'start' }),
+    ladder(steps, p, step => go({ step })),
+    weak && button(`Fix bar${weak.to > weak.from ? `s ${weak.from}–${weak.to}` : ' ' + weak.from}`, () => go({ loop: barsAt(song, weak.from, weak.to), drill: true, mode: 'wait' }), { cls: 'wide', ico: 'target' }),
+    (met('listen') || met('sing')) && h('div', { class: 'row stack' }, met('listen') && button('Look inside', leave('listen'), { cls: 'grow', ico: 'listen' }), met('sing') && button('Sing it', leave('sing'), { cls: 'grow', ico: 'sing' })),
     song.source === 'midi' && h('div', { class: 'row' }, button('Rename', () => rename(song, () => openPiece(id, next)), { cls: 'quiet' }), button('Delete', () => erase(song), { cls: 'quiet danger', ico: 'trash' })));
   openStage(page);
 }

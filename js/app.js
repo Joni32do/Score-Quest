@@ -4,6 +4,7 @@ import { Engine, Transport } from './audio/engine.js';
 import { Mic } from './audio/mic.js';
 import { Input } from './audio/input.js';
 import { Store, Files, Songs } from './core/store.js';
+import * as guide from './core/guide.js';
 import { recordBadge } from './core/coach.js';
 import { analyse } from './core/analysis.js';
 import { songFromMidi, melodyPart } from './core/midi.js';
@@ -13,7 +14,7 @@ import { part, different, levelOf } from './core/guitar.js';
 import { fromTabs, tabLevel, slot as tabSlot } from './core/pluck.js';
 import { buildIndex, identifySong } from './core/identify.js';
 import { LIBRARY, getPiece } from './data/library.js';
-import { SONGS, TABS } from './data/songs.js';
+import { SONGS, TABS, GUITAR } from './data/songs.js';
 import { THEMES } from './data/themes.js';
 import { h, icon, button, modal, toast, confetti } from './ui/dom.js';
 
@@ -104,8 +105,19 @@ export function pickMidi() {
     document.body.append(el); el.click();
   });
 }
-/** What the coach may choose from: the built-in pieces, and songs from the list once they are started. */
-export const catalogue = () => [...LIBRARY.map(d => { const k = Array.isArray(d.key) ? d.key[0] : d.key; return { id: d.id, title: d.title, level: d.level, sf: k.sf, minor: !!k.minor }; }), ...SONGS.filter(s => store.state.pieces[s.id])];
+/** What the coach may choose from for the instrument of the user: the built-in pieces, and songs from the list once they are started. */
+export function catalogue(me = store.settings.me) {
+  const { pieces } = store.state;
+  if (me === 'sing') return LIBRARY.filter(p => p.lyrics || p.sing);
+  if (me !== 'guitar') return [...LIBRARY.map(d => { const k = Array.isArray(d.key) ? d.key[0] : d.key; return { id: d.id, title: d.title, level: d.level, sf: k.sf, minor: !!k.minor }; }), ...SONGS.filter(s => pieces[s.id])];
+  const of = (id, song, title, tab) => { const [level, chords] = GUITAR[song] || [TABS.find(t => t.id === song)?.level || 3]; return { id, song, title, tab, chords, level: tab && GUITAR[song] ? 2 : level }; };
+  const begun = Object.entries(pieces).filter(([, p]) => p.kind === 'guitar' || p.kind === 'tab').map(([id, p]) => of(id, id.replace(/^(gtr|tab):/, ''), p.title, p.kind === 'tab'));
+  return [...begun, ...LIBRARY.filter(p => GUITAR[p.id] && !pieces['gtr:' + p.id]).map(p => of('gtr:' + p.id, p.id, p.title))];
+}
+/** Somebody opens a part of the app: from now on it has its place in the bar below. */
+export function meet(id) { if (guide.meet(store.state, id)) store.save(); }
+/** What the user wants to learn: 'piano', 'guitar' or 'sing'. */
+export function learn(me) { Object.assign(store.settings, me === 'sing' ? { me } : { me, on: me }); guide.meet(store.state, me); store.save(); }
 
 let index = null;
 export const tuneIndex = () => (index ||= buildIndex([...THEMES.map(t => [...t, SONGS.find(s => t[0].includes(s.title))?.id]), ...LIBRARY.map(d => [d.title, d.composer, skyline(getPiece(d.id).parts[0].notes).slice(0, 30), 'library', d.id]), ...SONGS.filter(s => s.tune).map(s => [s.title, s.composer, s.tune, 'song', s.id])]));
@@ -129,7 +141,7 @@ export function openStage(el, close, hide) {
 export function closeStage(silent = false) {
   if (!stage) return;
   const s = stage;
-  stage = null;
+  stage = null; document.querySelector('.bubble')?.remove();
   try { s.close?.(); } finally { s.el.remove(); document.querySelector('#app').inert = false; }
   if (!silent) { s.was?.focus?.({ preventScroll: true }); app.refresh(); }
 }
@@ -145,7 +157,7 @@ export function askHeadphones() {
   if (knowsHeadphones()) return Promise.resolve(true);
   return new Promise(done => {
     const pick = v => () => { engine.start(); store.set('headphones', v); m.close(); };
-    const m = modal(h('div', { class: 'ask center' }, icon('phones', 52), h('div', { class: 'row' }, button('No', pick(false), { cls: 'grow' }), button('Yes', pick(true), { cls: 'primary grow' }))), { title: 'Are you wearing headphones?', onclose: () => done(knowsHeadphones()) });
+    const m = modal(h('div', { class: 'ask center' }, icon('phones', 52), h('p', null, 'With them, the app hears only you.'), h('div', { class: 'row' }, button('No', pick(false), { cls: 'grow' }), button('Yes', pick(true), { cls: 'primary grow' }))), { title: 'Are you wearing headphones?', onclose: () => done(knowsHeadphones()) });
   });
 }
 

@@ -5,6 +5,7 @@ import { themeButton } from '../ui/theme.js';
 import { Neck, mini } from '../ui/frets.js';
 import { Words } from '../ui/words.js';
 import { showResult } from '../ui/result.js';
+import { tip } from '../ui/cards.js';
 import { engine, transport, mic, store, analysisOf, melodyOf, openStage, closeStage, awake, askHeadphones, knowsHeadphones } from '../app.js';
 import { part, easy, strum, strings, soundsOf, keyBelow } from '../core/guitar.js';
 import { wordLines, barRows, chordAt, ChordRun, hardest } from '../core/chart.js';
@@ -31,7 +32,7 @@ export class Guitar {
     this.opt = { metronome: store.settings.metronome, tune: true }; this.#apply(GUITAR_LADDER.find(s => s.id === step));
     this.state = 'idle'; this.run = null; this.seconds = 0;
     this.#build(); this.#arrange(); this.reset(0);
-    if (this.opt.mode !== 'perform') this.start();
+    if (this.opt.mode !== 'perform') this.start(); else tip('ready', this.main, 'Guitar ready? Tap here. It counts you in.');
   }
 
   /* --- screen ------------------------------------------------------------------------------- */
@@ -43,9 +44,9 @@ export class Guitar {
     this.words = new Words(beat => this.#jump(beat));
     this.name = h('div', { class: 'chord-name' }); this.after = h('button', { type: 'button', class: 'after' });
     this.main = h('button', { type: 'button', class: 'main-btn', onclick: () => this.toggle() });
-    this.skipBtn = iconButton('skip', 'Next chord', () => this.#got(true));
+    this.gear = iconButton('gear', 'Options', () => this.options()); this.skipBtn = iconButton('skip', 'Next chord', () => this.#got(true));
     this.stage = h('div', { class: 'stage guitar', 'data-tone': 'play', role: 'dialog', 'aria-label': song.title },
-      h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, song.title), this.sub), iconButton('gear', 'Options', () => this.options())),
+      h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, song.title), this.sub), this.gear),
       h('div', { class: 'progress' }, this.prog),
       h('div', { class: 'fret-box' }, this.neck.el, h('div', { class: 'side' }, this.name, this.neck.hand, this.after)),
       h('div', { class: 'words-box' }, this.words.el, this.count),
@@ -86,7 +87,7 @@ export class Guitar {
     const { mode, speed } = this.opt, run = this.running;
     this.sub.textContent = [HOW[mode], this.capo && `Capo ${this.capo}`, speed !== 1 && !(this.free && mode === 'wait') && Math.round(speed * 100) + '%'].filter(Boolean).join(' · ');
     put(clear(this.main), icon(run ? 'pause' : 'start', 26)); this.main.setAttribute('aria-label', run ? 'Stop' : 'Start'); this.main.classList.toggle('run', run);
-    this.skipBtn.hidden = !(mode === 'wait' && this.state === 'run');
+    this.skipBtn.hidden = !(mode === 'wait' && this.state === 'run'); this.skipBtn.classList.add('ghost');
   }
   /** Fingers, name and words for a beat. */
   #show(beat, jump = false) {
@@ -158,6 +159,7 @@ export class Guitar {
     }
     if (this.run && (this.free && this.run.wait || this.run.limit <= this.at + 1e-3)) this.#hold(); else this.#go(this.at, opt.mode === 'listen' || on ? null : countIn(song, this.at));
     this.#paint(); this.raf = requestAnimationFrame(this.frame);
+    this.hinted?.(); this.hinted = opt.mode === 'listen' ? tip('fingers', this.neck.el, 'The number is the finger: 1 is your index finger') : opt.mode === 'wait' ? (hears ? tip('strum', this.neck.el, 'Hold this and strum. The app listens and waits.') : tip('neck', this.neck.el, 'Played it? Tap the neck to go on')) : null;
   }
   /** The music from here to where it may go. */
   #go(from, ticks = null) {
@@ -171,6 +173,7 @@ export class Guitar {
     const { next } = this.run, { name } = this.shapes[next.i];
     if (this.free) this.at = next.beat;
     this.holding = true; this.since = engine.now; this.stage.classList.add('waits'); this.#show(next.beat);
+    this.stood = engine.now; this.skipBtn.classList.add('ghost');
     this.#tell(h('span', null, this.hears ? 'Play ' : 'Got it? Tap the neck: ', h('b', null, name)));
   }
   frame = () => {
@@ -181,8 +184,8 @@ export class Guitar {
     if (this.count.textContent !== (n ? String(n) : '')) this.count.textContent = n || '';
     if (this.hears) this.#listen();
     if (this.state !== 'run') return;
-    if (!this.holding) this.#show(this.beat);
-    else if (this.hears && this.since && engine.now - this.since > 14) { this.since = 0; this.#tell(h('button', { type: 'button', class: 'chip small', onclick: () => openTuner(() => new Guitar(song, { step: this.rung?.id, next: this.next })) }, icon('tune', 18), 'Is it in tune?')); }
+    if (!this.holding) this.#show(this.beat); else if (engine.now - this.stood > 5) this.skipBtn.classList.remove('ghost');       // offered to those who are stuck
+    if (this.holding && this.hears && this.since && engine.now - this.since > 14) { this.since = 0; this.#tell(h('button', { type: 'button', class: 'chip small', onclick: () => openTuner({ then: () => new Guitar(song, { step: this.rung?.id, next: this.next }) }) }, icon('tune', 18), 'Is it in tune?')); }
     this.prog.style.width = 100 * this.beat / this.song.end + '%';
   };
   /** About 30 looks a second at what the microphone hears. */
@@ -205,7 +208,7 @@ export class Guitar {
     const { run, holding, fresh } = this, e = run?.next;
     if (this.state !== 'run' || !e) return;
     if (tapped && this.hears) run.skip(); else run.heard(this.time(), holding && !fresh && !this.free);        // the first one after a start cannot be late
-    this.fresh = false; this.due = null; this.#clock(true);
+    this.fresh = false; this.due = null; this.#clock(true); this.skipBtn.classList.add('ghost'); this.hinted?.();
     this.words.mark(e.i, e.state === 'skip' ? 'miss' : e.state);
     if (e.state !== 'skip') { this.name.classList.remove('good'); void this.name.offsetWidth; this.name.classList.add('good'); for (const s of strings(this.shapes[e.i].hold)) this.neck.shake(s); }
     if (!run.wait) return;
@@ -245,13 +248,13 @@ export class Guitar {
     this.#halt(); this.state = 'idle'; this.run = null; this.#paint(); this.#tell(''); this.prog.style.width = '100%';
     if (!this.stage.isConnected) return;
     const next = got.passed && got.rung ? GUITAR_LADDER[GUITAR_LADDER.indexOf(got.rung) + 1] : null, step = s => () => { this.#apply(s); this.reset(0); if (s.mode !== 'perform') this.start(); }, actions = [];
+    if (next && (opt.mode === 'listen' || !this.next)) actions.push([`Next: ${next.title}`, step(next)]);
     if (this.next) actions.push([this.next.label, () => this.next.run()]);
-    if (next) actions.push([this.next ? next.title : `Next: ${next.title}`, step(next)]);
-    if (pair && r.score < 90) { const two = pair.map(i => shapes[i]); actions.push([`Train ${two.map(c => c.name).join(' – ')}`, () => openChanges(two)]); }
+    if (pair && r.score < 90 && !this.next) { const two = pair.map(i => shapes[i]); actions.push([`Train ${two.map(c => c.name).join(' – ')}`, () => openChanges(two)]); }
     actions.push(['Again', step(opt)], ['Close', () => closeStage()]);
-    if (!actions.some(a => a[2])) actions[0][2] = 'primary';
+    actions[0][2] = 'primary';
     showResult({
-      score: r.score, reward: got, actions, stats: !hears ? [] : [[r.notes, r.notes === 1 ? 'chord' : 'chords'], run.wait ? !this.free && [r.hit, 'without a stop'] : r.late > 0 && [r.late, 'late'], r.missed > 0 && [r.missed, run.wait ? 'skipped' : 'missed']].filter(Boolean),
+      score: r.score, reward: got, actions, stats: !hears || run.wait ? [] : [r.late > 0 && [r.late, 'late'], r.missed > 0 && [r.missed, 'missed']].filter(Boolean),
       title: opt.mode === 'listen' ? 'Now you know it' : r.score === null ? 'Well played' : got.passed && got.ahead ? `${got.rung.title}: done` : r.score >= 90 ? 'Beautiful' : r.score >= 75 ? 'Well played' : r.score >= 50 ? 'Getting there' : 'A start',
       text: r.score === null ? null : r.clean ? (run.wait ? 'Every single chord.' : 'Every chord in time.') : got.previous !== null && r.score >= got.previous + 5 ? `${r.score - got.previous} points better than before.` : pair ? `Hardest change: ${shapes[pair[0]].name} to ${shapes[pair[1]].name}.` : null,
       onclose: () => this.reset(0),
@@ -263,21 +266,25 @@ export class Guitar {
   options() {
     if (this.running) this.pause();
     const { opt, song, free } = this, s = store.settings, box = h('div', { class: 'ask options' }), k = song.keys[0], percent = () => Math.round(opt.speed * 100) + '%', say = h('b', null, percent());
+    const open = {};
     let anew = false;                                                        // other chords or another way of playing: a run cannot simply go on
     const again = fn => v => { this.#saveUnfinished(); anew = true; fn(v); draw(); }, setting = name => v => { store.set(name, v); draw(); };
     const mine = change => { store.state.guitar[song.id] = { ...store.state.guitar[song.id], ...change }; store.save(); this.#arrange(); }, key = n => again(() => mine({ down: mod(this.down - n + 6, 12) - 6, capo: this.capo }));
+    const fold = (id, name, ...kids) => h('details', { class: 'more', open: open[id], ontoggle: e => { open[id] = e.target.open; } }, h('summary', null, name), ...kids);
+    const band = () => !(free && opt.mode === 'wait') && toggle('Band', opt.band, v => { opt.band = v; }), ticks = () => !(free && opt.mode !== 'listen') && toggle('Metronome', opt.metronome, v => { opt.metronome = v; store.set('metronome', v); });
     const draw = () => refill(box,
       segmented([['listen', 'Listen'], ['wait', 'Wait for me'], ['perform', 'In time']], opt.mode, again(v => { opt.mode = v; }), 'Mode'),
-      label('Key', free ? null : keyName(keyBelow(k.sf, k.minor, this.down), k.minor)), h('div', { class: 'row' }, button('Lower', key(-1), { cls: 'grow' }), button(free ? 'As written' : 'Easiest', again(() => mine({ down: null, capo: null })), { cls: 'grow' }), button('Higher', key(1), { cls: 'grow' })),
-      label('Capo'), segmented([0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'No']), this.capo, again(capo => mine({ capo, down: this.down })), 'Capo'),
       !(free && opt.mode === 'wait') && h('div', null, h('div', { class: 'label' }, 'Speed', say), h('input', { type: 'range', min: 40, max: 120, step: 5, value: String(opt.speed * 100), 'aria-label': 'Speed', oninput: e => { opt.speed = e.target.value / 100; say.textContent = percent(); anew = true; } })),
-      h('div', null,
-        toggle('Easy chords', !(store.state.guitar[song.id]?.all ?? free), again(v => mine({ all: !v, down: null }))),
+      opt.mode === 'perform' && h('div', null, band(), ticks()),
+      fold('key', 'Key and capo',
+        h('div', null, toggle('Easy chords', !(store.state.guitar[song.id]?.all ?? free), again(v => mine({ all: !v, down: null })))),
+        label('Key', free ? null : keyName(keyBelow(k.sf, k.minor, this.down), k.minor)), h('div', { class: 'row' }, button('Lower', key(-1), { cls: 'grow' }), button(free ? 'As written' : 'Easiest', again(() => mine({ down: null, capo: null })), { cls: 'grow' }), button('Higher', key(1), { cls: 'grow' })),
+        label('Capo'), segmented([0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'No']), this.capo, again(capo => mine({ capo, down: this.down })), 'Capo')),
+      fold('more', 'More', h('div', null,
         opt.mode !== 'listen' && toggle('Hear my guitar', s.hear, again(v => store.set('hear', v))),
         opt.mode !== 'listen' && s.hear && toggle('Headphones', s.headphones, setting('headphones')),
         !free && toggle('Tune', opt.tune, v => { opt.tune = v; }),
-        !(free && opt.mode === 'wait') && toggle('Band', opt.band, v => { opt.band = v; }),
-        !(free && opt.mode !== 'listen') && toggle('Metronome', opt.metronome, v => { opt.metronome = v; store.set('metronome', v); })));
+        opt.mode !== 'perform' && [band(), ticks()])));
     draw();
     modal(box, { title: 'Options', extra: themeButton(), tone: 'play', onclose: () => { if (anew) { this.#saveUnfinished(); this.reset(0); } else this.#paint(); } });
   }

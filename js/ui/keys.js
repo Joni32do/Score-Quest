@@ -41,7 +41,14 @@ export class Keys {
   }
 
   /** The lowest and highest key of the piece. If everything between them fits, the keyboard stays where it is. */
-  range(lo, hi) { this.ends = [whiteIndex(lo) - (isBlack(lo) ? 1 : 0), whiteIndex(hi)]; }
+  range(lo, hi) { this.ends = [whiteIndex(lo) - (isBlack(lo) ? 1 : 0), whiteIndex(hi)]; this.#rail(); }
+  /** The strip for sliding is only there when there is something to slide to. */
+  #rail() { this.map.hidden = !!this.ends && this.ends[1] - this.ends[0] + 1 <= this.count; }
+  /** Where a key is on the screen: { x, y, width, height }. Null if it is outside. */
+  spot(m) {
+    const r = this.canvas.getBoundingClientRect(), kw = r.width / this.count, black = isBlack(m), x = (whiteIndex(m) - this.goal) * kw - (black ? kw * 0.3 : 0);
+    return x < -1 || x > r.width - kw * 0.5 ? null : { x: r.x + x, y: r.y, width: black ? kw * 0.6 : kw, height: r.height };
+  }
   /** Make these notes visible with the least movement. */
   focus(midis, calm = true) {
     if (!midis.length) return;
@@ -104,7 +111,7 @@ export class Keys {
 
   #draw(g, w, hh) {
     const look = skin().keys, n = this.count, kw = w / n, bw = kw * 0.6, bh = hh * 0.6;
-    if (n !== this.shown) { this.shown = n; if (this.wanted) this.goal = this.pos = this.#aim(this.wanted); this.over.draw(); }       // first layout, or the phone was turned
+    if (n !== this.shown) { this.shown = n; this.#rail(); if (this.wanted) this.goal = this.pos = this.#aim(this.wanted); this.over.draw(); }       // first layout, or the phone was turned
     if (this.pos > WHITE.length - n) this.pos = this.goal = WHITE.length - n;
     const first = Math.floor(this.pos);
     g.fillStyle = look.gap; g.fillRect(0, 0, w, hh);

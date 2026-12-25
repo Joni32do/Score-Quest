@@ -1,6 +1,9 @@
 /* Openings of well-known tunes, for "What is this?" and "Name that tune". All public domain.
    [title, composer or origin, notes in the notation of core/song.js, tag] */
 
+/** The ones that nearly everybody has heard: with these the game begins. */
+export const FAMOUS = ['Symphony No. 5', 'Eine kleine Nachtmusik', 'Rondo alla Turca', 'Spring, from The Four Seasons', 'Swan Lake', 'Can-can', 'The Blue Danube', 'William Tell Overture', 'Toreador Song, from Carmen', 'Bridal Chorus', 'Joy to the World', 'Deck the Halls', 'Yankee Doodle', 'The Star-Spangled Banner', 'My Bonnie Lies over the Ocean', 'Oh! Susanna', 'Row, Row, Row Your Boat', 'London Bridge Is Falling Down', 'Mary Had a Little Lamb', 'Alle meine Entchen', 'Korobeiniki (the Tetris tune)', 'La Cucaracha', 'Old MacDonald Had a Farm'];
+
 export const THEMES = [
   ['Symphony No. 5', 'Ludwig van Beethoven', 'g4:0.5 g4 g4 eb4:3 f4:0.5 f4 f4 d4:4 g4:0.5 g4 g4 eb4 ab4 ab4 ab4 g4 eb5 eb5 eb5 c5:2 g4:0.5 g4 g4 d4 ab4 ab4 ab4 g4 f5 f5 f5 d5:2', 'classical'],
   ['Moonlight Sonata', 'Ludwig van Beethoven', 'g#3:0.333 c#4 e4 g#3 c#4 e4 g#3 c#4 e4 g#3 c#4 e4 a3 c#4 e4 a3 c#4 e4 a3 d4 f#4 a3 d4 f#4 g#3 b#3 f#4 g#3 c#4 e4 g#3 c#4 d#4 f#3 b#3 d#4', 'classical'],

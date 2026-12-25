@@ -3,8 +3,8 @@
 import { h, put, clear, icon, iconButton, button, toggle, toast, clock, segmented } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
 import { shelf } from '../ui/shelf.js';
+import { hero, tool, songRow } from '../ui/cards.js';
 import { app, engine, transport, store, mic, awake, openStage, closeStage, openSong, pickMidi, analysisOf, recognise, tuneIndex } from '../app.js';
-import { Files } from '../core/store.js';
 import { Roll, ROLE } from '../ui/roll.js';
 import { Keys } from '../ui/keys.js';
 import { Lane } from '../ui/lane.js';
@@ -17,22 +17,24 @@ import { chordName, chordPcs, chordRole, keyName, mod } from '../core/theory.js'
 import { arrange, styleFor } from '../audio/band.js';
 import { instrumentOf, INSTRUMENTS } from '../audio/engine.js';
 import { VoiceIn } from '../audio/voice-in.js';
-import { log } from '../core/coach.js';
-import { openGame, GAME_LIST } from './games.js';
-import { openPiece, tile } from './play.js';
+import { log, grade } from '../core/coach.js';
+import { known } from '../core/guide.js';
+import { openGame } from './games.js';
+import { openPiece, ownFiles } from './play.js';
 import { head } from './settings.js';
 
-export function listenView(root, { song } = {}) {
-  const row = (id, title, sub) => h('button', { type: 'button', class: 'item', onclick: () => explore(id) }, h('span', { class: 'badge-ico' }, icon('listen', 22)), h('span', { class: 't' }, h('b', null, title), sub && h('small', null, sub)), icon('next', 20));
-  const own = h('section', { hidden: true });
-  put(root,
-    head('Listen'),
-    h('div', { class: 'tiles' }, tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) explore(s.id); }), tile('hum', 'Find a tune', humToFind), tile('phones', 'Name chords', liveChords)),
-    h('section', null, h('h2', null, 'Ear training'), h('div', { class: 'tiles' }, GAME_LIST.map(g => tile(g.ico, g.title, () => openGame(g.id))))),
-    own,
-    shelf('listen', 'Explore', ['classical', 'folk', 'oldies', 'kids', 'christmas', 'german'], p => row(p.id, p.title, p.composer)));
-  Files.all('midi').then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
+/** `all`: the page with the songs to look into. `open`: 'hum' goes straight to finding a tune. */
+export function listenView(root, { song, all, open } = {}) {
+  if (all) put(root, head('Look inside', () => app.go('listen', { all: '' })),
+    ownFiles('midi', 'Your music', f => songRow({ id: f.id, title: f.title }, () => explore(f.id), { end: null })),
+    shelf('listen', ['first', 'classical', 'folk', 'oldies', 'kids', 'christmas', 'german'], p => songRow(p, () => explore(p.id), { end: null })),
+    h('div', { class: 'list' }, tool('upload', 'Your own music', 'Open a MIDI file', async () => { const s = await pickMidi(); if (s) explore(s.id); })));
+  else put(root, head('Listen'),
+    hero({ ico: 'note', title: 'Which tune is this?', text: 'Hear it, then pick the name', run: () => openGame('tune') }),
+    h('section', null, h('h2', null, 'Train your ear'), h('div', { class: 'list' }, tool('steps', 'Near or far apart?', 'The distance between two notes', () => openGame('interval')), tool('chord', 'Bright or dark?', 'The mood of a chord', () => openGame('chord')))),
+    h('section', null, h('h2', null, 'Find out'), h('div', { class: 'list' }, tool('hum', 'Find a tune', 'Hum it, and the app names it', humToFind), tool('phones', 'Name chords', 'Play something near the phone', liveChords), tool('look', 'Look inside a song', 'See what makes it sound that way', () => app.go('listen', { all: 'songs' })))));
   if (song) explore(song);
+  if (open === 'hum') humToFind();
 }
 
 const frameOf = title => {
@@ -53,7 +55,7 @@ export async function explore(id) {
 
   const roll = new Roll(song, a, { onSeek: b => jump(b) }); roll.muted = muted;
   const time = h('small'), main = h('button', { type: 'button', class: 'main-btn', onclick: () => (playing ? pause() : play()) }), big = h('div', { class: 'big' }), role = h('span', { class: 'role' }), why = h('small');
-  const moments = a.moments.map((m, k) => h('button', { type: 'button', class: 'item moment', onclick: () => { moments.forEach((x, i) => x.classList.toggle('open', i === k)); const at = barAt(song, m.beat); beat = song.bars[Math.max(0, at - 1)].beat; play(Math.min(song.end, song.bars[at].beat + 3 * song.bars[at].len)); } }, h('span', { class: 'badge-ico' }, m.bar), h('span', { class: 't' }, h('b', null, m.title), h('small', null, m.text)), icon('start', 18)));
+  const moments = a.moments.map((m, k) => h('button', { type: 'button', class: 'item moment', onclick: () => { moments.forEach((x, i) => x.classList.toggle('open', i === k)); const at = barAt(song, m.beat); beat = song.bars[Math.max(0, at - 1)].beat; play(Math.min(song.end, song.bars[at].beat + 3 * song.bars[at].len)); } }, h('span', { class: 'badge-ico' }, icon('start', 22)), h('span', { class: 't' }, h('b', null, m.title), h('small', null, m.text)), h('span', { class: 'pill' }, `Bar ${m.bar}`)));
 
   const show = () => {
     roll.set(beat); time.textContent = `${clock(beatToSec(song, beat) / speed)} / ${clock(a.seconds / speed)}`;
@@ -92,13 +94,13 @@ export async function explore(id) {
   const fold = (kicker, title, text) => h('details', { class: 'fold' }, h('summary', null, h('small', null, kicker), h('b', null, title)), h('p', null, text));
   put(body,
     found && h('div', { class: 'card found' }, h('small', null, found.sure > 0.75 ? 'This is' : 'This could be'), h('h2', null, found.title), h('p', null, found.composer)),
-    h('div', { class: 'sum' }, h('b', null, `${style[0].toUpperCase() + style.slice(1)} in ${keyName(a.key.sf, a.key.minor)}`), h('span', { class: 'pill' }, `♩ = ${a.bpm}`), h('span', { class: 'pill' }, clock(a.seconds)), h('span', { class: 'pill' }, `Level ${a.level}`)),
+    h('div', { class: 'sum' }, h('b', null, `${style[0].toUpperCase() + style.slice(1)} in ${keyName(a.key.sf, a.key.minor)}`), h('span', { class: 'pill' }, `♩ = ${a.bpm}`), h('span', { class: 'pill' }, clock(a.seconds)), h('span', { class: 'pill' }, grade(a.level))),
     roll.canvas, h('div', { class: 'row deck' }, main, h('div', { class: 'grow' }, time), segmented([[0.75, '75%'], [1, '100%'], [1.25, '125%']], 1, v => { if (playing && transport.playing) beat = clampBeat(transport.beat); speed = v; if (playing) play(stop); else show(); }, 'Speed')),
     a.chords.length > 0 && h('div', { class: 'card nowchord' }, big, h('div', null, role, why)),
     moments.length > 0 && h('section', null, h('h2', null, 'Highlights'), h('div', { class: 'list' }, moments)),
-    h('section', null, h('h2', null, 'How it works'), h('div', { class: 'list' }, song.about && fold('Story', song.composer || song.title, song.about), a.cards.map(c => fold(c.kicker, c.title, c.text)))),
-    mixer.length > 1 && h('section', null, h('h2', null, 'Instruments'), h('div', { class: 'card flat' }, mixer.map(p => toggle(p.name || sound(p), !muted.has(p), on => { if (on) muted.delete(p); else muted.add(p); if (engine.ctx) levels(); roll.refresh(); })))),
-    h('div', { class: 'row stack' }, button('Play it', () => openPiece(id), { cls: 'grow', ico: 'play' }), button('Sing it', () => { closeStage(true); app.go('sing', { song: id }); }, { cls: 'grow', ico: 'sing' })));
+    h('details', { class: 'more' }, h('summary', null, 'How it works'), h('div', { class: 'list' }, song.about && fold('Story', song.composer || song.title, song.about), a.cards.map(c => fold(c.kicker, c.title, c.text)))),
+    mixer.length > 1 && h('details', { class: 'more' }, h('summary', null, 'Instruments'), h('div', { class: 'card flat' }, mixer.map(p => toggle(p.name || sound(p), !muted.has(p), on => { if (on) muted.delete(p); else muted.add(p); if (engine.ctx) levels(); roll.refresh(); })))),
+    h('div', { class: 'row stack' }, button('Play it', () => openPiece(id), { cls: 'grow', ico: 'play' }), known(store.state, 'sing') && button('Sing it', () => { closeStage(true); app.go('sing', { song: id }); }, { cls: 'grow', ico: 'sing' })));
   paint(); show();
   openStage(stage, () => {
     pause(); roll.destroy(); if (engine.ctx) mixer.forEach((p, k) => engine.setBus('part' + k, 1));

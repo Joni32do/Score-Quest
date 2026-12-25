@@ -24,7 +24,7 @@ export class Sheet {
     el.classList.add('sheet');
     el.innerHTML = '<canvas></canvas><div class="sheet-space"></div>';
     this.canvas = el.firstChild; this.space = el.lastChild; this.ctx = this.canvas.getContext('2d');
-    this.states = new Map(); this.cache = new Map(); this.song = null; this.beat = null; this.range = null; this.dim = new Set();
+    this.states = new Map(); this.cache = new Map(); this.song = null; this.beat = null; this.range = null;
     el.addEventListener('scroll', () => this.draw(), { passive: true });
     el.addEventListener('pointerdown', () => { this.touched = performance.now(); this.glide = null; }, { passive: true });
     this.canvas.addEventListener('click', e => {
@@ -41,8 +41,8 @@ export class Sheet {
   }
   destroy() { this.gone = true; this.watch.disconnect(); removeEventListener('theme', this.look); cancelAnimationFrame(this.raf); this.glide = this.song = this.systems = null; this.cache.clear(); this.canvas.width = this.canvas.height = 0; }
 
-  setSong(song, { roles = ['rh', 'lh'], chords = null, dim = [] } = {}) {
-    this.song = song; this.states.clear(); this.beat = null; this.range = null; this.dim = new Set(dim);
+  setSong(song, { roles = ['rh', 'lh'], chords = null } = {}) {
+    this.song = song; this.states.clear(); this.beat = null; this.range = null;
     const parts = song.parts.filter(p => roles.includes(p.role)), use = parts.length ? parts : song.parts.filter(p => p.role !== 'drums').slice(0, 1);
     use.sort((a, b) => (a.role === 'lh') - (b.role === 'lh'));
     // The strings of a guitar, on request with the notes above them. A capo would make the two disagree.
@@ -56,7 +56,6 @@ export class Sheet {
     this.width = 0;
     this.resize();
   }
-  setDim(roles) { this.dim = new Set(roles); this.cache.clear(); this.draw(); }
 
   resize() {
     if (!this.song) return;
@@ -287,6 +286,13 @@ export class Sheet {
   }
   mark(note, state) { if (state) this.states.set(note, state); else this.states.delete(note); this.draw(); }
   clearMarks() { this.states.clear(); this.draw(); }
+  /** Where a moment of the music is on the screen: { x, y, width, height }. Null if it cannot be seen. */
+  spot(beat) {
+    const s = this.systems && this.systemOf(beat), x = s?.bars.map(b => b.xs.get(Math.round(beat * 96))).find(v => v !== undefined), r = this.el.getBoundingClientRect();
+    if (x === undefined) return null;
+    const y = r.y + s.y + s.tops[0] - this.el.scrollTop, height = s.tops.at(-1) - s.tops[0] + this.#tall(this.staves.at(-1));
+    return y < r.y || y + height > r.bottom ? null : { x: r.x + x - 8, y, width: 16, height };
+  }
   setRange(r) { this.range = r; this.draw(); }
 
   /** Move the playhead and keep its system in view. */
@@ -325,10 +331,10 @@ export class Sheet {
 
     staves.forEach((s, si) => {
       if (s.tab) return this.#drawTab(g, sys, s, sys.tops[si], lw);
-      const top = sys.tops[si], clef = CLEFS[s.clef], pale = this.dim.has(s.role), ink = pale ? FAINT : INK;
-      g.strokeStyle = pale ? '#c9c1b0' : '#5b554a'; g.lineWidth = lw;
+      const top = sys.tops[si], clef = CLEFS[s.clef];
+      g.strokeStyle = '#5b554a'; g.lineWidth = lw;
       for (let i = 0; i < 5; i++) line(g, sys.x0, top + i * G, sys.right, top + i * G);
-      g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       g.font = `${4 * G}px ${MUSIC}`; g.fillText(clef.glyph, sys.x0 + 0.5 * G, top + 4 * G);
       if (clef.low) { g.font = `italic bold ${1.5 * G}px ${SERIF}`; g.textAlign = 'center'; g.fillText('8', sys.x0 + 1.75 * G, top + 7 * G); g.textAlign = 'left'; }
       this.#keySignature(g, sys.key.sf, sys.x0 + 4.1 * G, top, clef);
@@ -341,7 +347,7 @@ export class Sheet {
           const p = song.bars[b.bi - 1], q = song.bars[b.bi];
           if (p.index && (p.num !== q.num || p.den !== q.den)) this.#timeSignature(g, q, x + 0.9 * G, top);
         }
-        this.#drawBar(g, s, sys, b, top, clef, ink);
+        this.#drawBar(g, s, sys, b, top, clef);
       }
     });
     g.strokeStyle = INK;
@@ -412,27 +418,27 @@ export class Sheet {
     g.font = `${4 * G * size}px ${MUSIC}`; g.textAlign = 'center'; g.fillText(ch, x, y + mid * size * G); g.textAlign = 'left';
   }
 
-  #drawBar(g, staff, sys, b, top, clef, ink) {
+  #drawBar(g, staff, sys, b, top, clef) {
     const { G } = this, { elems, groups, tuplets } = staff.bars[b.bi], yOf = dia => top + (clef.top - dia) * G / 2, xOf = e => b.xs.get(Math.round(e.beat * 96));
     const lw = Math.max(0.7, G * 0.11), bottom = clef.top - 8;
-    g.fillStyle = ink; g.strokeStyle = ink;
+    g.fillStyle = INK; g.strokeStyle = INK;
     for (const e of elems) {
       const x = xOf(e);
       if (e.rest) { this.#rest(g, e, e.whole ? (b.x + b.x1) / 2 + b.change / 2 : x, top); continue; }
       const up = this.#stemUp(e, clef);
       this.#place(e, up);
       const ledgers = (dia, x, w) => {
-        g.lineWidth = lw * 1.15; g.strokeStyle = ink;
+        g.lineWidth = lw * 1.15; g.strokeStyle = INK;
         for (let d = clef.top + 2; d <= dia; d += 2) line(g, x - w, yOf(d), x + w, yOf(d));
         for (let d = bottom - 2; d >= dia; d -= 2) line(g, x - w, yOf(d), x + w, yOf(d));
-        g.fillStyle = ink;
+        g.fillStyle = INK;
       };
       for (const n of e.small) ledgers(n.dia, x + n.dx, 0.72 * G);
-      if (e.small.length) this.#graces(g, e.small, x, yOf, ink);
+      if (e.small.length) this.#graces(g, e.small, x, yOf);
       for (const n of e.notes) {
         const y = yOf(n.dia), hx = x + (n.dx || 0);
         ledgers(n.dia, hx, 0.98 * G);
-        this.#head(g, hx, y, e.base, ink, n);
+        this.#head(g, hx, y, e.base, INK, n);
         if (n.acc !== null) this.#acc(g, n.acc, x - 0.62 * G - (n.accCol + 0.55) * 1.05 * G, y);
         if (e.dots) { g.beginPath(); g.arc(x + (e.wide ? 1.1 * G : 0) + 1.2 * G, n.dia % 2 === clef.top % 2 ? y - 0.45 * G : y, 0.2 * G, 0, 7); g.fill(); }
       }
@@ -450,7 +456,7 @@ export class Sheet {
       if (t.elems.length < 2) continue;
       const a = t.elems[0], z = t.elems[t.elems.length - 1], up = a.up !== false, tips = t.elems.filter(e => e.tip !== undefined).map(e => e.tip);
       const y = tips.length ? (up ? Math.min(...tips) - 0.35 * G : Math.max(...tips) + 1.35 * G) : top - G, x = (xOf(a) + xOf(z)) / 2;
-      g.fillStyle = ink; g.font = `italic bold ${1.4 * G}px ${SERIF}`; g.textAlign = 'center'; g.fillText('3', x + (up ? 0.5 : -0.5) * G, y); g.textAlign = 'left';
+      g.fillStyle = INK; g.font = `italic bold ${1.4 * G}px ${SERIF}`; g.textAlign = 'center'; g.fillText('3', x + (up ? 0.5 : -0.5) * G, y); g.textAlign = 'left';
     }
     // ties
     elems.forEach((e, i) => {
@@ -483,9 +489,9 @@ export class Sheet {
   }
 
   /** Stems up, joined by two beams. A single one has a flag with a stroke through it. */
-  #graces(g, list, x, yOf, ink) {
+  #graces(g, list, x, yOf) {
     const { G } = this, xs = list.map(n => x + n.dx + 0.56 * SMALL * G), ys = list.map(n => yOf(n.dia)), tip = Math.min(...ys) - 2.3 * G, n = list.length - 1;
-    list.forEach((s, i) => { this.#head(g, x + s.dx, ys[i], 0.5, ink, s); if (s.acc !== null) this.#acc(g, s.acc, x + s.dx - 1.02 * G, ys[i], SMALL); g.lineWidth = Math.max(0.7, G * 0.1); line(g, xs[i], ys[i] - 0.1 * G, xs[i], tip); });
+    list.forEach((s, i) => { this.#head(g, x + s.dx, ys[i], 0.5, INK, s); if (s.acc !== null) this.#acc(g, s.acc, x + s.dx - 1.02 * G, ys[i], SMALL); g.lineWidth = Math.max(0.7, G * 0.1); line(g, xs[i], ys[i] - 0.1 * G, xs[i], tip); });
     if (n) for (const d of [0, 0.5]) { g.lineWidth = 0.3 * G; line(g, xs[0], tip + d * G + 0.15 * G, xs[n], tip + d * G + 0.15 * G); }
     else { g.save(); g.translate(xs[0], tip); g.scale(SMALL, SMALL); this.#flag(g, 0, 0, true); g.restore(); g.lineWidth = Math.max(0.7, G * 0.1); line(g, xs[0] - 0.55 * G, tip + 1.35 * G, xs[0] + 0.75 * G, tip + 0.45 * G); }
   }

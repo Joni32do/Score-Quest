@@ -1,28 +1,51 @@
 /* The shell: tabs, start-up, offline copy. The way between screens is kept in memory on purpose:
    on an iPhone every change of the address would ask for the microphone again. */
 
-import { h, clear, icon, toast } from './ui/dom.js';
-import { app, store, engine, input, stageOpen, moveOn } from './app.js';
+import { h, put, clear, icon, toast, modal, button } from './ui/dom.js';
+import { app, store, engine, input, stageOpen, moveOn, meet } from './app.js';
 import { settle, dayKey } from './core/coach.js';
+import { AREAS, unknown, tabsOf } from './core/guide.js';
+import { tool } from './ui/cards.js';
+import { welcomeView } from './views/welcome.js';
 import { todayView } from './views/today.js';
 import { playView } from './views/play.js';
 import { listenView } from './views/listen.js';
 import { singView } from './views/sing.js';
 
-const VIEWS = { today: todayView, play: playView, listen: listenView, sing: singView }, TABS = [['today', 'Today'], ['play', 'Play'], ['listen', 'Listen'], ['sing', 'Sing']];
-const root = document.querySelector('#view'), nav = document.querySelector('.tabs'), frame = document.querySelector('#app'), places = {};
+const VIEWS = { welcome: welcomeView, today: todayView, play: playView, listen: listenView, sing: singView }, NAMES = { today: 'Today', play: 'Play', listen: 'Listen', sing: 'Sing', quest: 'Quest', more: 'More' };
+const root = document.querySelector('#view'), nav = document.querySelector('.tabs'), frame = document.querySelector('#app'), places = {}, deep = {};
 let view = null, day = null, touched = false;
 
-app.go = (name, params = {}) => {
-  if (view) places[view] = root.scrollTop;
+/** `all`: the page with all songs, one level below. A section stays there until its button is touched again. */
+app.go = (name, { all = deep[name], ...params } = {}) => {
+  if (!store.settings.me) name = 'welcome';
+  if (view) places[view + (deep[view] || '')] = root.scrollTop;
   moveOn();
-  view = name; frame.dataset.tone = name; clear(root);
+  view = name; deep[name] = all; frame.dataset.tone = name; clear(root);
+  if (name !== 'welcome' && name !== 'today') meet(name === 'play' ? params.on || store.settings.on : name);
   const page = h('div', { class: 'page' }); root.append(page);
-  VIEWS[name](page, params);
-  root.scrollTop = places[name] || 0;
-  for (const b of nav.children) { const on = b.dataset.tab === name; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  VIEWS[name](page, { ...params, all });
+  root.scrollTop = places[name + (all || '')] || 0;
+  bar();
 };
 app.refresh = () => { if (view && !stageOpen()) app.go(view); };
+/** The bar below begins short and grows with what is used. */
+function bar() {
+  const at = nav.contains(document.activeElement) && document.activeElement.dataset.tab;
+  nav.hidden = view === 'welcome';
+  put(clear(nav), tabsOf(store.state).map(id => {
+    const inside = [icon(id), NAMES[id]];
+    if (id === 'quest') return h('a', { href: 'quest/index.html' }, inside);
+    return h('button', { type: 'button', 'data-tab': id, class: id === view ? 'on' : '', 'aria-current': id === view && 'page', onclick: () => (id === 'more' ? more() : view !== id ? app.go(id) : deep[id] ? app.go(id, { all: '' }) : root.scrollTo({ top: 0, behavior: 'smooth' })) }, inside);
+  }));
+  if (at) nav.querySelector(`[data-tab=${at}]`)?.focus({ preventScroll: true });
+}
+/** Everything that has not been opened yet, each with one sentence. */
+function more() {
+  const open = id => () => { meet(id); m.close(); if (id === 'piano' || id === 'guitar') { store.set('on', id); app.go('play', { all: '' }); } else app.go(id); };
+  const m = modal(h('div', { class: 'ask' }, h('div', { class: 'list' }, unknown(store.state).map(a => tool(a.ico, a.title, a.text, a.id === 'quest' ? () => meet('quest') : open(a.id), { tone: { piano: 'play', guitar: 'play' }[a.id] || a.id, href: a.id === 'quest' && 'quest/index.html' }))),
+    button('Show everything', () => { for (const a of AREAS) meet(a.id); m.close(); app.refresh(); }, { cls: 'quiet' })), { title: 'More' });
+}
 /** At the start and whenever the app comes back: a phone keeps it open for days. */
 function wake() {
   if (dayKey() !== day) {
@@ -32,7 +55,6 @@ function wake() {
   if (view === 'today') app.refresh();
 }
 
-nav.append(...TABS.map(([id, label]) => h('button', { type: 'button', 'data-tab': id, onclick: () => (view === id ? root.scrollTo({ top: 0, behavior: 'smooth' }) : app.go(id)) }, icon(id), label)), h('a', { href: 'quest/index.html' }, icon('quest'), 'Quest'));
 view = 'today'; wake(); navigator.storage?.persist?.().catch(() => {});
 
 // The first touch wakes the sound, so that later taps play at once.

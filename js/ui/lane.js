@@ -39,6 +39,8 @@ export class Lane {
   add(t, midi, cents = null) { this.trail.push({ t, midi, cents }); if (this.trail.length > 4000) this.trail.splice(0, 1000); }
   reset() { this.trail = []; this.hits.clear(); }
   draw() { this.view.draw(); }
+  /** Where the first note is on the screen, for a hint that points at it. */
+  spot() { const r = this.canvas.getBoundingClientRect(); return this.first && { ...this.first, x: r.x + this.first.x, y: r.y + this.first.y }; }
 
   /** Pixels per second at which most words fit side by side. */
   #wordScale(g) {
@@ -58,6 +60,7 @@ export class Lane {
       if (!isBlack(m)) { g.fillStyle = ink.row; g.fillRect(0, Y(m) - row / 2, w, row); }
       if (m % 12 === 0) { g.fillStyle = ink.line; g.fillRect(0, Y(m) + row / 2, w, 1); }
     }
+    const [one] = this.targets; this.first = one ? { x: X(one.t), y: Y(one.midi) - 14, width: Math.max(5, one.dur * px - 3), height: 28 } : null;
     let free = -Infinity;                                              // where the next word may start
     for (const n of this.targets) {
       const x = X(n.t), wd = Math.max(5, n.dur * px - 3);

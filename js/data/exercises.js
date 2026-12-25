@@ -33,6 +33,13 @@ export function fiveFinger(sf = 0, minor = false, variant = 0, bpm = 80) {
   return build({ id: `five-${variant}-${sf}${minor ? 'm' : ''}`, title: name, about: `One finger per key, both hands together, in ${keyName(sf, minor)}. Even and relaxed.`, sf, minor, bpm, rh: line(r), lh: line(l), level: 2, kind: 'warmup', plain: true });
 }
 
+/** The very first lesson: four bars of the Ode to Joy for five keys and one hand. The app plays the other one. */
+export function firstTune() {
+  const tune = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 62, 60, 60], long = [...Array(12).fill(1), 1.5, 0.5, 2], rh = [], lh = [[0, 4, [48, 55, 64]], [4, 4, [43, 55, 59]], [8, 4, [48, 55, 60]], [12, 2, [43, 53, 59]], [14, 2, [48, 52, 55]]].flatMap(([at, dur, chord]) => chord.map(m => [at, dur, m]));
+  tune.reduce((at, m, i) => { rh.push([at, long[i], m]); return at + long[i]; }, 0);
+  return { ...build({ id: 'first', title: 'Your first tune', about: 'Five keys, one finger each.', bpm: 88, rh, lh, level: 1, kind: 'first', plain: true }), praise: ['Your first tune!', 'That was the Ode to Joy.'] };
+}
+
 export function scale(sf = 0, minor = false, octaves = 1, bpm = 76) {
   const r = tonicNear(sf, minor, 60), l = r - 12, top = 7 * octaves, up = [...Array(top + 1).keys()], steps = [...up, ...up.slice(0, -1).reverse()];
   const line = t => steps.map((s, i) => {

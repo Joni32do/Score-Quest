@@ -7,12 +7,13 @@ import { Sheet } from '../ui/sheet.js';
 import { Keys } from '../ui/keys.js';
 import { Board } from '../ui/board.js';
 import { showResult } from '../ui/result.js';
+import { tip } from '../ui/cards.js';
 import { engine, transport, input, store, analysisOf, openStage, closeStage, awake, askHeadphones, knowsHeadphones } from '../app.js';
 import { label, inputChoice } from './settings.js';
 import { openTuner } from './strings.js';
 import { hasMidi } from '../audio/input.js';
 import { WaitSession, PerformSession, worstBar } from '../core/practice.js';
-import { ladderFor, recordPlay, comment, weakSpot } from '../core/coach.js';
+import { ladderFor, recordPlay, comment, weakSpot, experience, grade } from '../core/coach.js';
 import { arrange, styleFor, canonVoice, clickTrack, countIn } from '../audio/band.js';
 import { instrumentOf } from '../audio/engine.js';
 import { barAt, beatToSec, secToBeat, keyAt } from '../core/song.js';
@@ -42,12 +43,13 @@ export class Practice {
     this.sub = h('small'); this.prog = h('i'); this.say = h('div', { class: 'say', 'aria-live': 'polite' }); this.count = h('div', { class: 'countdown', 'aria-hidden': 'true' });
     this.main = h('button', { type: 'button', class: 'main-btn', onclick: () => this.toggle() });
     this.loopBtn = iconButton('loop', 'Repeat some bars', () => this.pickLoop());
+    this.gear = iconButton('gear', 'Practice options', () => this.options());
     this.skipBtn = iconButton('skip', 'Skip this note', () => this.#react(this.run?.skip?.(engine.now) || [], { source: 'skip' }));
     const paper = h('div');
     this.keys = this.tab ? new Board({ notes: song.parts[0].notes, capo: song.capo, tuning: song.tuning, onTap: (string, fret) => this.#touch(string, fret) }) : new Keys({ onDown: (m, v) => input.press(m, v), onUp: m => input.release(m), names: 'c' });
     input.voice = this.tab ? 'guitar' : 'piano';
     this.stage = h('div', { class: 'stage practice', 'data-tone': 'play', role: 'dialog', 'aria-label': song.title },
-      h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, song.title), this.sub), iconButton('gear', 'Practice options', () => this.options())),
+      h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, song.title), this.sub), this.gear),
       h('div', { class: 'progress' }, this.prog),
       h('div', { class: 'paper' }, paper, this.count),
       h('div', { class: 'dock-row' }, iconButton('again', 'From the start', () => this.restart()), this.loopBtn, this.say, this.skipBtn, this.main),
@@ -89,9 +91,11 @@ export class Practice {
   }
 
   #show() {
-    const s = store.settings, easy = this.song.level <= 1;
-    this.sheet.opts.names = s.names === 'on' || (s.names === 'auto' && easy && this.kind === 'piece');
-    this.sheet.setSong(this.song, { chords: this.song.plain ? [] : this.tab ? this.song.chords || [] : this.a.chords, dim: this.opt.mode === 'listen' ? [] : ['rh', 'lh'].filter(r => !this.roles.includes(r)) });
+    const s = store.settings, easy = this.song.level <= 1, one = !this.tab && this.two && this.opt.mode !== 'listen' && this.opt.hands !== 'both';
+    this.sheet.opts.names = s.names === 'on' || (s.names === 'auto' && easy && /^(piece|first)$/.test(this.kind));
+    // One hand needs one staff, and nothing else to read.
+    this.sheet.opts.zoom = (s.zoom || 1) * (!this.song.plain || this.tab ? 1 : this.kind === 'first' && innerWidth > 700 && innerHeight > 480 ? 1.8 : 1.25);       // a few notes may be larger
+    this.sheet.setSong(this.song, { roles: one ? this.roles : undefined, chords: this.song.plain || one || (!this.tab && grade(this.song.level) === 'Easy') ? [] : this.tab ? this.song.chords || [] : this.a.chords });
     this.sheet.setRange(this.loop);
     this.keys.opts.names = s.names === 'on' || easy ? 'all' : 'c'; this.keys.opts.sf = this.song.keys[0].sf;
     // Wide enough for most moments of the piece.
@@ -119,7 +123,21 @@ export class Practice {
     const { mode, speed, hands } = this.opt, run = this.running;
     this.sub.textContent = [mode !== 'listen' && this.two && HANDS[hands], HOW[mode], this.song.capo > 0 && `Capo ${this.song.capo}`, mode !== 'wait' && speed !== 1 && Math.round(speed * 100) + '%'].filter(Boolean).join(' · ');
     put(clear(this.main), icon(run ? 'pause' : 'start', 26)); this.main.setAttribute('aria-label', run ? 'Stop' : 'Start'); this.main.classList.toggle('run', run);
-    this.skipBtn.hidden = !this.waiting || !this.judged; this.loopBtn.classList.toggle('on', !!this.loop || !!this.picking);
+    this.skipBtn.hidden = mode !== 'wait' || !this.judged; this.skipBtn.classList.toggle('ghost', !this.waiting || !this.stuck);       // offered to those who are stuck
+    this.loopBtn.hidden = !this.loop && (this.kind !== 'piece' || mode === 'listen' || experience(store.state) < 4); this.loopBtn.classList.toggle('on', !!this.loop || !!this.picking);
+  }
+  /** One hint for this screen, at the moment it helps: what has not been said before. */
+  #explain() {
+    const { mode } = this.opt, beat = this.run?.step?.beat ?? this.at, note = () => this.sheet.spot(beat), all = [];
+    if (this.tab) all.push(['tab', note, 'A line is a string, the number is the fret'], mode === 'wait' && !this.judged && ['neck', this.keys.el, 'Played it? Tap the neck to go on']);
+    else if (mode === 'wait') {
+      const due = this.run?.pending() || [], s = due.length > 1 ? 's' : '', hues = new Set(due.map(n => (this.#colorOf(n) === HAND.lh ? 'orange' : 'blue')));
+      all.push(due.length && this.shown && input.kind === 'touch' ? ['note', () => this.keys.spot(this.keys.fold(due[0].midi)), `Press the ${hues.size > 1 ? 'coloured' : [...hues][0]} key${s}. The app waits for you.`] : ['note', note, `Play the blue note${s}. The app waits for you.`]);
+    }
+    if (mode === 'perform' && !this.running) all.push(['ready', this.main, 'Hands ready? Tap here. It counts you in.'], ['slower', this.gear, 'Too fast? Slow it down in here.']);
+    if (!this.loopBtn.hidden && !this.loop) all.push(['loop', this.loopBtn, 'Repeat only the hard bars']);
+    const next = all.find(x => x && !store.state.tips[x[0]]);
+    if (next) { this.hinted?.(); this.hinted = tip(...next); }
   }
   #focus(beat) {
     const len = 4, [, to] = this.range, ahead = this.mine.filter(n => n.beat >= beat - 1e-3 && n.beat < Math.min(to, beat + len));
@@ -130,7 +148,7 @@ export class Practice {
 
   toggle() { if (this.running) this.pause(); else this.start(); }
   /** Listening and waiting start by themselves. Only for playing in time the hands must be ready first. */
-  begin() { if (this.opt.mode !== 'perform') this.start(); }
+  begin() { if (this.opt.mode !== 'perform') this.start(); else this.#explain(); }
   restart() { const was = this.running; this.#saveUnfinished(); this.goodRounds = 0; this.reset(); if (was) this.start(); }
   pause() {
     const { mode } = this.opt, beat = mode === 'wait' ? this.run?.step?.beat : transport.playing ? transport.beat : this.at;
@@ -172,7 +190,7 @@ export class Practice {
     this.state = 'run'; this.#clock(true); this.#levels();
     if (input.kind === 'mic') input.mic.onlost = () => { this.pause(); toast('The microphone was switched off.'); };
     this[{ listen: 'runListen', wait: 'runWait', perform: 'runPerform' }[this.opt.mode]]();
-    this.#paint();
+    this.#paint(); if (this.opt.mode === 'wait') this.#explain();
     this.raf ||= requestAnimationFrame(this.frame);
   }
   #levels() {
@@ -226,7 +244,7 @@ export class Practice {
     const s = this.run.step;
     if (!s) return;
     for (const n of s.notes) this.sheet.mark(n, 'wait');
-    this.sheet.setBeat(s.beat); this.since = engine.now; this.shown = false; this.stuck = false;
+    this.sheet.setBeat(s.beat); this.since = this.stood = engine.now; this.shown = false; this.#stick(false);
     input.expect(s.notes.map(n => n.midi));
     this.#focus(s.beat); this.#dark();
     if (this.#hints()) this.#light();
@@ -234,6 +252,8 @@ export class Practice {
     this.prog.style.width = 100 * (s.beat - from) / (to - from) + '%';
     this.#tell(this.loop && this.drill ? this.#dots() : !this.run.i ? (this.judged ? `Play the blue note${s.notes.length > 1 ? 's' : ''}` : 'Play it, then tap the neck') : `Bar ${this.song.bars[barAt(this.song, s.beat)].index} / ${this.song.bars[this.song.bars.length - 1].index}`);
   }
+  /** Nothing has come for a while: now there is a button to go on without this note. */
+  #stick(on) { this.stuck = on; this.skipBtn.classList.toggle('ghost', !on); }
   #hints() { const c = store.settings.hints || 'auto'; return this.tab || c === 'on' || (c === 'auto' && this.kind !== 'sight' && (this.opt.hands !== 'both' || this.song.level <= 1)); }
   #light() {
     this.shown = true;
@@ -262,8 +282,8 @@ export class Practice {
       this.#pump(now);
       if (input.kind === 'mic') this.#react(this.run.settle(now), { source: 'mic' });
       if (this.state !== 'run' || !this.run.step) return;
-      if (this.tab) { if (this.judged && this.since && now - this.since > 14) { this.since = 0; this.#tell(this.#tunerChip()); } } else if (!this.stuck && now - this.since > 3.5) {
-        this.stuck = true;
+      if (this.tab) { if (!this.stuck && now - this.stood > 5) this.#stick(true); if (this.judged && this.since && now - this.since > 14) { this.since = 0; this.#tell(this.#tunerChip()); } } else if (!this.stuck && now - this.since > 3.5) {
+        this.#stick(true);
         const k = keyAt(this.song, this.run.step.beat);
         if (store.settings.hints !== 'off') { this.#light(); this.#tell(h('span', null, 'Next: ', h('b', null, this.run.pending().map(n => midiName(n.midi, k.sf, k.minor, false)).join(' + ')))); }
       }
@@ -308,7 +328,7 @@ export class Practice {
     if (this.running || string === undefined) return;
     engine.start().then(() => engine.load(['guitar'])).then(() => { engine.setBus('player', 1); engine.play({ inst: 'guitar', midi: this.song.tuning[string] + this.song.capo + fret, when: engine.now, dur: 1.6, vel: 88, bus: 'player' }); this.keys.pluck([{ string, fret, beat: 0, dur: 0 }]); }).catch(() => {});
   }
-  #tunerChip() { const { song, rung, next } = this; return h('button', { type: 'button', class: 'chip small', onclick: () => openTuner(() => new Practice(song, { step: rung?.id, next })) }, icon('tune', 18), 'Is it in tune?'); }
+  #tunerChip() { const { song, rung, next } = this; return h('button', { type: 'button', class: 'chip small', onclick: () => openTuner({ then: () => new Practice(song, { step: rung?.id, next }) }) }, icon('tune', 18), 'Is it in tune?'); }
   #hear(midi, e) {
     if (e.source === 'midi' || e.source === 'typed') this.keys.focus([midi]);
     if (this.state !== 'run' || !this.run || this.opt.mode === 'listen') return;
@@ -325,6 +345,7 @@ export class Practice {
         this.keys.flash(e.midi, WRONG, 420);
         if (this.opt.mode === 'wait') { const { step } = this.run, k = keyAt(this.song, step?.beat || 0); this.#tell(h('span', null, 'That was ', h('b', null, keyLabel(e.midi, k.sf, k.minor, false)))); if (step && store.settings.hints !== 'off') setTimeout(() => { if (this.state === 'run' && this.run?.step === step) this.#light(); }, 430); }
       } else if (e.type === 'step') {
+        this.hinted?.();                                                 // understood
         for (const n of e.step.notes) this.sheet.mark(n, e.step.helped ? 'miss' : e.step.wrong ? 'late' : 'hit');
         this.#follow(e.step.beat, e.next ? e.next.beat : this.range[1], engine.now); this.#pump(engine.now);
         if (e.next) this.#wait();
@@ -383,18 +404,18 @@ export class Practice {
     const { opt, song } = this, listen = opt.mode === 'listen', i = got.rung ? this.steps.indexOf(got.rung) : -1, nextStep = got.passed && i >= 0 ? this.steps[i + 1] : null;
     const weak = this.kind === 'piece' ? weakSpot(store.state.pieces[song.id]) : null, actions = [];
     const step = s => () => { this.#apply(s); this.loop = null; this.#show(); this.reset(); this.begin(); };
+    const { praise } = song, on = nextStep && [`Next: ${nextStep.title}`, step(nextStep)];
+    if (on && (listen || !this.next)) actions.push(on);                  // having heard it, now play it
     if (this.next) actions.push([this.next.label, () => this.next.run()]);
-    if (nextStep) actions.push([this.next ? nextStep.title : `Next: ${nextStep.title}`, step(nextStep)]);
-    if (weak && !listen && r.score < 95) actions.push([`Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, () => { this.loop = [weak.from, weak.to].map(n => song.bars.findIndex(b => b.index === n)); this.drill = true; this.goodRounds = 0; this.opt.mode = 'wait'; this.#show(); this.reset(); this.begin(); }]);
+    else if (weak && !listen && r.score < 95) actions.push([`Fix bar${weak.to > weak.from ? 's' : ''} ${weak.from}${weak.to > weak.from ? '–' + weak.to : ''}`, () => { this.loop = [weak.from, weak.to].map(n => song.bars.findIndex(b => b.index === n)); this.drill = true; this.goodRounds = 0; this.opt.mode = 'wait'; this.#show(); this.reset(); this.begin(); }]);
     if (this.kind === 'sight') actions.push(['Another one', () => this.onAnother?.()]);
     actions.push(['Again', () => { this.reset(); this.begin(); }], ['Close', () => closeStage()]);
-    if (!actions.some(a => a[2] === 'primary')) actions[0][2] = 'primary';
-    const stats = listen || r.score === null ? [] : [[r.notes, 'notes'], ...(r.wrong ? [[r.wrong, 'wrong']] : [])];
-    if (r.steady !== undefined) stats.push([r.steady + '%', 'timing']); else if (r.pace) stats.push([`${Math.round(60 * r.pace)}`, 'your tempo']);
+    actions[0][2] = 'primary';
+    const stats = !listen && r.steady !== undefined ? [[r.steady + '%', 'timing']] : [];
     showResult({
       score: listen ? null : r.score, stats, reward: got, actions,
-      title: listen ? 'Now you know it' : r.score === null ? 'Well played' : got.passed && got.ahead ? `${got.rung.title}: done` : r.score >= 90 ? 'Beautiful' : r.score >= 75 ? 'Well played' : r.score >= 50 ? 'Getting there' : 'A start',
-      text: listen || r.score === null ? null : comment({ score: r.score, previous: got.previous, passed: got.passed, whole, mode: opt.mode, clean: r.clean, worst, timing: r.timing, tab: this.tab }),
+      title: praise ? praise[0] : listen ? 'Now you know it' : r.score === null ? 'Well played' : got.passed && got.ahead ? `${got.rung.title}: done` : r.score >= 90 ? 'Beautiful' : r.score >= 75 ? 'Well played' : r.score >= 50 ? 'Getting there' : 'A start',
+      text: praise ? praise[1] : listen || r.score === null ? null : comment({ score: r.score, previous: got.previous, passed: got.passed, whole, mode: opt.mode, clean: r.clean, worst, timing: r.timing, tab: this.tab }),
       onclose: () => this.reset(),
     });
   }
@@ -439,21 +460,22 @@ export class Practice {
     const o = this.opt, s = store.settings, speed = () => `${Math.round(o.speed * 100)}%`, say = h('b', null, speed()), box = h('div', { class: 'ask options' }), here = this.loop ? this.range[0] : this.run?.step?.beat ?? this.at;
     let open = false, look = false, from = null;                       // from: where to begin again, if the run cannot simply go on
     const change = fn => v => { look = true; fn(v); draw(); }, afresh = (beat, fn = () => {}) => v => { this.#saveUnfinished(); from = beat; fn(v); draw(); };
+    const band = () => this.style !== 'none' && toggle(this.backed ? 'Other instruments' : 'Band', o.band, change(v => { o.band = v; if (o.mode === 'perform') store.set('band', v); })), ticks = () => toggle('Metronome', o.metronome, change(v => { o.metronome = v; store.set('metronome', v); }));
     const draw = () => refill(box,
       segmented([['listen', 'Listen'], ['wait', 'Wait for me'], ['perform', 'In time']], o.mode, afresh(this.range[0], v => { o.mode = v; if (v === 'perform' && this.kind === 'piece') o.band = s.band; }), 'Mode'),
       this.two && o.mode !== 'listen' && segmented([['lh', 'Left'], ['both', 'Both hands'], ['rh', 'Right']], o.hands, afresh(this.range[0], v => { o.hands = v; }), 'Hands'),
-      h('div', null, h('div', { class: 'label' }, 'Speed', say), h('input', { type: 'range', min: 40, max: 120, step: 5, value: String(o.speed * 100), 'aria-label': 'Speed', oninput: e => { o.speed = e.target.value / 100; say.textContent = speed(); look = true; } })),
-      o.mode !== 'listen' && !this.tab && [label('I play on'), inputChoice(afresh(from ?? here))],
-      h('div', null,
-        o.mode !== 'listen' && this.tab && toggle('Hear my guitar', s.hear, afresh(from ?? here, v => store.set('hear', v))),
-        o.mode !== 'listen' && this.source === 'mic' && toggle('Headphones', s.headphones, change(v => store.set('headphones', v))),
-        this.style !== 'none' && toggle(this.backed ? 'Other instruments' : 'Band', o.band, change(v => { o.band = v; if (o.mode === 'perform') store.set('band', v); })),
-        o.mode !== 'wait' && toggle('Metronome', o.metronome, change(v => { o.metronome = v; store.set('metronome', v); }))),
+      o.mode !== 'wait' && h('div', null, h('div', { class: 'label' }, 'Speed', say), h('input', { type: 'range', min: 40, max: 120, step: 5, value: String(o.speed * 100), 'aria-label': 'Speed', oninput: e => { o.speed = e.target.value / 100; say.textContent = speed(); look = true; } })),
+      o.mode === 'perform' && h('div', null, band(), ticks()),
       h('details', { class: 'more', open, ontoggle: e => { open = e.target.open; } }, h('summary', null, 'More'),
-        this.tab ? !this.song.capo && toggle('Notes above the tab', s.staff, change(v => { store.set('staff', v); this.sheet.opts.both = v; }))
-          : [label('Light up the keys'), segmented([['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']], s.hints || 'auto', change(v => store.set('hints', v)), 'Light up the keys'),
-            label('Letters in the notes'), segmented([['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']], s.names, change(v => store.set('names', v)), 'Letters in the notes')],
-        label('Size of the notes'), segmented([['0.85', 'S'], ['1', 'M'], ['1.25', 'L'], ['1.5', 'XL']], String(s.zoom || 1), change(v => { store.set('zoom', +v); this.sheet.opts.zoom = +v; }), 'Size of the notes')));
+        o.mode !== 'listen' && !this.tab && [label('I play on'), inputChoice(afresh(from ?? here))],
+        h('div', null,
+          o.mode !== 'listen' && this.tab && toggle('Hear my guitar', s.hear, afresh(from ?? here, v => store.set('hear', v))),
+          o.mode !== 'listen' && this.source === 'mic' && toggle('Headphones', s.headphones, change(v => store.set('headphones', v))),
+          o.mode !== 'perform' && band(), o.mode === 'listen' && ticks(),
+          this.tab && !this.song.capo && toggle('Notes above the tab', s.staff, change(v => { store.set('staff', v); this.sheet.opts.both = v; }))),
+        !this.tab && [label('Light up the keys'), segmented([['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']], s.hints || 'auto', change(v => store.set('hints', v)), 'Light up the keys'),
+          label('Letters in the notes'), segmented([['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']], s.names, change(v => store.set('names', v)), 'Letters in the notes')],
+        label('Size of the notes'), segmented([['0.85', 'S'], ['1', 'M'], ['1.25', 'L'], ['1.5', 'XL']], String(s.zoom || 1), change(v => { store.set('zoom', +v); }), 'Size of the notes')));
     draw();
     modal(box, { title: 'Options', extra: themeButton(), tone: 'play', onclose: () => { if (from === null && !look) return; const marks = [...this.sheet.states]; this.#show(); if (from !== null) return this.reset(from); for (const m of marks) this.sheet.mark(...m); this.sheet.setBeat(here); this.sheet.follow(here, true); this.#paint(); } });
   }

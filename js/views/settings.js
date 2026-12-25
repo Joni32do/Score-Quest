@@ -2,11 +2,11 @@
 
 import { h, put, button, iconButton, segmented, toggle, modal, toast, ask, refill } from '../ui/dom.js';
 import { themeButton, themeChoice, setTheme } from '../ui/theme.js';
-import { app, store, engine, input } from '../app.js';
+import { app, store, engine, input, learn } from '../app.js';
 import { hasMidi } from '../audio/input.js';
 
-/** The top of a section: its name, light or dark, settings. */
-export const head = title => h('header', { class: 'head' }, h('h1', null, title), themeButton(), iconButton('gear', 'Settings', openSettings));
+/** The top of a section: its name, light or dark, settings. A page one level below has the way `back` instead of the settings. */
+export const head = (title, back = null) => h('header', { class: 'head' }, back && iconButton('back', 'Back', back), h('h1', null, title), themeButton(), !back && iconButton('gear', 'Settings', openSettings));
 export const label = (text, value) => h('div', { class: 'label' }, text, value && h('b', null, value));
 
 /** What the user plays on. `changed` runs after every change. */
@@ -21,15 +21,18 @@ export function inputChoice(changed) {
 
 export function openSettings() {
   const s = store.settings, box = h('div', { class: 'ask options' });
+  let open = false;
   const draw = () => refill(box,
-    label('Appearance'), segmented([['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], themeChoice(), setTheme, 'Appearance'),
-    label('Daily goal'), segmented([[5, '5'], [10, '10'], [15, '15'], [20, '20'], [30, '30 min']], store.state.goal, v => { store.state.goal = v; store.save(); }, 'Daily goal in minutes'),
+    label('I learn'), segmented([['piano', 'Piano'], ['guitar', 'Guitar'], ['sing', 'Singing']], s.me, v => { learn(v); draw(); }, 'I learn'),
+    s.me === 'piano' && [label('I play on'), inputChoice(draw)],
     label('Volume'), h('input', { type: 'range', min: 0, max: 100, value: String(Math.round(s.volume * 100)), 'aria-label': 'Volume', oninput: e => { store.set('volume', e.target.value / 100); engine.setVolume(s.volume); }, onchange: async () => { await engine.start(); await engine.load(['piano']); engine.play({ midi: 64, dur: 1, vel: 84 }); } }),
-    label('I play on'), inputChoice(draw),
     h('div', null, toggle('Headphones', s.headphones, v => store.set('headphones', v)),
       input.preferred === 'midi' && toggle('Sound for the MIDI keyboard', s.midiSound !== false, v => store.set('midiSound', v))),
-    h('div', { class: 'row' }, button('Save backup', save, { ico: 'share', cls: 'grow' }), button('Load backup', load, { ico: 'upload', cls: 'grow' })),
-    h('details', { class: 'more' }, h('summary', null, 'More'),
+    h('details', { class: 'more', open, ontoggle: e => { open = e.target.open; } }, h('summary', null, 'More'),
+      label('Appearance'), segmented([['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], themeChoice(), setTheme, 'Appearance'),
+      label('Daily goal'), segmented([[5, '5'], [10, '10'], [15, '15'], [20, '20'], [30, '30 min']], store.state.goal, v => { store.state.goal = v; store.save(); }, 'Daily goal in minutes'),
+      h('div', { class: 'row' }, button('Save backup', save, { ico: 'share', cls: 'grow' }), button('Load backup', load, { ico: 'upload', cls: 'grow' })),
+      button('Show the hints again', () => { store.state.tips = {}; store.save(); toast('The hints are back.'); }, { ico: 'tip' }),
       button('Delete all progress', async () => { if (await ask('Delete all progress?', 'Points, streak and results are gone for good, also in the Quest. Your MIDI files stay.', 'Delete')) { store.reset(); m.close(); } }, { cls: 'quiet danger' }),
       h('p', { class: 'note' }, 'Everything stays on this device. Sounds: FluidR3 by Frank Wen, MIT licence. Music symbols: Noto Music, SIL Open Font Licence. Tunes: public domain.')));
   async function save() {

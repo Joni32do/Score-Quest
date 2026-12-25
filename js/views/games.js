@@ -5,7 +5,7 @@ import { themeButton } from '../ui/theme.js';
 import { showResult } from '../ui/result.js';
 import { engine, store, openStage, closeStage, announce } from '../app.js';
 import { recordEar } from '../core/coach.js';
-import { THEMES } from '../data/themes.js';
+import { THEMES, FAMOUS } from '../data/themes.js';
 import { parseNotes } from '../core/song.js';
 import { CHORDS, INTERVALS } from '../core/theory.js';
 
@@ -21,7 +21,7 @@ const GAMES = {
   tune: {
     title: 'Tunes', ask: 'Which tune is this?',
     make() {
-      const right = pick(THEMES), same = THEMES.filter(t => t !== right && t[3] === right[3] && t[1] !== right[1]), others = shuffle(same.length > 2 ? same : THEMES.filter(t => t !== right)).slice(0, 3), { notes } = parseNotes(right[2]), short = notes.filter(n => n.beat < 9 || n === notes[0]);
+      const pool = store.state.ear.right < 15 ? THEMES.filter(t => FAMOUS.includes(t[0])) : THEMES, right = pick(pool), same = pool.filter(t => t !== right && t[3] === right[3] && t[1] !== right[1]), others = shuffle(same.length > 2 ? same : pool.filter(t => t !== right)).slice(0, 3), { notes } = parseNotes(right[2]), short = notes.filter(n => n.beat < 9 || n === notes[0]);
       const run = (list, bpm) => list.map(n => ({ midi: n.midi, at: n.beat * 60 / bpm, dur: n.dur * 60 / bpm, vel: 84 }));
       return { sound: run(short.length > 4 ? short : notes, 112), after: run(notes, 112), options: shuffle([right, ...others]).map(t => ({ label: t[0], sub: t[1], ok: t === right })), text: ok => (ok ? 'Yes!' : `It was ${right[0]}.`) };
     },
@@ -43,8 +43,6 @@ const GAMES = {
     },
   },
 };
-export const GAME_LIST = [['tune', 'note'], ['interval', 'steps'], ['chord', 'chord']].map(([id, ico]) => ({ id, ico, title: GAMES[id].title }));
-
 export async function openGame(kind, next = null) {
   const game = GAMES[kind], marks = [], body = h('div', { class: 'stage-body game' });
   let q = null, run = 0, right = 0, started = performance.now(), answered = false;
@@ -71,7 +69,7 @@ export async function openGame(kind, next = null) {
     sound(q.sound);
   }
   function finish() {
-    showResult({ score: 100 * right / ROUND, tone: 'listen', title: right === ROUND ? 'All of them!' : right >= 3 ? 'Good ears' : 'Keep listening', stats: [[`${right} / ${ROUND}`, 'right']], reward: { ahead: right === ROUND },
+    showResult({ score: 100 * right / ROUND, tone: 'listen', title: right === ROUND ? 'All of them!' : right >= 3 ? 'Good ears' : 'Keep listening', stats: [[`${right} / ${ROUND}`, 'right']],
       actions: [...(next ? [[next.label, () => next.run()]] : []), ['Again', () => { marks.length = 0; run = right = 0; ask(); }, next ? '' : 'primary'], ['Close', () => closeStage()]], onclose: () => closeStage() });
   }
   put(clear(body), h('p', { class: 'empty' }, 'Loading …'));

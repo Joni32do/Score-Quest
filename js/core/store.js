@@ -1,11 +1,13 @@
 /* What the app remembers. Progress lives in localStorage, imported MIDI files in IndexedDB, opened songs in a cache of their own. */
 
+import { settleIn } from './guide.js';
+
 const KEY = 'scoreQuest.app.v1', QUEST_KEY = 'scoreQuest.v1';
 
 const DEFAULTS = () => ({
   v: 2, xp: 0, goal: 10, days: {}, freezes: 1, badges: {}, plan: null, pieces: {}, warmups: 0,
-  voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [], shelf: {}, guitar: {}, changes: {},
-  settings: { input: 'auto', headphones: null, names: 'auto', band: true, metronome: false, volume: 0.9, hear: true, on: 'piano', strum: false },       // headphones: null means nobody asked yet
+  voice: { low: null, high: null, best: {} }, ear: { played: 0, right: 0, best: 0 }, sight: { level: 1, good: 0 }, videos: [], shelf: {}, guitar: {}, changes: {}, seen: {}, tips: {},
+  settings: { me: null, input: 'auto', headphones: null, names: 'auto', band: true, metronome: false, volume: 0.9, hear: true, on: 'piano', strum: false },       // headphones: null means nobody asked yet
 });
 
 /** The browser may refuse its storage altogether. */
@@ -13,7 +15,8 @@ const local = () => { try { return globalThis.localStorage; } catch { return nul
 const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
 export class Store {
-  constructor(storage = local()) { this.storage = storage; this.#read(); }
+  constructor(storage = local()) { this.storage = storage; this.#load(); }
+  #load() { this.#read(); settleIn(this.state, this.questSave()); }
   #read() {
     let saved = null;
     try { saved = JSON.parse(this.storage.getItem(KEY)); } catch { /* start fresh */ }
@@ -42,12 +45,12 @@ export class Store {
     if (d?.app !== 'score-quest' || typeof d.saved !== 'object' || !d.saved) throw new Error('This is not a Score Quest backup.');
     this.storage.setItem(KEY, JSON.stringify(d.saved));
     if (d.quest && Object.keys(d.quest).length) this.storage.setItem(QUEST_KEY, JSON.stringify(d.quest));
-    this.#read();
+    this.#load();
   }
-  /** Points, streak and results, here and in the quest. The settings stay. */
+  /** Points, streak and results, here and in the quest. The settings stay, but the app begins with its first question again. */
   reset() {
     const { settings, goal } = this.state, { settings: quest } = this.questSave();
-    this.state = { ...DEFAULTS(), settings, goal }; this.save();
+    this.state = { ...DEFAULTS(), settings: { ...settings, me: null }, goal }; this.save();
     try { if (quest) this.storage.setItem(QUEST_KEY, JSON.stringify({ settings: quest })); else this.storage.removeItem(QUEST_KEY); } catch { /* nothing was stored */ }
   }
 }

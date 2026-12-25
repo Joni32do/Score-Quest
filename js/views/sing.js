@@ -2,9 +2,9 @@
 
 import { h, put, clear, icon, iconButton, button, segmented, toggle, modal, toast, refill } from '../ui/dom.js';
 import { themeButton } from '../ui/theme.js';
-import { shelf } from '../ui/shelf.js';
+import { shelf, ALL } from '../ui/shelf.js';
+import { hero, tool, songRow, tip } from '../ui/cards.js';
 import { app, engine, transport, store, awake, openStage, closeStage, openSong, pickMidi, analysisOf, melodyOf, askHeadphones, knowsHeadphones } from '../app.js';
-import { Files } from '../core/store.js';
 import { Lane } from '../ui/lane.js';
 import { Readout } from '../ui/readout.js';
 import { showResult } from '../ui/result.js';
@@ -14,30 +14,39 @@ import { VOICE_WARMUPS, voiceWarmup } from '../data/exercises.js';
 import { beatToSec, secToBeat, barAt } from '../core/song.js';
 import { arrange, styleFor, countIn, clickTrack } from '../audio/band.js';
 import { instrumentOf } from '../audio/engine.js';
-import { recordSing } from '../core/coach.js';
+import { recordSing, toSing, tick } from '../core/coach.js';
 import { part } from '../core/guitar.js';
 import { midiName, keyName, tonicPc, sfOf, chordPcs, mod, clamp } from '../core/theory.js';
 import { videoId } from '../core/links.js';
+import { known } from '../core/guide.js';
 import { openVideo, openFree } from './video.js';
-import { tile } from './play.js';
+import { songsForYou, ownFiles } from './play.js';
 import { head, label } from './settings.js';
 
 const range = () => store.state.voice, hasRange = () => range().low !== null && range().high !== null;
 
-export function singView(root, { song } = {}) {
-  const v = range(), best = x => (x ? h('span', { class: 'pill' }, x + '%') : icon('next', 20));
-  const row = (id, title, sub) => h('button', { type: 'button', class: 'item', onclick: () => singSong(id) }, h('span', { class: 'badge-ico' }, icon('sing', 22)), h('span', { class: 't' }, h('b', null, title), sub && h('small', null, sub)), best(v.best[id]));
-  const own = h('section', { hidden: true }), { videos } = store.state;
-  put(root,
-    head('Sing'),
-    h('button', { type: 'button', class: 'card go', onclick: () => findRange() }, h('span', { class: 'badge-ico' + (hasRange() ? ' done' : '') }, icon('sing')), h('span', { class: 't' }, h('small', null, hasRange() ? 'Your range' : 'Start here'), h('b', null, hasRange() ? `${midiName(v.low)} to ${midiName(v.high)}` : 'Find your range')), hasRange() ? h('span', { class: 'pill' }, voiceType(v.low, v.high)) : icon('next', 20)),
-    h('div', { class: 'tiles' }, tile('hum', 'Just sing', () => openFree()), tile('video', 'YouTube', askVideo), tile('upload', 'Open MIDI', async () => { const s = await pickMidi(); if (s) singSong(s.id); })),
-    h('section', null, h('h2', null, 'Warm up'), h('div', { class: 'chips' }, VOICE_WARMUPS.map(w => h('button', { type: 'button', class: 'chip', onclick: () => singWarmup(w.id) }, w.title)))),
-    videos.length > 0 && h('section', null, h('h2', null, 'YouTube'), h('div', { class: 'list' }, videos.map(x => h('button', { type: 'button', class: 'item', onclick: () => openVideo(x.id) }, h('span', { class: 'badge-ico' }, icon('video', 22)), h('span', { class: 't' }, h('b', null, x.title || 'YouTube video')), best(x.best))))),
-    own,
-    shelf('sing', 'Songs', ['folk', 'oldies', 'kids', 'christmas', 'german', 'classical'], p => row(p.id, p.title, p.composer), p => p.lyrics || p.sing));
-  Files.all('midi').then(list => { if (list.length && root.isConnected) { own.hidden = false; put(own, h('h2', null, 'Your files'), h('div', { class: 'list' }, list.map(f => row(f.id, f.title)))); } });
+/** `all`: the page with all songs. `open`: 'video' goes straight to YouTube. */
+export function singView(root, { song, all, open } = {}) {
+  const v = range(), best = x => (x ? h('span', { class: 'pill' }, x + '%') : null), row = p => songRow(p, () => singSong(p.id), { end: best(v.best[p.id]) }), { videos } = store.state, sings = p => p.lyrics || p.sing;
+  const alone = tool('hum', 'Just sing', 'See every note you hit', () => openFree()), browse = () => app.go('sing', { all: 'songs' });
+  const own = () => ownFiles('midi', 'Your music', f => songRow({ title: f.title }, () => singSong(f.id), { end: best(v.best[f.id]) }));
+  if (all) put(root, head('All songs', () => app.go('sing', { all: '' })), own(), shelf('sing', ['folk', 'oldies', 'kids', 'christmas', 'german', 'classical'], row, sings),
+    h('div', { class: 'list' }, tool('upload', 'Your own music', 'Open a MIDI file', async () => { const s = await pickMidi(); if (s) singSong(s.id); })));
+  else if (!hasRange()) put(root, head('Sing'), hero({ ico: 'sing', title: 'Find your range', text: 'Then every song fits your voice', run: () => findRange() }), h('div', { class: 'list' }, alone, tool('look', 'All songs', 'Have a look around', browse)));
+  else {
+    const [first, ...list] = toSing(store.state, ALL.filter(sings)), was = v.best[first.id];
+    put(root, head('Sing'),
+      hero({ ico: 'sing', title: first.title, text: was ? `Last time ${was}%` : 'A good one to begin with', run: () => singSong(first.id), label: 'Sing it' }),
+      songsForYou(list.map(row), browse),
+      videos.length > 0 && h('section', null, h('h2', null, 'YouTube'), h('div', { class: 'list' }, videos.slice(0, 5).map(x => songRow({ title: x.title || 'YouTube video' }, () => openVideo(x.id), { end: best(x.best) })))),
+      h('section', null, h('h2', null, 'Practise'), h('div', { class: 'list' }, tool('steps', 'Warm-up', 'Wake up your voice', chooseWarmup), alone, tool('video', 'Sing with YouTube', 'Any song you like', askVideo))),
+      button(`Your range: ${midiName(v.low)} to ${midiName(v.high)}, ${voiceType(v.low, v.high).toLowerCase()}`, () => findRange(), { cls: 'quiet wide' }));
+  }
   if (song) singSong(song);
+  if (open === 'video') askVideo();
+}
+function chooseWarmup() {
+  const m = modal(h('div', { class: 'ask' }, h('div', { class: 'list' }, VOICE_WARMUPS.map(w => tool('hum', w.title, w.about, () => { m.close(); singWarmup(w.id); })))), { title: 'Warm-up', tone: 'sing' });
 }
 
 /** The song plays in the player of YouTube, the only way open to other apps. */
@@ -61,7 +70,7 @@ export async function singSong(id, next = null) {
 
 /* --- range ------------------------------------------------------------------------------------ */
 
-function findRange(then = null) {
+export function findRange(then = null) {
   const voice = new VoiceIn(), read = new Readout(), title = h('h2'), text = h('p', { class: 'comment' }), found = h('div', { class: 'chord-now small' }), pic = h('div', null, icon('sing', 52)), main = button('', () => step(), { cls: 'primary wide big' }), body = h('div', { class: 'stage-body' }, h('div', { class: 'center' }, pic, title, text, found, read.el, main));
   const stage = h('div', { class: 'stage', 'data-tone': 'sing', role: 'dialog', 'aria-label': 'Your range' }, h('header', { class: 'stage-bar' }, iconButton('close', 'Close', () => closeStage()), h('div', { class: 't' }, h('b', null, 'Your range')), themeButton()), body);
   read.el.classList.add('bare');
@@ -83,7 +92,7 @@ function findRange(then = null) {
     else {
       const high = probe.best;
       if (high - low < 7) { toast('Very close together. Try a higher one.'); probe = new RangeProbe(1); return paint(); }
-      range().low = low; range().high = high; store.save(); closeStage(!!then);
+      range().low = low; range().high = high; tick(store.state, 'range'); store.save(); closeStage(!!then);
       toast(`${midiName(low)} to ${midiName(high)}: ${voiceType(low, high).toLowerCase()}`, 3500);
       return then?.();
     }
@@ -103,6 +112,7 @@ export class Singer {
     this.speed = 1; this.only = null; this.capo = null; this.state = 'idle'; this.voice = new VoiceIn();
     this.backed = song.parts.some(p => p.role === 'other' || p.role === 'drums'); this.style = styleFor(song, this.a);
     this.#build(); this.reset();
+    tip('lane', () => this.lane.spot(), this.warm ? 'Hear the note, then sing it. Your voice draws a line.' : 'Sing these notes. Your voice draws a line.');
   }
   get shift() { return this.fit.key + 12 * this.fit.octave; }
   get guide() { return store.settings.guide ?? !!store.settings.headphones; }
@@ -140,7 +150,7 @@ export class Singer {
     this.guitar = this.#strummed();
     this.lane.reset(); this.lane.setTargets(this.targets, this.key); this.lane.setChords((this.guitar?.shapes || []).filter(c => c.beat < to && c.beat + c.dur > from).map(c => ({ t: sec(c.beat), end: sec(c.beat + c.dur), name: c.name, hold: c.hold }))); this.still = sec(from); this.scorer = new SingScorer(this.targets); this.state = 'idle'; this.live = null; this.prog.style.width = '0'; this.count.textContent = '';
     this.read.set(null); this.lane.draw(); this.#paint();
-    put(clear(this.say), this.only !== null ? 'Only this phrase' : this.warm ? song.about : knowsHeadphones() ? [this.#chip('phones', 'Headphones', 'headphones'), this.a.chords.length > 0 && this.#chip('guitar', 'Guitar', 'strum')] : 'Tap play and sing');
+    put(clear(this.say), this.only !== null ? 'Only this phrase' : this.warm ? song.about : knowsHeadphones() ? [this.#chip('phones', 'Headphones', 'headphones'), this.a.chords.length > 0 && known(store.state, 'guitar') && this.#chip('guitar', 'Guitar', 'strum')] : 'Tap play and sing');
   }
   /** People put headphones on and off or take a guitar, and the app cannot see it. */
   #chip(ico, name, setting) { const on = !!store.settings[setting]; return h('button', { type: 'button', class: 'chip small' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': name, onclick: () => { store.set(setting, !on); this.reset(); } }, icon(ico, 18), on ? 'On' : 'Off'); }
@@ -230,21 +240,24 @@ export class Singer {
     const say = Math.abs(r.bias) > 18 ? (r.bias > 0 ? 'A bit too high. Relax and let the note settle.' : 'A bit too low. Keep the breath moving.') : got.improved ? `${r.score - got.previous} points better than before.` : r.score >= 85 ? 'Right on the notes.' : weak && words(weak) && !this.warm ? `Try “${words(weak)}” again.` : null;
     const actions = [];
     if (this.next) actions.push([this.next.label, () => this.next.run()]);
-    if (weak && this.only === null && r.phrases.length > 1) actions.push([`Repeat phrase ${r.phrases.indexOf(weak) + 1}`, practise(weak)]);
+    else if (weak && this.only === null && r.phrases.length > 1) actions.push([`Repeat phrase ${r.phrases.indexOf(weak) + 1}`, practise(weak)]);
     if (this.only !== null) actions.push(['Whole song', () => { this.only = null; this.reset(); }]);
     actions.push(['Again', () => { this.reset(); this.start(); }], ['Close', () => closeStage()]);
-    showResult({ score: r.score, tone: 'sing', title: r.score >= 90 ? 'Beautifully in tune' : r.score >= 75 ? 'Well sung' : r.score >= 50 ? 'Getting closer' : 'A start', text: say, extra: list, stats: [[r.notes.filter(n => n.score > 0.75).length + ' / ' + r.notes.length, 'in tune']], reward: got, actions, onclose: () => this.reset() });
+    showResult({ score: r.score, tone: 'sing', title: r.score >= 90 ? 'Beautifully in tune' : r.score >= 75 ? 'Well sung' : r.score >= 50 ? 'Getting closer' : 'A start', text: say, extra: list, reward: got, actions, onclose: () => this.reset() });
   }
 
   options() {
     this.reset();
     const s = store.settings, box = h('div', { class: 'ask options' }), key = n => () => { this.fit.key = clamp(this.fit.key + n, -12, 12); this.capo = null; this.reset(); draw(); };
+    let open = false;
     const draw = () => refill(box,
       !this.warm && [label('Key', `${keyName(this.key.sf, this.key.minor)}${this.fit.key ? ` (${this.fit.key > 0 ? '+' : ''}${this.fit.key})` : ''}`), h('div', { class: 'row' }, button('Lower', key(-1), { cls: 'grow' }), button('Fit to me', () => { this.fit = fitToRange(this.notes, range().low, range().high); this.capo = null; this.reset(); draw(); }, { cls: 'grow' }), button('Higher', key(1), { cls: 'grow' }))],
       label('Speed'), segmented([[0.7, '70%'], [0.85, '85%'], [1, '100%']], this.speed, v => { this.speed = v; this.reset(); }, 'Speed'),
-      h('div', null, toggle('Headphones', s.headphones, v => { store.set('headphones', v); this.reset(); draw(); }), toggle('Play the melody', this.guide, v => store.set('guide', v)), toggle('Metronome', s.metronome, v => store.set('metronome', v)), !this.warm && this.a.chords.length > 0 && toggle('Guitar', s.strum, v => { store.set('strum', v); this.reset(); draw(); })),
-      this.guitar && [label('Capo'), segmented([0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'No']), this.guitar.capo, v => { this.capo = v; this.reset(); }, 'Capo')],
-      button('Measure my range', () => { m.close(); closeStage(true); findRange(() => new Singer(this.warm ? voiceWarmup(this.song.id.slice(6), range().low, range().high) : this.song, { next: this.next })); }, { cls: 'quiet' }));
+      h('div', null, toggle('Play the melody', this.guide, v => store.set('guide', v)), toggle('Headphones', s.headphones, v => { store.set('headphones', v); this.reset(); draw(); })),
+      h('details', { class: 'more', open, ontoggle: e => { open = e.target.open; } }, h('summary', null, 'More'),
+        h('div', null, toggle('Metronome', s.metronome, v => store.set('metronome', v)), !this.warm && this.a.chords.length > 0 && toggle('Guitar', s.strum, v => { store.set('strum', v); this.reset(); draw(); })),
+        this.guitar && [label('Capo'), segmented([0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'No']), this.guitar.capo, v => { this.capo = v; this.reset(); }, 'Capo')],
+        button('Measure my range', () => { m.close(); closeStage(true); findRange(() => new Singer(this.warm ? voiceWarmup(this.song.id.slice(6), range().low, range().high) : this.song, { next: this.next })); }, { cls: 'quiet' })));
     draw();
     const m = modal(box, { title: 'Options', extra: themeButton(), tone: 'sing' });
   }
